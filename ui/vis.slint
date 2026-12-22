@@ -1,0 +1,1175 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { ScrollView } from "scroll.slint";
+import { LogoMark, Wordmark } from "logo.slint";
+import { Theme, Ui, LinkText, LinkList, NameLink } from "theme.slint";
+
+export struct CanvasBox {
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+}
+
+export struct VisEcho {
+    d: string,
+    a: float,
+    t: float,
+    sc: float,
+}
+
+export struct VisParticle {
+    x: float,
+    y: float,
+    size: float,
+    alpha: float,
+}
+
+export global VisStore {
+    in-out property <bool> covered;
+    in property <[float]> bands;
+    in property <float> bass;
+    in property <float> energy;
+    in property <float> shock;
+    in property <float> shock-alpha;
+    in property <string> ring;
+    in property <string> glow;
+    in property <string> wave;
+    in property <float> halo-a: 0.25;
+    in property <float> glow-a: 0.08;
+    in property <[VisEcho]> echoes;
+    in property <string> tips;
+    in property <float> tips-a;
+    in property <string> blob;
+    in property <string> blob-edge;
+    in property <float> blob-a;
+    in property <float> blob-shadow-a;
+    in property <float> front-a;
+    in property <float> front-x1: 500;
+    in property <float> front-y1: 500;
+    in property <float> front-x2: 500;
+    in property <float> front-y2: 500;
+    in property <[VisParticle]> particles;
+    in property <string> parts-a;
+    in property <string> parts-b;
+    in property <string> parts-c;
+    in property <string> parts-d;
+    in property <string> parts-e;
+    in property <string> parts-f;
+    in property <string> mode;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <color> tint: #1d3a52;
+    in property <color> accent: #35b6ff;
+    in property <color> accent2: #8df0ff;
+    in property <bool> no-halo;
+    in property <bool> no-glow;
+    in property <bool> no-wave;
+    in property <bool> no-parts;
+    in property <bool> no-pulse;
+    in property <string> a-name;
+    in property <string> a-sub;
+    in property <string> a-bio;
+    in property <string> a-uri;
+    in property <image> a-banner;
+    in property <bool> a-has-banner;
+    in property <string> next-title;
+    in property <string> next-artist;
+    in property <image> next-cover;
+    in property <bool> next-has-cover;
+    in property <bool> has-next;
+    callback open(string);
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album-uri;
+    in property <string> artist-uri;
+    in property <[NameLink]> artist-links;
+    in property <bool> bars: true;
+    callback toggle-bars();
+    in property <image> np-cover;
+    in property <bool> np-has-cover;
+    callback set-mode(string);
+    callback close();
+    callback cover-size(length, length);
+    in property <image> halo;
+    in property <float> spin;
+    in property <image> bg-a;
+    in property <image> bg-b;
+    in property <bool> bg-front;
+    in property <image> disc-a;
+    in property <image> disc-b;
+    in property <bool> disc-front;
+    in property <float> breath;
+    in property <float> drift;
+    callback bg-size(float, float);
+    in property <image> canvas-a;
+    in property <image> canvas-b;
+    in property <bool> canvas-a-on;
+    in property <bool> canvas-b-on;
+    in property <image> canvas-a-bg;
+    in property <image> canvas-b-bg;
+    in property <CanvasBox> canvas-a-box;
+    in property <CanvasBox> canvas-b-box;
+    in-out property <length> mini-disc-d: 442px;
+    in-out property <length> mini-disc-cy: 205px;
+    callback np-size(length);
+    in-out property <bool> head-hot;
+    in-out property <bool> mini-hot;
+    in property <string> prev-mode;
+    in-out property <length> mini-scroll;
+    in-out property <bool> ctl-on: true;
+    in-out property <bool> ctl-hold;
+    callback ctl-idle();
+    in property <bool> pip;
+    callback toggle-pip();
+}
+
+export global VisIc {
+    out property <string> mini: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM15 3v18";
+    out property <string> mini-close: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM15 3v18M8 9l3 3-3 3";
+    out property <string> window: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 9h20";
+    out property <string> full: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4";
+    out property <string> unfull: "M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3";
+    out property <string> close: "M18 6L6 18M6 6l12 12";
+    out property <string> music: "M9 18V5l12-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z";
+    out property <string> pip: "M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 13h6a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z";
+    out property <string> unpip: "M2 10h6V4M2 4l6 6M21 10V7a2 2 0 0 0-2-2h-7M3 14v2a2 2 0 0 0 2 2h3M13 14h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z";
+    out property <string> bars: "M4 14v-4M8 18V6M12 21V3M16 18V6M20 14v-4";
+}
+
+component VisIcon {
+    in property <string> d;
+    in property <length> size: 18px;
+    in property <brush> color: Theme.mute;
+    in property <float> weight: 2;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        commands: root.d;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fit: fill;
+        stroke: root.color;
+        stroke-width: root.size * root.weight / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+component VisButton inherits Rectangle {
+    in property <string> d;
+    in property <length> size: Ui.icon;
+    in property <bool> active;
+    in property <string> tip;
+    in property <bool> tip-above;
+    in property <bool> tip-end;
+    out property <bool> hover: ta.has-hover;
+    callback clicked();
+    property <duration> tip-delay: 500ms;
+    property <bool> tip-on;
+    property <bool> tip-done;
+    width: root.size + Ui.s5;
+    height: root.size + Ui.s5;
+    border-radius: self.height / 2;
+    background: VisStore.mode == "window" || VisStore.mode == "full" ? transparent : Theme.scrim;
+    changed hover => {
+        if !self.hover {
+            root.tip-on = false;
+            root.tip-done = false;
+        }
+    }
+    Timer {
+        interval: root.tip-delay;
+        running: ta.has-hover && !ta.pressed && !root.tip-on && !root.tip-done && root.tip != "";
+        triggered => {
+            root.tip-on = true;
+        }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        background: ta.pressed ? Theme.wash-chip-press : ta.has-hover ? Theme.wash-chip : transparent;
+        animate background { duration: Ui.t-hover; easing: ease-out; }
+    }
+    VisIcon {
+        d: root.d;
+        size: ta.pressed ? root.size * 0.86 : root.size;
+        color: root.active ? Theme.accent : ta.has-hover ? Theme.ink : Theme.mute;
+        animate size { duration: Ui.t-press; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.tip-on = false;
+            root.tip-done = true;
+            root.clicked();
+        }
+    }
+    Rectangle {
+        width: tt.preferred-width + 2 * Ui.s3;
+        height: tt.preferred-height + 2 * Ui.s2;
+        x: root.tip-end ? root.width - self.width : (root.width - self.width) / 2;
+        y: root.tip-above ? -self.height - Ui.s2 : root.height + Ui.s2;
+        background: Theme.pop;
+        border-radius: Ui.r-menu;
+        drop-shadow-blur: Ui.s3;
+        drop-shadow-color: Theme.shadow;
+        opacity: root.tip-on ? 1 : 0;
+        visible: self.opacity > 0;
+        animate opacity { duration: root.tip-on ? Ui.t-pop : Ui.t-out; easing: root.tip-on ? Ui.e-in : Ui.e-out; }
+        tt := Text {
+            text: root.tip;
+            font-size: Ui.fs-cap;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Orb inherits Rectangle {
+    property <length> s: min(self.width, self.height);
+    property <length> cover-d: floor(root.s * 0.38 / 1px) * 1px;
+    property <length> cover-now: root.cover-d * (1 + (VisStore.no-pulse ? 0 : 0.06 * VisStore.bass));
+    init => {
+        VisStore.cover-size(root.cover-d, root.s);
+    }
+    changed cover-d => {
+        VisStore.cover-size(root.cover-d, root.s);
+    }
+    property <image> src: VisStore.cover;
+    property <image> gone;
+    property <bool> fading;
+    changed src => {
+        root.fading = true;
+        fade-t.running = false;
+        fade-t.running = true;
+    }
+    fade-t := Timer {
+        interval: 20ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.fading = false;
+        }
+    }
+    fade-done := Timer {
+        interval: Ui.t-color + 60ms;
+        running: !root.fading && root.gone != root.src;
+        triggered => {
+            self.running = false;
+            root.gone = root.src;
+        }
+    }
+    if !VisStore.no-halo: Image {
+        width: root.width;
+        height: root.height;
+        source: VisStore.halo;
+        image-fit: fill;
+        opacity: VisStore.halo-a;
+    }
+    Rectangle {
+        visible: VisStore.shock-alpha > 0;
+        width: VisStore.shock * root.s;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        border-width: max(1px, root.s * (0.003 + 0.006 * VisStore.shock-alpha));
+        border-color: VisStore.accent2.with-alpha(VisStore.shock-alpha);
+    }
+    for e in VisStore.echoes: Path {
+        width: root.s * 1.4;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 500 - 700 / e.sc;
+        viewbox-y: 500 - 700 / e.sc;
+        viewbox-width: 1400 / e.sc;
+        viewbox-height: 1400 / e.sc;
+        fit: fill;
+        commands: e.d;
+        stroke: VisStore.accent2.mix(VisStore.accent, 1 - e.t).with-alpha(e.a);
+        stroke-width: root.s * (0.003 * (1 - e.t) + 0.0008);
+        stroke-line-join: round;
+    }
+    if !VisStore.no-parts: Rectangle {
+        for pp in [
+            { d: VisStore.parts-a, c: #eef7ffdd },
+            { d: VisStore.parts-b, c: #eef7ff80 },
+            { d: VisStore.parts-c, c: #eef7ff33 },
+            { d: VisStore.parts-d, c: VisStore.accent2.with-alpha(0.85) },
+            { d: VisStore.parts-e, c: VisStore.accent2.with-alpha(0.5) },
+            { d: VisStore.parts-f, c: VisStore.accent2.with-alpha(0.2) },
+        ]: Path {
+            width: root.width;
+            height: root.height;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 1000;
+            viewbox-height: 1000;
+            fit: fill;
+            commands: pp.d;
+            fill: pp.c;
+        }
+    }
+    if !VisStore.no-glow: Path {
+        width: root.s * 0.9;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 50;
+        viewbox-y: 50;
+        viewbox-width: 900;
+        viewbox-height: 900;
+        fit: fill;
+        commands: VisStore.glow;
+        stroke: VisStore.accent.with-alpha(VisStore.glow-a);
+        stroke-width: root.s * 0.022;
+        stroke-line-cap: round;
+    }
+    for sh in [{ w: 0.044, a: 0.5 }, { w: 0.022, a: 1 }]: Path {
+        width: root.s * 1.1;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: -50;
+        viewbox-y: -50;
+        viewbox-width: 1100;
+        viewbox-height: 1100;
+        fit: fill;
+        commands: VisStore.blob-edge;
+        stroke: VisStore.accent.with-alpha(VisStore.blob-shadow-a * sh.a);
+        stroke-width: root.s * sh.w;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    Path {
+        width: root.s * 1.1;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: -50;
+        viewbox-y: -50;
+        viewbox-width: 1100;
+        viewbox-height: 1100;
+        fit: fill;
+        commands: VisStore.blob;
+        fill: @radial-gradient(circle, VisStore.accent 0%, VisStore.accent 30.3%, VisStore.accent.mix(VisStore.accent2, 0.5) 37.6%, VisStore.accent2 45.8%, #eef7ff 54.8%);
+        fill-rule: evenodd;
+    }
+    Path {
+        width: root.s * 1.1;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: -50;
+        viewbox-y: -50;
+        viewbox-width: 1100;
+        viewbox-height: 1100;
+        fit: fill;
+        commands: VisStore.blob-edge;
+        stroke: #eef7ff.with-alpha(0.55 * VisStore.blob-a);
+        stroke-width: root.s * 0.0022;
+        stroke-line-join: round;
+    }
+    for f in [{ x: VisStore.front-x1, y: VisStore.front-y1 }, { x: VisStore.front-x2, y: VisStore.front-y2 }]: Rectangle {
+        width: root.s * 0.3;
+        height: self.width;
+        x: (root.width - root.s) / 2 + f.x / 1000 * root.s - self.width / 2;
+        y: (root.height - root.s) / 2 + f.y / 1000 * root.s - self.height / 2;
+        visible: VisStore.front-a > 0.004;
+        background: @radial-gradient(circle, #eef7ff.with-alpha(VisStore.front-a) 0%, #eef7ff00 70.7%);
+    }
+    Path {
+        width: root.s * 0.9;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 50;
+        viewbox-y: 50;
+        viewbox-width: 900;
+        viewbox-height: 900;
+        fit: fill;
+        commands: VisStore.ring;
+        stroke: @radial-gradient(circle, VisStore.accent 0%, VisStore.accent 37%, VisStore.accent.mix(VisStore.accent2, 0.5) 46%, VisStore.accent2 56%, #eef7ff 67%);
+        stroke-width: root.s * (0.0058 + 0.003 * VisStore.bass);
+        stroke-line-cap: round;
+    }
+    Path {
+        width: root.s * 0.9;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 50;
+        viewbox-y: 50;
+        viewbox-width: 900;
+        viewbox-height: 900;
+        fit: fill;
+        commands: VisStore.tips;
+        stroke: #eef7ff.with-alpha(VisStore.tips-a);
+        stroke-width: max(1px, root.s * 0.0012);
+        stroke-line-join: round;
+    }
+    if !VisStore.no-wave: Path {
+        width: root.s * 0.6;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 200;
+        viewbox-y: 200;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        fit: fill;
+        commands: VisStore.wave;
+        stroke: VisStore.accent2.with-alpha(0.10 + 0.22 * VisStore.energy + 0.12 * VisStore.bass);
+        stroke-width: root.s * 0.014;
+        stroke-line-join: round;
+    }
+    Path {
+        width: root.s * 0.6;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        viewbox-x: 200;
+        viewbox-y: 200;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        fit: fill;
+        commands: VisStore.wave;
+        stroke: #eef7ff.with-alpha(min(1.0, 0.50 + 0.50 * VisStore.energy));
+        stroke-width: max(1px, root.s * (0.003 + 0.0015 * VisStore.bass));
+        stroke-line-join: round;
+    }
+    Rectangle {
+        width: root.cover-now + root.s * (0.018 + (VisStore.no-pulse ? 0 : 0.03 * VisStore.bass));
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: @linear-gradient(135deg, VisStore.accent.with-alpha(0.35 + 0.65 * VisStore.bass) 0%, VisStore.accent2.with-alpha(0.35 + 0.65 * VisStore.bass) 100%);
+    }
+    Rectangle {
+        width: root.cover-now;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: Theme.panel2;
+        if VisStore.has-cover: Image {
+            width: 100%;
+            height: 100%;
+            source: VisStore.cover;
+            image-fit: cover;
+            transform-rotation: VisStore.spin * 1deg;
+            opacity: root.fading ? 0 : 1;
+            animate opacity { duration: root.fading ? 0ms : Ui.t-color; easing: Ui.e-move; }
+        }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.gone;
+            image-fit: cover;
+            transform-rotation: VisStore.spin * 1deg;
+            opacity: root.fading ? 1 : 0;
+            visible: self.opacity > 0;
+            animate opacity { duration: root.fading ? 0ms : Ui.t-color; easing: Ui.e-move; }
+        }
+        if !VisStore.has-cover: VisIcon {
+            d: VisIc.music;
+            size: parent.width * 0.36;
+            weight: 1.6;
+            color: Theme.dim;
+        }
+    }
+}
+
+component MiniButtons inherits HorizontalLayout {
+    in property <bool> stage;
+    out property <bool> hot: b0.hover || bp.hover || b1.hover || b2.hover || b3.hover;
+    property <bool> full: VisStore.mode == "full";
+    property <length> size: root.stage ? Ui.icon : Ui.icon-small;
+    spacing: Ui.s2;
+    b0 := VisButton {
+        visible: !root.stage;
+        width: root.stage ? 0 : self.size + 16px;
+        d: VisIc.bars;
+        size: root.size;
+        active: VisStore.bars;
+        tip: VisStore.bars ? @tr("Выключить визуализатор") : @tr("Включить визуализатор");
+        clicked => {
+            VisStore.toggle-bars();
+        }
+    }
+    bp := VisButton {
+        d: VisIc.pip;
+        size: root.size;
+        active: VisStore.pip;
+        tip: VisStore.pip ? @tr("Закрыть мини-плеер") : @tr("Закрепить поверх окон");
+        tip-above: root.stage;
+        clicked => {
+            VisStore.toggle-pip();
+        }
+    }
+    b1 := VisButton {
+        d: root.stage ? VisIc.mini : VisIc.window;
+        size: root.size;
+        tip: root.stage ? @tr("В шторку") : @tr("Во всё окно");
+        tip-above: root.stage;
+        clicked => {
+            VisStore.set-mode(root.stage ? "mini" : "window");
+        }
+    }
+    b2 := VisButton {
+        d: root.full ? VisIc.unfull : VisIc.full;
+        size: root.size;
+        tip: root.full ? @tr("Выйти из полноэкранного режима") : @tr("На весь экран");
+        tip-above: root.stage;
+        tip-end: root.stage;
+        clicked => {
+            VisStore.set-mode(root.full ? "window" : "full");
+        }
+    }
+    b3 := VisButton {
+        d: root.stage ? VisIc.close : VisIc.mini-close;
+        size: root.size;
+        tip: @tr("Закрыть");
+        tip-above: root.stage;
+        tip-end: true;
+        clicked => {
+            VisStore.close();
+        }
+    }
+}
+
+export component VisMini inherits Rectangle {
+    in property <bool> notched;
+    in property <length> notch-w;
+    in property <length> notch-h;
+    width: Ui.side-w;
+    background: VisStore.bg-a.width > 0 || VisStore.bg-b.width > 0 ? transparent : Theme.panel;
+    border-radius: Ui.r-panel;
+    property <length> s: root.width - 2 * Ui.panel-pad;
+    property <length> head: root.notched ? root.notch-h - Ui.s3 : 52px;
+    property <length> btn-bottom: root.notched ? root.notch-h + Ui.s2 + Ui.icon-small + Ui.s5 : 52px;
+
+    property <length> tb: txt.preferred-height;
+    property <length> avail: root.height - root.head - Ui.page-bottom;
+    property <length> dd: floor(clamp((root.avail - Ui.s3 - root.tb) / 0.8, root.s * 1.1, root.s * 1.55) / 2px) * 2px;
+    property <length> np: floor(clamp(root.height - root.btn-bottom - Ui.s4 - Ui.page-bottom - Ui.s6 - root.tb, root.s * 0.6, Ui.np-cover) / 2px) * 2px;
+    property <length> bh: VisStore.bars ? root.dd * 0.8 : root.np;
+    property <length> gap: VisStore.bars ? Ui.s3 : Ui.s6;
+    property <length> group: root.bh + root.gap + root.tb;
+    property <length> y0: floor(max(VisStore.bars ? root.head : root.btn-bottom + Ui.s4, root.head + (root.avail - root.group) / 2) / 1px) * 1px;
+    property <length> content-h: max(root.height, root.y0 + root.group + Ui.page-bottom);
+    init => {
+        root.seen-h = root.height;
+        root.dd-was = root.dd;
+        root.np-was = root.np;
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+        VisStore.np-size(root.np);
+        root.tell();
+        if !root.ghost {
+            VisStore.mini-hot = root.hot;
+        }
+    }
+    function tell() {
+        VisStore.mini-disc-d = root.dd;
+        VisStore.mini-disc-cy = root.y0 + root.bh / 2;
+    }
+    changed dd => {
+        root.tell();
+        if VisStore.bars {
+            root.kick(root.dd-was / root.dd);
+        }
+        root.dd-was = root.dd;
+    }
+    changed y0 => {
+        root.tell();
+    }
+    changed np => {
+        VisStore.np-size(root.np);
+        if !VisStore.bars {
+            root.kick(root.np-was / root.np);
+        }
+        root.np-was = root.np;
+    }
+    property <length> seen-h;
+    property <bool> jump;
+    changed height => {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+        if abs(root.height - root.seen-h) > 40px {
+            root.jump = true;
+            jump-t.running = false;
+            jump-t.running = true;
+        }
+        root.seen-h = root.height;
+    }
+    jump-t := Timer {
+        interval: Ui.t-enter + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.jump = false;
+        }
+    }
+    property <length> y0a: root.y0;
+    property <length> bha: root.bh;
+    animate y0a, bha { duration: root.jump ? Ui.t-enter : 0ms; easing: Ui.e-move; }
+    property <length> dd-was;
+    property <length> np-was;
+    property <float> zs-from: 1;
+    property <bool> zs-kicked;
+    property <float> zs: root.zs-kicked ? root.zs-from : 1;
+    animate zs { duration: root.zs-kicked ? 0ms : Ui.t-enter; easing: Ui.e-move; }
+    function kick(from: float) {
+        if from > 0 && abs(from - 1) > 0.02 {
+            root.zs-from = from;
+            root.zs-kicked = true;
+            zs-t.running = false;
+            zs-t.running = true;
+        }
+    }
+    zs-t := Timer {
+        interval: 20ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.zs-kicked = false;
+        }
+    }
+
+    in property <bool> ghost;
+    property <bool> hot: hov.has-hover || VisStore.head-hot || (root.ghost && VisStore.mini-hot);
+    changed hot => {
+        if !root.ghost {
+            VisStore.mini-hot = root.hot;
+        }
+    }
+    property <float> show: root.hot ? 1 : 0;
+    animate show { delay: root.hot ? 0 : Ui.linger; duration: root.hot ? Ui.t-pop : Ui.t-enter; easing: root.hot ? Ui.e-in : Ui.e-out; }
+
+    Image {
+        source: VisStore.bg-a;
+        width: root.width;
+        height: root.height;
+        image-fit: fill;
+        opacity: VisStore.bg-front ? 0 : 1;
+        animate opacity { duration: 900ms; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.bg-b;
+        width: root.width;
+        height: root.height;
+        image-fit: fill;
+        opacity: VisStore.bg-front ? 1 : 0;
+        animate opacity { duration: 900ms; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.canvas-a;
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        opacity: VisStore.canvas-a-on && VisStore.canvas-a-box.w == 0 ? 1 : 0;
+        animate opacity { duration: 900ms; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.canvas-b;
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        opacity: VisStore.canvas-b-on && VisStore.canvas-b-box.w == 0 ? 1 : 0;
+        animate opacity { duration: 900ms; easing: ease-in-out; }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        background: VisStore.accent.with-alpha(0.07 * VisStore.breath);
+    }
+    hov := TouchArea {
+    Rectangle {
+        clip: true;
+        for d in [{ img: VisStore.disc-a, on: !VisStore.disc-front }, { img: VisStore.disc-b, on: VisStore.disc-front }]: Image {
+            source: d.img;
+            width: self.source.width * 1phx;
+            height: self.source.height * 1phx;
+            x: (root.width - self.width) / 2;
+            y: root.height * 0.45 - self.height / 2;
+            transform-rotation: VisStore.drift * 5deg;
+            opacity: d.on && !VisStore.canvas-a-on && !VisStore.canvas-b-on ? 0.6 : 0;
+            animate opacity { duration: 900ms; easing: ease-in-out; }
+        }
+        sv := ScrollView {
+            width: root.width;
+            height: root.height;
+            content-height: root.content-h;
+            changed content-y => {
+                VisStore.mini-scroll = self.content-y;
+            }
+            Rectangle {
+                width: sv.visible-width;
+                height: root.content-h;
+                Rectangle {
+                    y: root.y0a;
+                    height: root.bha;
+                    if VisStore.bars: Orb {
+                        width: root.dd;
+                        height: self.width;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        transform-scale: root.zs;
+                    }
+                    if !VisStore.bars: Rectangle {
+                        width: root.np;
+                        height: root.np;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        transform-scale: root.zs;
+                        border-radius: Ui.r-card;
+                        clip: true;
+                        background: VisStore.np-has-cover ? transparent : Theme.panel2;
+                        drop-shadow-blur: Ui.s6;
+                        drop-shadow-color: Theme.shadow;
+                        opacity: VisStore.canvas-a-on || VisStore.canvas-b-on ? 0 : 1;
+                        animate opacity { duration: Ui.t-cross; easing: Ui.e-move; }
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: VisStore.np-cover;
+                            opacity: VisStore.np-has-cover ? 1 : 0;
+                            animate opacity { duration: Ui.t-enter; easing: Ui.e-in; }
+                        }
+                    }
+                }
+                txt := VerticalLayout {
+                    x: Ui.panel-pad;
+                    y: root.y0a + root.bha + root.gap;
+                    width: root.width - 2 * Ui.panel-pad;
+                    height: self.preferred-height;
+                    spacing: Ui.s2;
+                    LinkText {
+                        text: VisStore.title;
+                        font-size: Ui.fs-section;
+                        font-weight: 800;
+                        base: Theme.ink;
+                        horizontal-alignment: center;
+                        link: VisStore.album-uri != "";
+                        go => {
+                            VisStore.open(VisStore.album-uri);
+                        }
+                    }
+                    LinkList {
+                        items: VisStore.artist-links;
+                        text: VisStore.artist;
+                        size: Ui.fs-lead;
+                        center: true;
+                        go(u) => {
+                            VisStore.open(u);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        y: root.notched ? 0 : 12px;
+        height: root.notched ? root.head : 40px;
+        padding-left: Ui.panel-pad;
+        padding-right: root.notched ? root.notch-w : Ui.panel-pad;
+        padding-top: root.notched ? 6px : 0;
+        Text {
+            text: @tr("Сейчас играет");
+            font-size: Ui.fs-panel;
+            font-weight: 700;
+            color: Theme.ink;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if !root.notched: MiniButtons {
+            opacity: root.show;
+            visible: root.show > 0;
+        }
+    }
+    if root.notched: HorizontalLayout {
+        x: 0;
+        y: root.notch-h + Ui.s2 + (root.show - 1) * Ui.s2;
+        width: root.width;
+        padding-right: Ui.s2;
+        alignment: end;
+        MiniButtons {
+            opacity: root.show;
+            visible: root.show > 0;
+        }
+    }
+    }
+}
+export component VisStage inherits Rectangle {
+    in property <bool> open: true;
+    in property <bool> from-mini;
+    in property <bool> to-mini;
+    in property <length> mini-x;
+    in property <length> mini-y;
+    in property <length> mini-w: Ui.side-w;
+    in property <length> mini-h;
+    property <bool> full: VisStore.mode == "full";
+    property <length> head: 64px;
+    property <length> foot: clamp(110px, root.height * 0.18, 170px);
+    property <length> side: max(120px, min(root.width - 48px, root.height - root.head - root.foot));
+    property <bool> show-bar: VisStore.ctl-on;
+    property <length> cap-x: max(32px, vb.width + 2 * Ui.s4);
+    property <duration> idle: 2500ms;
+    property <bool> hold: VisStore.ctl-hold || vb.hot;
+    function wake() {
+        VisStore.ctl-on = true;
+        idle-t.running = false;
+        idle-t.running = true;
+    }
+    changed hold => {
+        root.wake();
+    }
+    idle-t := Timer {
+        interval: root.idle;
+        running: false;
+        triggered => {
+            self.running = false;
+            if !root.hold && root.open {
+                VisStore.ctl-on = false;
+                VisStore.ctl-idle();
+            }
+        }
+    }
+    property <float> ctl-a: root.show-bar ? 1 : 0;
+    animate ctl-a { duration: root.show-bar ? Ui.t-pop : Ui.t-enter; easing: root.show-bar ? Ui.e-in : Ui.e-out; }
+
+    property <length> ox: (root.width - root.side) / 2;
+    property <length> oy: root.head + (root.height - root.head - root.foot - root.side) / 2;
+    property <length> ms: VisStore.mini-disc-d;
+    property <length> mcx: root.mini-x + root.mini-w / 2;
+    property <length> mcy: root.mini-y + VisStore.mini-disc-cy + VisStore.mini-scroll;
+
+    property <bool> first: true;
+    Timer {
+        interval: 20ms;
+        running: root.first;
+        triggered => {
+            root.first = false;
+        }
+    }
+    property <bool> swap;
+    changed full => {
+        root.swap = true;
+        swap-t.running = false;
+        swap-t.running = true;
+    }
+    swap-t := Timer {
+        interval: 20ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.swap = false;
+        }
+    }
+    property <bool> folded: (root.first && root.from-mini) || (!root.open && root.to-mini);
+    property <bool> faded: (root.first && !root.from-mini) || (!root.open && !root.to-mini);
+
+    property <length> gx: 0;
+    property <length> gy: 0;
+    property <length> gw: root.width;
+    property <length> gh: root.height;
+    property <length> gr: 0;
+    property <length> tx: 0;
+    property <length> ty: 0;
+    property <float> sc: 1;
+    property <string> tl: VisStore.title;
+    property <bool> t-fresh;
+    changed tl => {
+        root.t-fresh = true;
+        tf-t.running = false;
+        tf-t.running = true;
+    }
+    tf-t := Timer {
+        interval: 20ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.t-fresh = false;
+        }
+    }
+    property <float> t-in: root.t-fresh ? 0 : 1;
+    animate t-in { duration: root.t-fresh ? 0ms : Ui.t-morph; easing: Ui.e-in; }
+    property <float> bg-a: 1;
+    property <float> text-a: 1;
+    property <float> all-a: 1;
+    property <float> veil: 0;
+    opacity: root.all-a;
+    property <bool> covers: root.open && !root.first && !root.folded && !root.faded && root.all-a >= 1 && root.bg-a >= 1
+        && root.gx <= 0 && root.gy <= 0 && root.gw >= root.width && root.gh >= root.height;
+    changed covers => {
+        VisStore.covered = root.covers;
+    }
+    states [
+        folded when root.folded: {
+            gx: root.mini-x;
+            gy: root.mini-y;
+            gw: root.mini-w;
+            gh: root.mini-h;
+            gr: Ui.r-panel;
+            tx: root.mcx - root.ox - root.side / 2;
+            ty: root.mcy - root.oy - root.side / 2;
+            sc: root.ms / root.side;
+            bg-a: 0;
+            text-a: 0;
+            in {
+                animate gx, gy, gw, gh, gr, tx, ty, sc { duration: Ui.t-morph; easing: Ui.e-move; }
+                animate text-a { duration: Ui.t-out; easing: Ui.e-out; }
+                animate bg-a { delay: Ui.t-morph * 0.55; duration: Ui.t-morph * 0.45; easing: Ui.e-out; }
+            }
+            out {
+                animate gx, gy, gw, gh, gr, tx, ty, sc { duration: Ui.t-morph; easing: Ui.e-move; }
+                animate bg-a { duration: Ui.t-press; easing: Ui.e-in; }
+                animate text-a { delay: Ui.t-morph * 0.45; duration: Ui.t-enter; easing: Ui.e-in; }
+            }
+        }
+        faded when root.faded: {
+            all-a: 0;
+            sc: 0.94;
+            in {
+                animate all-a, sc { duration: Ui.t-out; easing: Ui.e-out; }
+            }
+            out {
+                animate all-a { duration: Ui.t-enter; easing: Ui.e-in; }
+                animate sc { duration: Ui.t-morph; easing: Ui.e-move; }
+            }
+        }
+        swapped when root.swap: {
+            veil: 1;
+            sc: 0.94;
+            out {
+                animate veil { duration: Ui.t-morph; easing: Ui.e-in; }
+                animate sc { duration: Ui.t-morph; easing: Ui.e-move; }
+            }
+        }
+    ]
+
+    TouchArea {
+        enabled: root.open;
+        mouse-cursor: root.show-bar ? default : none;
+        changed mouse-x => {
+            root.wake();
+        }
+        changed mouse-y => {
+            root.wake();
+        }
+        double-clicked => {
+            VisStore.set-mode(root.full ? "window" : "full");
+        }
+        scroll-event(e) => {
+            accept
+        }
+    }
+    fs := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(e) => {
+            if e.text == Key.Escape && root.open {
+                VisStore.close();
+                return accept;
+            }
+            reject
+        }
+    }
+    init => {
+        fs.focus();
+        VisStore.covered = false;
+        VisStore.ctl-hold = false;
+        root.wake();
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+    }
+    changed width => {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+    }
+    changed height => {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+    }
+
+    Rectangle {
+        x: root.gx;
+        y: root.gy;
+        width: root.gw;
+        height: root.gh;
+        border-radius: root.gr;
+        opacity: root.bg-a;
+        background: @linear-gradient(180deg, VisStore.tint.darker(0.15) 0%, VisStore.tint.darker(0.75) 46%, #05070b 100%);
+    }
+    Rectangle {
+        x: root.gx;
+        y: root.gy;
+        width: root.gw;
+        height: root.gh;
+        clip: true;
+        for b in [{ img: VisStore.bg-a, on: !VisStore.bg-front }, { img: VisStore.bg-b, on: VisStore.bg-front }]: Image {
+            x: -root.gx;
+            y: -root.gy;
+            width: root.width;
+            height: root.height;
+            source: b.img;
+            image-fit: fill;
+            opacity: b.on && self.source.width * 1phx > root.width * 0.9 && self.source.height * 1phx > root.height * 0.9 ? root.bg-a : 0;
+            animate opacity { duration: Ui.t-cross; easing: Ui.e-move; }
+        }
+        Rectangle {
+            x: -root.gx;
+            y: -root.gy;
+            width: root.width;
+            height: root.height;
+            background: VisStore.accent.with-alpha(0.09 * VisStore.breath * root.bg-a);
+        }
+        for c in [
+            { img: VisStore.canvas-a, bg: VisStore.canvas-a-bg, b: VisStore.canvas-a-box, on: VisStore.canvas-a-on },
+            { img: VisStore.canvas-b, bg: VisStore.canvas-b-bg, b: VisStore.canvas-b-box, on: VisStore.canvas-b-on },
+        ]: Rectangle {
+            x: -root.gx;
+            y: -root.gy;
+            width: root.width;
+            height: root.height;
+            property <float> a: c.on && c.b.w > 0 ? 1 : 0;
+            animate a { duration: Ui.t-cross; easing: Ui.e-move; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: c.bg;
+                image-fit: fill;
+                opacity: parent.a * root.bg-a;
+            }
+            Image {
+                x: c.b.x;
+                y: c.b.y;
+                width: c.b.w;
+                height: c.b.h;
+                source: c.img;
+                image-fit: fill;
+                opacity: parent.a * root.bg-a;
+                visible: c.b.w > 0;
+            }
+        }
+        Rectangle {
+            x: -root.gx;
+            y: -root.gy;
+            width: root.width;
+            height: root.height;
+            opacity: root.bg-a;
+            background: @linear-gradient(180deg, #05070b00 55%, #05070bb0 100%);
+        }
+        Orb {
+            x: root.ox + root.tx - root.gx;
+            y: root.oy + root.ty - root.gy;
+            width: root.side;
+            height: root.side;
+            transform-scale: root.sc;
+        }
+        if root.veil > 0: Rectangle {
+            x: -root.gx;
+            y: -root.gy;
+            width: root.width;
+            height: root.height;
+            opacity: root.veil;
+            background: @linear-gradient(180deg, VisStore.tint.darker(0.15) 0%, VisStore.tint.darker(0.75) 46%, #05070b 100%);
+        }
+        Rectangle {
+            property <length> base-y: root.height - root.foot + 6px;
+            property <length> lift: max(0px, self.base-y + cap.preferred-height - (root.height - Ui.player-h - Ui.s3));
+            x: root.cap-x - root.gx;
+            width: root.width - 2 * root.cap-x;
+            y: self.base-y - self.lift * root.ctl-a - root.gy;
+            height: cap.preferred-height;
+            opacity: root.text-a * root.t-in;
+            cap := VerticalLayout {
+                spacing: Ui.s3;
+                LinkText {
+                    text: VisStore.title;
+                    font-size: clamp(20px, root.side * 0.05, 36px);
+                    font-weight: 800;
+                    base: Theme.ink;
+                    horizontal-alignment: center;
+                    link: VisStore.album-uri != "" && root.show-bar;
+                    go => {
+                        VisStore.set-mode("mini");
+                        VisStore.open(VisStore.album-uri);
+                    }
+                }
+                LinkList {
+                    items: VisStore.artist-links;
+                    enabled: root.show-bar;
+                    text: VisStore.artist;
+                    size: clamp(14px, root.side * 0.028, 20px);
+                    base: Theme.on-image;
+                    center: true;
+                    go(u) => {
+                        VisStore.set-mode("mini");
+                        VisStore.open(u);
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        x: Ui.s5;
+        y: Ui.s4;
+        width: plate.preferred-width;
+        height: 40px;
+        opacity: root.text-a;
+        Rectangle {
+            border-radius: Ui.r-panel;
+            background: #0000004d;
+            border-width: 1px;
+            border-color: Theme.line;
+            opacity: root.show-bar ? 1 : 0.6;
+            animate opacity { duration: Ui.t-pop; }
+            plate := HorizontalLayout {
+                padding-left: Ui.s3;
+                padding-right: Ui.s3;
+                spacing: Ui.s2;
+                alignment: start;
+                Rectangle {
+                    width: wmk.text-x + wmk.text-w;
+                    LogoMark {
+                        x: 0;
+                        y: (parent.height - 26px) / 2;
+                        width: 26px;
+                        height: 26px;
+                    }
+                    wmk := Wordmark {
+                        x: 0;
+                        y: (parent.height - 26px) / 2;
+                        width: parent.width;
+                        height: 26px;
+                        m: 26px;
+                        ink: Theme.ink;
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        y: root.height - self.height;
+        height: Ui.player-h + Ui.s2 + vb.preferred-height;
+        opacity: root.ctl-a * root.text-a;
+        visible: root.ctl-a > 0;
+        Rectangle {
+            y: parent.height - self.height;
+            height: Ui.player-h + Ui.s6;
+            background: @linear-gradient(180deg, #05070b00 0%, #05070bd8 70%);
+        }
+        vb := MiniButtons {
+            stage: true;
+            x: parent.width - self.width - Ui.s4;
+            y: parent.height - Ui.player-h - Ui.s2 - self.height;
+            width: self.preferred-width;
+            height: self.preferred-height;
+        }
+    }
+}

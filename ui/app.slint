@@ -1,0 +1,993 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { ListView } from "scroll.slint";
+import { VisStore, VisParticle, VisMini, VisStage } from "vis.slint";
+import { LogoStore, LogoMark, LogoIntro, Wordmark } from "logo.slint";
+import { Card, SaveItem, Act, Device, Addon, AddonPerm, AddonItem, AddonGroup, AddonAct, Row, Shelf, Ic, Store, ImpRow, Imp, Frame } from "store.slint";
+import { Reveal, Leave, PopPanel, Tip, WinButton, Icon, Chip, MeItem } from "widgets.slint";
+import { NavItem, LibRow } from "library.slint";
+import { HomeView, SectionView } from "shelves.slint";
+import { DetailView } from "detail.slint";
+import { SearchView } from "search.slint";
+import { ImportView, ImpButton } from "import.slint";
+import { SettingsView } from "settings.slint";
+import { AddonsView, AddonPageView } from "addons.slint";
+import { PlayerBar } from "player.slint";
+import { QueuePanel, DevicesPanel, ArtistPanel } from "panels.slint";
+import { UpdAskDialog, EditDialog, AddonAskDialog } from "dialogs.slint";
+import { MiniWindow, Pip } from "mini.slint";
+import "../assets/fonts/Nunito-Bold.ttf";
+
+export { VisStore, VisParticle, LogoStore, Theme, MiniWindow, Pip }
+export { Card, SaveItem, Act, Device, Addon, AddonPerm, AddonItem, AddonGroup, AddonAct, Row, Shelf, Ic, Store, ImpRow, Imp, Frame }
+
+export component AppWindow inherits Window {
+    property <bool> me-here: Store.page == "settings" || Store.page == "addons" || Store.page == "addon" || (Store.page == "detail" && Store.me-uri != "" && Store.d-uri == Store.me-uri);
+    title: "Hyperion";
+    icon: Store.logo;
+    preferred-width: 1320px;
+    preferred-height: 840px;
+    min-width: 980px;
+    min-height: 640px;
+    background: Store.win-tint;
+    full-screen: VisStore.mode == "full";
+    default-font-family: "Segoe UI";
+    default-font-size: 14px;
+    init => {
+        Frame.win-h = self.height;
+    }
+    changed height => {
+        Frame.win-h = self.height;
+    }
+
+    property <length> body-h: root.height - Frame.pad - Ui.s2 - Ui.player-h;
+    property <length> vis-x: root.width - Frame.pad - Ui.side-w;
+    property <bool> stage-on: VisStore.mode == "window" || VisStore.mode == "full";
+    property <length> vis-h: root.body-h - (Store.artist-open ? Ui.artist-h + Frame.pad : 0);
+    property <length> q-h: root.vis-h;
+    property <bool> slot: Frame.side-open || (root.stage-on && VisStore.prev-mode == "mini");
+
+    property <bool> vis-gone;
+    property <bool> stage-gone;
+    property <bool> prev-stage: VisStore.prev-mode == "window" || VisStore.prev-mode == "full";
+    property <bool> vis-ghost: VisStore.prev-mode == "mini" && VisStore.mode == "" && !root.vis-gone;
+    property <bool> q-ghost;
+    property <bool> d-ghost;
+    property <bool> vis-slide;
+    property <length> vis-from;
+    property <bool> stage-keep: root.prev-stage && !root.stage-on && !root.stage-gone;
+    vis-ghost-t := Timer {
+        interval: Ui.t-out + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.vis-gone = true;
+        }
+    }
+    q-ghost-t := Timer {
+        interval: Ui.t-out + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.q-ghost = false;
+        }
+    }
+    d-ghost-t := Timer {
+        interval: Ui.t-out + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.d-ghost = false;
+        }
+    }
+    reflow-t := Timer {
+        interval: Ui.t-enter + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            Frame.reflow = false;
+        }
+    }
+    stage-t := Timer {
+        interval: Ui.t-morph + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.stage-gone = true;
+        }
+    }
+
+    VerticalLayout {
+        visible: !(root.stage-on && VisStore.covered);
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding: Frame.pad;
+            padding-bottom: Ui.s2;
+            spacing: Frame.pad;
+            VerticalLayout {
+                width: Ui.left-w;
+                spacing: Frame.pad;
+                Rectangle {
+                    background: Theme.panel;
+                    border-radius: Ui.r-panel;
+                    for w in [
+                        { d: LogoStore.band-a, line: 5.0, a: 0.07 },
+                        { d: LogoStore.band-a, line: 1.6, a: 0.42 },
+                        { d: LogoStore.band-b, line: 1.2, a: 0.26 },
+                        { d: LogoStore.band-c, line: 1.0, a: 0.16 },
+                    ]: Path {
+                        width: parent.width;
+                        height: parent.height;
+                        viewbox-width: 320;
+                        viewbox-height: self.height / 1px;
+                        commands: w.d;
+                        stroke: @linear-gradient(90deg, LogoStore.a1.with-alpha(0) 38%, LogoStore.a1.with-alpha(w.a) 66%, LogoStore.a2.with-alpha(w.a * 0.8) 84%, LogoStore.a2.with-alpha(0) 96%);
+                        stroke-width: w.line * 1px;
+                        stroke-line-cap: round;
+                    }
+                    VerticalLayout {
+                        padding: Ui.panel-pad;
+                        spacing: Ui.s1;
+                        Rectangle {
+                            height: 58px;
+                            property <length> mark-x: round((Ui.row-pad + Ui.icon-nav * 2 / 24 - 36px * 27 / 200) / 1px) * 1px;
+                            LogoMark {
+                                x: parent.mark-x;
+                                y: (parent.height - 36px) / 2;
+                                width: 36px;
+                                height: 36px;
+                            }
+                            Wordmark {
+                                x: parent.mark-x;
+                                y: (parent.height - 36px) / 2;
+                                m: 36px;
+                                ink: Theme.ink;
+                            }
+                        }
+                        NavItem {
+                            text: @tr("Главная");
+                            d: Ic.home;
+                            d-on: Ic.home-shell;
+                            d-cut: Ic.home-door;
+                            on: Store.page == "home";
+                            clicked => {
+                                Store.go-home();
+                            }
+                        }
+                        NavItem {
+                            text: @tr("Поиск");
+                            d: Ic.search;
+                            on: Store.page == "search";
+                            clicked => {
+                                Store.go-search();
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Theme.panel;
+                    border-radius: Ui.r-panel;
+                    VerticalLayout {
+                        padding: Ui.panel-pad;
+                        spacing: Ui.s3;
+                        HorizontalLayout {
+                            padding-left: Ui.row-pad;
+                            spacing: Ui.gap-icon;
+                            height: Ui.ctl-h;
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    d: Ic.library;
+                                    size: Ui.icon-nav;
+                                    color: Theme.mute;
+                                }
+                            }
+                            Text {
+                                text: @tr("Моя медиатека");
+                                font-size: Ui.fs-lead;
+                                font-weight: 700;
+                                color: Theme.mute;
+                                vertical-alignment: center;
+                            }
+                        }
+                        chips := HorizontalLayout {
+                            spacing: Ui.gap-ctl;
+                            alignment: start;
+                            property <length> texts: c1.text-w + c2.text-w + c3.text-w;
+                            property <length> pad: clamp((Ui.left-w - 2 * Ui.panel-pad - self.texts - 2 * Ui.gap-ctl) / 6, 6px, Ui.s5);
+                            c1 := Chip {
+                                text: @tr("Плейлисты");
+                                pad: chips.pad;
+                                on: Store.lib-filter == "playlist";
+                                clicked => {
+                                    Store.set-filter("playlist");
+                                }
+                            }
+                            c2 := Chip {
+                                text: @tr("Альбомы");
+                                pad: chips.pad;
+                                on: Store.lib-filter == "album";
+                                clicked => {
+                                    Store.set-filter("album");
+                                }
+                            }
+                            c3 := Chip {
+                                text: @tr("Исполнители");
+                                pad: chips.pad;
+                                on: Store.lib-filter == "artist";
+                                clicked => {
+                                    Store.set-filter("artist");
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            height: Ui.field-h;
+                            spacing: Ui.s2;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: Ui.r-row;
+                                background: lq.has-focus || Store.lib-query != "" ? Theme.wash-chip : #ffffff00;
+                                animate background { duration: Ui.t-hover; easing: ease-out; }
+                                property <int> clicks: Frame.click-seq;
+                                changed clicks => {
+                                    if lq.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+                                        lq.clear-focus();
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: Ui.row-pad;
+                                    spacing: Ui.s3;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon {
+                                            d: Ic.search;
+                                            size: Ui.icon-small;
+                                        }
+                                    }
+                                    lq := TextInput {
+                                        text <=> Store.lib-query;
+                                        font-size: Ui.fs-body;
+                                        color: Theme.ink;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                        edited => {
+                                            Store.lib-query-changed(self.text);
+                                        }
+                                    }
+                                }
+                                if Store.lib-query == "" && !lq.has-focus: Text {
+                                    x: Ui.row-pad + Ui.icon-small + Ui.s3;
+                                    width: parent.width - self.x;
+                                    overflow: elide;
+                                    text: @tr("Искать в медиатеке");
+                                    font-size: Ui.fs-body;
+                                    color: Theme.dim;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            lsb := Rectangle {
+                                width: lst.preferred-width + Ui.s3 + Ui.s3 + Ui.icon-small + Ui.s3;
+                                border-radius: Ui.r-row;
+                                background: lsa.has-hover ? Theme.wash-chip : #ffffff00;
+                                animate background { duration: Ui.t-hover; easing: ease-out; }
+                                HorizontalLayout {
+                                    padding-left: Ui.s3;
+                                    padding-right: Ui.s3;
+                                    spacing: Ui.s3;
+                                    lst := Text {
+                                        text: Store.lib-sort == "added" ? @tr("Недавно добавленные") : Store.lib-sort == "alpha" ? @tr("По алфавиту") : Store.lib-sort == "owner" ? @tr("По автору") : @tr("Недавние");
+                                        font-size: Ui.fs-body;
+                                        color: lsa.has-hover ? Theme.ink : Theme.mute;
+                                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                                        vertical-alignment: center;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon {
+                                            d: Ic.sort;
+                                            size: Ui.icon-small;
+                                        }
+                                    }
+                                }
+                                lsa := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        lpop.show();
+                                    }
+                                }
+                                lpop := PopupWindow {
+                                    x: lsb.width - 220px;
+                                    y: lsb.height + Ui.s2;
+                                    width: 220px;
+                                    PopPanel {
+                                        VerticalLayout {
+                                            padding: Ui.s2;
+                                            HorizontalLayout {
+                                                padding-left: Ui.s4;
+                                                height: 28px;
+                                                Text {
+                                                    text: @tr("Сортировать");
+                                                    font-size: Ui.fs-cap;
+                                                    font-weight: 700;
+                                                    color: Theme.mute;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            for o in [{ k: "recent", t: @tr("Недавние") }, { k: "added", t: @tr("Недавно добавленные") }, { k: "alpha", t: @tr("По алфавиту") }, { k: "owner", t: @tr("По автору") }]: Rectangle {
+                                                height: Ui.menu-row-h;
+                                                border-radius: Ui.r-menu - Ui.s2;
+                                                background: loa.has-hover ? Theme.wash-chip : #ffffff00;
+                                                animate background { duration: Ui.t-hover; easing: ease-out; }
+                                                Text {
+                                                    x: Ui.s4;
+                                                    text: o.t;
+                                                    font-size: Ui.fs-title;
+                                                    color: Store.lib-sort == o.k ? Theme.accent : Theme.ink;
+                                                    vertical-alignment: center;
+                                                }
+                                                loa := TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => {
+                                                        Store.set-lib-sort(o.k);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        ListView {
+                            vertical-stretch: 1;
+                            bar-out: Ui.panel-pad;
+                            for c in Store.library: LibRow {
+                                card: c;
+                                current: c.uri == Store.d-uri && Store.page == "detail";
+                            }
+                        }
+                    }
+                }
+            }
+            content := Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.panel;
+                border-radius: Ui.r-panel;
+                clip: true;
+                init => {
+                    Store.content-width(self.width);
+                }
+                changed width => {
+                    Store.content-width(self.width);
+                }
+                if Store.page == "home": Reveal {
+                    dy: Ui.s4;
+                    HomeView { }
+                }
+                if Store.page == "search": Reveal {
+                    dy: Ui.s4;
+                    SearchView { }
+                }
+                if Store.page == "detail": Reveal {
+                    on: (!Store.loading || Store.d-title != "") && !LogoStore.page-hold;
+                    dy: Ui.s4;
+                    DetailView { }
+                }
+                if Store.page == "section": Reveal {
+                    dy: Ui.s4;
+                    SectionView { }
+                }
+                if Store.page == "settings": Reveal {
+                    dy: Ui.s4;
+                    SettingsView { }
+                }
+                if Store.page == "import": Reveal {
+                    dy: Ui.s4;
+                    ImportView { }
+                }
+                if Store.page == "addons": Reveal {
+                    dy: Ui.s4;
+                    AddonsView { }
+                }
+                if Store.page == "addon": Reveal {
+                    dy: Ui.s4;
+                    AddonPageView { }
+                }
+                if Store.page == "detail" && ((Store.loading && Store.d-title == "") || LogoStore.page-on): Rectangle {
+                    property <bool> kicked;
+                    Timer {
+                        interval: 350ms;
+                        running: !parent.kicked;
+                        triggered => {
+                            parent.kicked = true;
+                            if Store.loading && Store.d-title == "" {
+                                LogoStore.page-wait();
+                            }
+                        }
+                    }
+                    if LogoStore.page-on: LogoIntro {
+                        size: 72px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                Rectangle {
+                    property <bool> on: Store.toast != "";
+                    property <string> cur: Store.toast;
+                    property <string> msg;
+                    property <length> lift: self.on ? 0 : Ui.s4;
+                    changed cur => {
+                        if self.cur != "" {
+                            self.msg = self.cur;
+                        }
+                    }
+                    x: (parent.width - (Frame.art-alone ? Ui.side-w + Frame.pad : 0) - self.width) / 2;
+                    y: parent.height - self.height - Ui.page-bottom - (Store.page == "addons" ? Ui.addon-bar-h : 0px) + self.lift;
+                    width: min(tt.preferred-width + 2 * Ui.s5, parent.width - 2 * Ui.page-x);
+                    height: 40px;
+                    border-radius: Ui.r-card;
+                    background: Theme.ink;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: Theme.shadow;
+                    opacity: self.on ? 1 : 0;
+                    visible: self.opacity > 0;
+                    animate opacity { duration: self.on ? Ui.t-pop : Ui.t-out; easing: self.on ? Ui.e-in : Ui.e-out; }
+                    animate lift { duration: self.on ? Ui.t-enter : Ui.t-out; easing: self.on ? Ui.e-move : Ui.e-out; }
+                    tt := Text {
+                        width: min(self.preferred-width, parent.width - 2 * Ui.s5);
+                        overflow: elide;
+                        text: Store.toast != "" ? Store.toast : parent.msg;
+                        font-size: Ui.fs-body;
+                        font-weight: 600;
+                        color: Theme.on-light;
+                    }
+                }
+            }
+            if root.slot: Rectangle {
+                width: Ui.side-w;
+                if VisStore.mode == "mini": Reveal {
+                    x: 0;
+                    y: 0;
+                    width: Ui.side-w;
+                    height: root.vis-h;
+                    dx: Ui.s6;
+                    hold: root.q-ghost || root.d-ghost;
+                    VisMini {
+                        notched: true;
+                        notch-w: Frame.notch-w;
+                        notch-h: Frame.notch-h;
+                    }
+                }
+                if Store.queue-open: Reveal {
+                    x: 0;
+                    y: 0;
+                    width: Ui.side-w;
+                    height: root.q-h;
+                    dx: Ui.s6;
+                    hold: root.vis-ghost || root.d-ghost;
+                    QueuePanel { }
+                }
+                if Store.devices-open: Reveal {
+                    x: 0;
+                    y: 0;
+                    width: Ui.side-w;
+                    height: root.q-h;
+                    dx: Ui.s6;
+                    hold: root.vis-ghost || root.q-ghost;
+                    DevicesPanel { }
+                }
+            }
+        }
+        PlayerBar { }
+    }
+    property <length> art-x: root.width - Frame.pad - Ui.side-w;
+    property <length> art-h: Frame.art-alone && !Frame.art-big ? Ui.lib-row-h : Ui.artist-h;
+    animate art-h { duration: Ui.t-enter; easing: Ui.e-move; }
+    property <length> art-y: Frame.pad + root.body-h - root.art-h;
+    if Frame.art-alone: Rectangle {
+        x: root.art-x - Frame.pad;
+        y: root.art-y - Frame.pad;
+        width: Ui.side-w + Frame.pad;
+        height: root.art-h + Frame.pad;
+        background: Store.win-tint;
+        border-top-left-radius: root.nr;
+        TouchArea {
+            scroll-event(e) => {
+                accept
+            }
+        }
+    }
+    if Frame.art-alone: Path {
+        x: root.art-x - Frame.pad - root.nr;
+        y: root.art-y + root.art-h - root.nr;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 14L14 14L14 0A14 14 0 0 1 0 14Z";
+        fill: Store.win-tint;
+    }
+    if Frame.art-alone: Path {
+        x: root.width - Frame.pad - root.nr;
+        y: root.art-y - Frame.pad - root.nr;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 14L14 14L14 0A14 14 0 0 1 0 14Z";
+        fill: Store.win-tint;
+    }
+    if Store.artist-open && !root.stage-on: Reveal {
+        x: root.art-x;
+        y: root.art-y;
+        width: Ui.side-w;
+        height: root.art-h;
+        dy: Ui.s4;
+        ArtistPanel {
+            height: parent.height;
+            mini: Frame.art-alone && !Frame.art-big;
+            fold: Frame.art-alone && Frame.art-big;
+        }
+    }
+    if root.vis-ghost: Leave {
+        x: root.vis-x;
+        y: Frame.pad;
+        width: Ui.side-w;
+        height: root.vis-h;
+        dx: Ui.s6;
+        VisMini {
+            ghost: true;
+            notched: true;
+            notch-w: Frame.notch-w;
+            notch-h: Frame.notch-h;
+        }
+    }
+    if root.q-ghost: Leave {
+        x: root.width - Frame.pad - Ui.side-w;
+        y: Frame.pad;
+        width: Ui.side-w;
+        height: root.q-h;
+        dx: Ui.s6;
+        QueuePanel { }
+    }
+    if root.d-ghost: Leave {
+        x: root.width - Frame.pad - Ui.side-w;
+        y: Frame.pad;
+        width: Ui.side-w;
+        height: root.q-h;
+        dx: Ui.s6;
+        DevicesPanel { }
+    }
+    property <length> nr: 14px;
+    Rectangle {
+        x: root.width - Frame.pad - Frame.notch-w;
+        y: 0;
+        width: Frame.notch-w + Frame.pad;
+        height: Frame.pad + Frame.notch-h;
+        background: Store.win-tint;
+        border-bottom-left-radius: root.nr;
+    }
+    Path {
+        x: root.width - Frame.pad - Frame.notch-w - root.nr;
+        y: Frame.pad;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 0L14 0L14 14A14 14 0 0 0 0 0Z";
+        fill: Store.win-tint;
+    }
+    Path {
+        x: root.width - Frame.pad - root.nr;
+        y: Frame.pad + Frame.notch-h;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 0L14 0L14 14A14 14 0 0 0 0 0Z";
+        fill: Store.win-tint;
+    }
+    property <length> lnotch: Frame.lnotch-w + (Store.upd-ready ? Frame.ava + Frame.nav-gap : 0);
+    animate lnotch { duration: Ui.t-enter; easing: Ui.e-move; }
+    Rectangle {
+        x: Frame.page-l;
+        y: 0;
+        width: root.lnotch;
+        height: Frame.pad + Frame.notch-h;
+        background: Store.win-tint;
+        border-bottom-right-radius: root.nr;
+    }
+    Path {
+        x: Frame.page-l + root.lnotch;
+        y: Frame.pad;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 0L14 0A14 14 0 0 0 0 14Z";
+        fill: Store.win-tint;
+    }
+    Path {
+        x: Frame.page-l;
+        y: Frame.pad + Frame.notch-h;
+        width: root.nr;
+        height: root.nr;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: "M0 0L14 0A14 14 0 0 0 0 14Z";
+        fill: Store.win-tint;
+    }
+    HorizontalLayout {
+        x: Frame.page-l + Frame.ava-x;
+        y: Frame.ava-y;
+        height: Frame.ava;
+        spacing: Frame.nav-gap;
+        for nav[i] in [{ d: Ic.back, on: Store.can-back }, { d: Ic.forward, on: Store.can-forward }]: Rectangle {
+            width: Frame.ava;
+            height: Frame.ava;
+            border-radius: self.width / 2;
+            background: nta.pressed && nav.on ? Theme.wash-chip-press : nta.has-hover && nav.on ? Theme.wash-chip-hover : Theme.wash-hover;
+            animate background { duration: Ui.t-hover; easing: ease-out; }
+            Icon {
+                d: nav.d;
+                size: nta.pressed && nav.on ? Ui.icon * 0.86 : Ui.icon;
+                weight: 2.4;
+                color: nav.on ? Theme.ink : Theme.dim;
+                animate size { duration: Ui.t-press; easing: ease-out; }
+                animate color { duration: Ui.t-hover; easing: ease-out; }
+            }
+            nta := TouchArea {
+                mouse-cursor: nav.on ? pointer : default;
+                clicked => {
+                    if nav.on {
+                        if i == 0 {
+                            Store.back();
+                        } else {
+                            Store.forward();
+                        }
+                    }
+                }
+            }
+        }
+        if Store.upd-ready: Reveal {
+            width: Frame.ava;
+            height: Frame.ava;
+            dx: -Ui.s3;
+            Rectangle {
+                width: Frame.ava;
+                height: Frame.ava;
+                border-radius: self.width / 2;
+                background: uta.pressed ? Theme.accent.with-alpha(0.45) : uta.has-hover ? Theme.accent.with-alpha(0.32) : Theme.accent.with-alpha(0.2);
+                animate background { duration: Ui.t-hover; easing: ease-out; }
+                Icon {
+                    d: "M12 4v11M7 10l5 5 5-5M6 20h12";
+                    size: uta.pressed ? Ui.icon * 0.86 : Ui.icon;
+                    weight: 2.4;
+                    color: Theme.accent;
+                    animate size { duration: Ui.t-press; easing: ease-out; }
+                }
+                if Store.upd-progress >= 0: Path {
+                    width: 100%;
+                    height: 100%;
+                    viewbox-width: 32;
+                    viewbox-height: 32;
+                    property <float> k: clamp(Store.upd-progress, 0.01, 0.999);
+                    property <angle> a: self.k * 360deg;
+                    commands: "M 16 2 A 14 14 0 " + (self.k > 0.5 ? "1" : "0") + " 1 " + (16 + 14 * sin(self.a)) + " " + (16 - 14 * cos(self.a));
+                    stroke: Store.upd-failed ? Theme.danger : Theme.accent;
+                    stroke-width: 2px;
+                    stroke-line-cap: round;
+                    fill: transparent;
+                }
+                uta := TouchArea {
+                    mouse-cursor: Store.upd-busy ? default : pointer;
+                    clicked => {
+                        Store.upd-click();
+                    }
+                }
+                Tip {
+                    text: Store.upd-tip;
+                    hover: uta.has-hover;
+                    pressed: uta.pressed;
+                    below: true;
+                }
+            }
+        }
+    }
+    Rectangle {
+        x: root.width - Frame.pad - Frame.notch-w + Frame.ava-x;
+        y: Frame.ava-y;
+        width: Frame.ava;
+        height: Frame.ava;
+        border-radius: self.width / 2;
+        background: Store.me-has-avatar ? transparent : root.me-here || ava.has-hover ? Theme.accent2 : Theme.accent;
+        clip: true;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: #00000080;
+        if !Store.me-has-avatar: Text {
+            text: Store.me-initial;
+            font-size: 16px;
+            font-weight: 800;
+            color: Theme.on-light;
+        }
+        if Store.me-has-avatar: Image {
+            width: 100%;
+            height: 100%;
+            source: Store.me-avatar;
+            image-fit: cover;
+        }
+        Rectangle {
+            border-radius: self.width / 2;
+            border-width: root.me-here || ava.has-hover ? 2px : 0px;
+            border-color: Theme.accent;
+            animate border-width { duration: Ui.t-hover; easing: ease-out; }
+        }
+        ava := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                me-menu.show();
+            }
+        }
+    }
+    menu-tm := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: Imp.menu;
+        font-size: Ui.fs-title;
+    }
+    me-menu := PopupWindow {
+        x: root.width - Frame.pad - Frame.notch-w + Frame.ava-x + Frame.ava - self.width;
+        y: Frame.ava-y + Frame.ava + Ui.s3;
+        width: Imp.menu != "" ? max(Ui.ctx-w, menu-tm.preferred-width + Ui.icon + Ui.gap-cover + 2 * Ui.s4 + 2 * Ui.s2) : 200px;
+        close-policy: close-on-click-outside;
+        PopPanel {
+            VerticalLayout {
+                padding: Ui.s2;
+                MeItem {
+                    icon: Ic.user;
+                    text: @tr("Профиль");
+                    enabled: Store.me-uri != "";
+                    clicked => {
+                        Store.open(Store.me-uri);
+                        me-menu.close();
+                    }
+                }
+                if Imp.menu != "": MeItem {
+                    icon: Ic.transfer;
+                    text: Imp.menu;
+                    clicked => {
+                        Imp.open();
+                        me-menu.close();
+                    }
+                }
+                MeItem {
+                    icon: Ic.settings;
+                    text: @tr("Настройки");
+                    clicked => {
+                        Store.open-settings();
+                        me-menu.close();
+                    }
+                }
+                MeItem {
+                    icon: Ic.puzzle;
+                    text: @tr("Дополнения");
+                    clicked => {
+                        Store.open-addons-page();
+                        me-menu.close();
+                    }
+                }
+            }
+        }
+    }
+    if root.stage-on || root.stage-keep: VisStage {
+        open: root.stage-on;
+        from-mini: VisStore.prev-mode == "mini";
+        to-mini: VisStore.mode == "mini";
+        mini-x: root.vis-x;
+        mini-y: Frame.pad;
+        mini-h: root.vis-h;
+    }
+    if root.stage-on: vctl := Rectangle {
+        property <float> a: VisStore.ctl-on ? 1 : 0;
+        animate a { duration: VisStore.ctl-on ? Ui.t-pop : Ui.t-enter; easing: VisStore.ctl-on ? Ui.e-in : Ui.e-out; }
+        y: root.height - self.height;
+        height: Ui.player-h + Ui.s3;
+        opacity: self.a;
+        visible: self.a > 0;
+        vpl := TouchArea {
+            changed has-hover => {
+                VisStore.ctl-hold = self.has-hover;
+            }
+            PlayerBar {
+                y: Ui.s3;
+                ver: false;
+            }
+        }
+    }
+    if Store.ed-open: EditDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+    if Imp.upd-ask: UpdAskDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+    splash := Rectangle {
+        property <bool> on: LogoStore.cover || !Store.ready;
+        property <float> k: self.on ? 1 : 0;
+        animate k { duration: Ui.t-morph; easing: Ui.e-out; }
+        property <length> cover-h: LogoStore.i-wait ? root.body-h + Frame.pad : root.height;
+        animate cover-h { duration: Ui.t-enter; easing: Ui.e-move; }
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: self.k > 0 && !LogoStore.snap-hide;
+        if LogoStore.snap-blur.width > 0: Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: splash.cover-h;
+            clip: true;
+            Image {
+                x: 0;
+                y: 0;
+                width: root.width;
+                height: root.height;
+                source: LogoStore.snap-blur;
+                image-fit: fill;
+                opacity: splash.k;
+            }
+        }
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: splash.cover-h;
+            backdrop-blur: Ui.blur-splash * splash.k;
+            background: Theme.frost.transparentize(1 - splash.k);
+        }
+        TouchArea {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: splash.cover-h;
+            scroll-event(e) => {
+                accept
+            }
+        }
+        property <length> mark: 88px;
+        Text {
+            x: 0;
+            y: root.height / 2 + splash.mark * 0.71 + Ui.s5;
+            width: root.width;
+            text: Store.ready ? "" : Store.status;
+            color: Theme.ink;
+            font-size: Ui.fs-lead;
+            horizontal-alignment: center;
+        }
+        if Store.ask-login && !Store.ready: ImpButton {
+            x: (root.width - self.width) / 2;
+            y: root.height / 2 + splash.mark * 0.71 + 2 * Ui.s5 + Ui.fs-lead * 1.4;
+            text: @tr("Войти");
+            clicked => {
+                Store.official();
+            }
+        }
+    }
+    if LogoStore.splash-on && !LogoStore.snap-hide: LogoIntro {
+        size: splash.mark;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+    }
+    if LogoStore.i-block: FocusScope {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        init => {
+            self.focus();
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape || e.text == " " {
+                LogoStore.skip();
+            }
+            accept
+        }
+        key-released(e) => {
+            accept
+        }
+        TouchArea {
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    LogoStore.skip();
+                }
+            }
+            scroll-event(e) => {
+                accept
+            }
+        }
+    }
+    if Store.addon-ask != "": AddonAskDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+    if VisStore.mode != "full": HorizontalLayout {
+        x: root.width - 3 * Frame.btn-w;
+        y: 0;
+        width: 3 * Frame.btn-w;
+        height: Frame.btn-h;
+        WinButton {
+            d: Frame.ic-min;
+            clicked => {
+                Frame.minimize();
+            }
+        }
+        WinButton {
+            d: Frame.maximized ? Frame.ic-restore : Frame.ic-max;
+            hover-ext: Frame.max-hover;
+            down-ext: Frame.max-down;
+            clicked => {
+                Frame.toggle-max();
+            }
+        }
+        WinButton {
+            d: Frame.ic-close;
+            danger: true;
+            clicked => {
+                Frame.close();
+            }
+        }
+    }
+    property <bool> sides: Frame.side-open;
+    property <string> vis-mode: VisStore.mode;
+    property <bool> q-open: Store.queue-open;
+    property <bool> dv-open: Store.devices-open;
+    changed sides => {
+        Frame.layout-changed();
+        Frame.reflow = true;
+        reflow-t.running = false;
+        reflow-t.running = true;
+    }
+    changed vis-mode => {
+        Frame.layout-changed();
+        if VisStore.mode == "mini" {
+            root.vis-gone = false;
+        }
+        if root.vis-ghost {
+            vis-ghost-t.running = false;
+            vis-ghost-t.running = true;
+        }
+        if root.stage-on {
+            root.stage-gone = false;
+        }
+        if root.stage-keep {
+            stage-t.running = false;
+            stage-t.running = true;
+        }
+    }
+    changed q-open => {
+        if !root.q-open {
+            root.q-ghost = true;
+            q-ghost-t.running = false;
+            q-ghost-t.running = true;
+        }
+    }
+    changed dv-open => {
+        if !root.dv-open {
+            root.d-ghost = true;
+            d-ghost-t.running = false;
+            d-ghost-t.running = true;
+        }
+    }
+}

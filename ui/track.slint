@@ -1,0 +1,512 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText, LinkList } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { SaveItem, Row, Ic, Store, Frame } from "store.slint";
+import { PopPanel, ActMenu, Icon, IconButton, Twice, LikeButton, Cover, NowBars } from "widgets.slint";
+
+export component SaveRow inherits Rectangle {
+    in property <SaveItem> item;
+    callback clicked();
+    height: Ui.row-h;
+    border-radius: Ui.r-row;
+    background: sra.has-hover ? Theme.wash-field : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    HorizontalLayout {
+        padding-left: Ui.row-pad;
+        padding-right: Ui.row-pad;
+        spacing: Ui.gap-cover;
+        VerticalLayout {
+            alignment: center;
+            if root.item.uri == "hyperion:liked": Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: Ui.r-cover;
+                background: Theme.liked;
+                Icon {
+                    d: "M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z";
+                    size: 18px;
+                    filled: true;
+                    color: #ffffff;
+                }
+            }
+            if root.item.uri != "hyperion:liked": Cover {
+                width: 40px;
+                height: 40px;
+                img: root.item.image;
+                has: root.item.has-image;
+                key: root.item.key;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Ui.gap-line;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.title;
+                font-size: Ui.fs-title;
+                color: Theme.ink;
+                overflow: elide;
+            }
+            if root.item.sub != "": Text {
+                text: root.item.sub;
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                overflow: elide;
+            }
+        }
+        if !Store.save-list: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 11px;
+                background: root.item.checked ? Theme.accent : #ffffff00;
+                border-width: root.item.checked ? 0px : 1.5px;
+                border-color: sra.has-hover ? Theme.ink : #ffffff70;
+                animate background { duration: Ui.t-hover; easing: ease-out; }
+                if root.item.checked: Icon {
+                    d: Ic.check;
+                    size: 14px;
+                    weight: 3;
+                    color: Theme.on-light;
+                }
+            }
+        }
+    }
+    sra := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component SavePanel inherits PopPanel {
+    callback done();
+    VerticalLayout {
+        padding: Ui.s4;
+        spacing: Ui.s3;
+        HorizontalLayout {
+            height: 26px;
+            padding-left: Ui.row-pad;
+            Text {
+                text: Store.save-list ? @tr("Добавить в плейлист") : @tr("Сохранить в");
+                font-size: Ui.fs-lead;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        Rectangle {
+            height: Ui.field-h;
+            border-radius: Ui.r-row;
+            background: sq.has-focus ? Theme.wash-press : Theme.wash-field;
+            HorizontalLayout {
+                padding-left: Ui.s3;
+                padding-right: Ui.s3;
+                spacing: Ui.s3;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        d: Ic.search;
+                        size: Ui.icon-small;
+                    }
+                }
+                sq := TextInput {
+                    text <=> Store.save-query;
+                    font-size: Ui.fs-body;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    single-line: true;
+                    edited => {
+                        Store.save-filter(self.text);
+                    }
+                }
+            }
+            if Store.save-query == "": Text {
+                x: Ui.s3 + Ui.icon-small + Ui.s3;
+                text: @tr("Найти плейлист");
+                font-size: Ui.fs-body;
+                color: Theme.dim;
+                vertical-alignment: center;
+            }
+        }
+        psv := ScrollView {
+            vertical-stretch: 1;
+            content-height: pl.preferred-height;
+            pl := VerticalLayout {
+                width: psv.visible-width;
+                for it in Store.save-items: SaveRow {
+                    item: it;
+                    clicked => {
+                        Store.save-toggle(it.uri);
+                        if Store.save-list {
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+        if !Store.save-list: HorizontalLayout {
+            alignment: end;
+            height: Ui.ctl-h;
+            Rectangle {
+                width: dt.preferred-width + 2 * Ui.s5;
+                border-radius: self.height / 2;
+                background: dta.pressed ? Theme.mute : dta.has-hover ? #ffffff : Theme.ink;
+                animate background { duration: Ui.t-hover; easing: ease-out; }
+                dt := Text {
+                    text: @tr("Готово");
+                    font-size: Ui.fs-body;
+                    font-weight: 700;
+                    color: Theme.on-light;
+                }
+                dta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.done();
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component TrackRow inherits Rectangle {
+    in property <Row> item;
+    in property <bool> show-album: true;
+    in property <bool> show-cover: true;
+    in property <bool> show-by;
+    in property <bool> show-added;
+    in property <bool> show-plays;
+    in property <bool> show-bpm;
+    in property <bool> show-key;
+    in property <length> w-small: 0px;
+    in property <length> small-min: 0px;
+    in property <length> mid-min: 0px;
+    in property <length> w-title: 0px;
+    in property <length> w-mid: 0px;
+    in property <length> w-end: 0px;
+    callback activate();
+    property <bool> current: root.item.uri != "" && root.item.uri == Store.p-uri;
+    property <int> liked: root.current && Store.p-like-known ? (Store.p-liked ? 1 : 0) : root.item.liked;
+    in property <bool> tip-below;
+    property <length> pick-h: min(470px, 140px + Store.save-items.length * Ui.row-h);
+    in property <bool> own;
+    property <length> pick-x;
+    property <bool> pick-end;
+    property <length> pick-top;
+    property <length> pick-bottom;
+    property <bool> pick-up: root.absolute-position.y + root.pick-bottom + root.pick-h > Frame.win-h;
+    function save-at(x: length, end: bool, top: length, bottom: length) {
+        root.pick-x = x;
+        root.pick-end = end;
+        root.pick-top = top;
+        root.pick-bottom = bottom;
+        Store.save-open(root.item.uri);
+        pick.show();
+    }
+    height: Ui.row-h;
+    border-radius: Ui.r-row;
+    background: ta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    init => {
+        if root.item.key == "" && root.item.duration == "" && root.item.uri != "" {
+            Store.want-meta(root.item.uri);
+        }
+    }
+    changed item => {
+        if root.item.key == "" && root.item.duration == "" && root.item.uri != "" {
+            Store.want-meta(root.item.uri);
+        }
+    }
+        property <int> down-prev: -100;
+        property <int> down-last: -100;
+        ta := TouchArea {
+            mouse-cursor: default;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                    root.down-prev = root.down-last;
+                    root.down-last = Frame.click-seq;
+                }
+            }
+            double-clicked => {
+                if root.down-last - root.down-prev == 1 {
+                    root.activate();
+                }
+            }
+            HorizontalLayout {
+                padding-left: Ui.hover-out;
+                padding-right: Ui.hover-out;
+                spacing: Ui.gap-col;
+                Rectangle {
+                    width: Ui.num-w;
+                    if ta.has-hover: Rectangle {
+                        pta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.activate();
+                            }
+                        }
+                        Icon {
+                            d: root.current && Store.p-playing ? Ic.pause : Ic.play;
+                            filled: true;
+                            size: Ui.icon;
+                            color: pta.has-hover ? Theme.accent : Theme.ink;
+                        }
+                    }
+                    if !ta.has-hover && root.current && Store.p-playing: NowBars {}
+                    if !ta.has-hover && !(root.current && Store.p-playing): Text {
+                        text: root.item.n;
+                        font-size: Ui.fs-title;
+                        color: root.current ? Theme.accent : Theme.mute;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    horizontal-stretch: 4;
+                    preferred-width: root.w-title;
+                    min-width: 0px;
+                    spacing: Ui.gap-cover;
+                    if root.show-cover: VerticalLayout {
+                        alignment: center;
+                        Cover {
+                            width: Ui.cover-row;
+                            height: Ui.cover-row;
+                            img: root.item.image;
+                            has: root.item.has-image;
+                            key: root.item.key;
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        min-width: 0px;
+                        alignment: center;
+                        spacing: Ui.gap-line;
+                        Text {
+                            text: root.item.title;
+                            font-size: Ui.fs-title;
+                            color: root.current ? Theme.accent : Theme.ink;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            LinkList {
+                                items: root.item.links;
+                                text: root.item.artists;
+                                size: Ui.fs-sub;
+                                go(u) => {
+                                    Store.open(u);
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.show-bpm: Text {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-small;
+                    min-width: root.small-min;
+                    text: root.item.bpm;
+                    font-size: Ui.fs-body;
+                    color: Theme.mute;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.show-key: HorizontalLayout {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-small;
+                    min-width: root.small-min;
+                    alignment: start;
+                    if root.item.camelot != "": VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: Ui.tag-h;
+                            border-radius: Ui.r-tag;
+                            background: root.item.camelot-color;
+                            HorizontalLayout {
+                                padding-left: Ui.s2;
+                                padding-right: Ui.s2;
+                                Text {
+                                    text: root.item.camelot;
+                                    font-size: Ui.fs-cap;
+                                    font-weight: 700;
+                                    color: Theme.on-light;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.show-album: HorizontalLayout {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-mid;
+                    min-width: root.mid-min;
+                    alignment: start;
+                    LinkText {
+                        text: root.item.album;
+                        font-size: Ui.fs-body;
+                        vertical-alignment: center;
+                        link: root.item.album-uri != "";
+                        go => {
+                            Store.open(root.item.album-uri);
+                        }
+                    }
+                }
+                if root.show-by: HorizontalLayout {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-mid;
+                    min-width: root.mid-min;
+                    alignment: start;
+                    spacing: Ui.s3;
+                    if root.item.by-key != "": VerticalLayout {
+                        alignment: center;
+                        Cover {
+                            width: Ui.avatar-row;
+                            height: Ui.avatar-row;
+                            round: true;
+                            d: Ic.user;
+                            img: root.item.by-image;
+                            has: root.item.by-has;
+                            key: root.item.by-key;
+                        }
+                    }
+                    LinkText {
+                        text: root.item.by;
+                        font-size: Ui.fs-body;
+                        vertical-alignment: center;
+                        link: root.item.by-uri != "";
+                        go => {
+                            Store.open(root.item.by-uri);
+                        }
+                    }
+                }
+                if root.show-added: Text {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-mid;
+                    min-width: root.mid-min;
+                    text: root.item.added;
+                    font-size: Ui.fs-body;
+                    color: Theme.mute;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.show-plays: HorizontalLayout {
+                    horizontal-stretch: 2;
+                    preferred-width: root.w-mid;
+                    min-width: root.mid-min;
+                    alignment: start;
+                    Text {
+                        width: Ui.plays-w;
+                        text: root.item.plays;
+                        font-size: Ui.fs-body;
+                        color: Theme.mute;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    preferred-width: root.w-end;
+                    alignment: end;
+                    spacing: Ui.s3;
+                    like-slot := Rectangle {
+                        width: Ui.icon + 16px;
+                        if ta.has-hover || root.liked == 1: LikeButton {
+                            liked: root.liked == 1;
+                            tip: @tr("Сохранить в «Любимые треки» или плейлист");
+                            tip-end: true;
+                            tip-below: root.tip-below;
+                            clicked => {
+                                tw.tap();
+                            }
+                        }
+                    }
+                    Text {
+                        width: Ui.dur-w;
+                        text: root.item.duration;
+                        font-size: Ui.fs-body;
+                        color: Theme.mute;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    more-slot := Rectangle {
+                        width: Ui.icon + 16px;
+                        if ta.has-hover: IconButton {
+                            d: Ic.more;
+                            size: Ui.icon;
+                            tip: @tr("Другие действия");
+                            tip-end: true;
+                            tip-below: root.tip-below;
+                            clicked => {
+                                am.open(root.width - Ui.hover-out, true, (root.height - more-slot.width) / 2 - Ui.s2, (root.height + more-slot.width) / 2 + Ui.s2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    tw := Twice {
+        single => {
+            root.save-at(like-slot.absolute-position.x - root.absolute-position.x + like-slot.width, true, (root.height - like-slot.width) / 2 - Ui.s2, (root.height + like-slot.width) / 2 + Ui.s2);
+        }
+        double => {
+            Store.row-action(root.liked == 1 ? "unlike" : "like", root.item.uri, "");
+        }
+    }
+    am := ActMenu {
+        hover: ta.has-hover;
+        mouse-x: ta.mouse-x;
+        mouse-y: ta.mouse-y;
+        uri: root.item.uri;
+        title: root.item.title;
+        by: root.item.artists;
+        rows: 7 + (root.liked == -1 ? 1 : 0) + (root.own ? 1 : 0);
+        seps: 2;
+        acts: [
+            { id: "addto", text: @tr("Добавить в плейлист") },
+            { id: "removerow", text: @tr("Удалить из этого плейлиста"), hide: !root.own },
+            { id: "like", text: @tr("Сохранить в «Любимые треки»"), hide: root.liked == 1 },
+            { id: "unlike", text: @tr("Удалить из «Любимых треков»"), hide: root.liked == 0 },
+            { id: "queue", text: @tr("Добавить в очередь") },
+            { id: "radio", text: @tr("Перейти к радио по треку"), off: !root.item.uri.starts-with("spotify:track:"), sep: true },
+            { id: "artist", text: @tr("Перейти к исполнителю"), off: root.item.artist-uri == "" },
+            { id: "album", text: @tr("Перейти к альбому"), off: root.item.album-uri == "" },
+            { id: "link", text: @tr("Скопировать ссылку"), sep: true },
+        ];
+        pick(id) => {
+            if id == "addto" {
+                root.save-at(self.at-x, self.at-end, self.at-top, self.at-bottom);
+            } else if id == "removerow" {
+                Store.row-action("removerow", root.item.uri, root.item.n);
+            } else if id == "artist" {
+                Store.open(root.item.artist-uri);
+            } else if id == "album" {
+                Store.open(root.item.album-uri);
+            } else if id == "link" {
+                Store.copy-link(root.item.uri);
+            } else {
+                Store.row-action(id, root.item.uri, "");
+            }
+        }
+    }
+    pick := PopupWindow {
+        x: root.pick-end ? root.pick-x - self.width : root.pick-x;
+        y: root.pick-up ? root.pick-top - root.pick-h : root.pick-bottom;
+        width: Ui.side-w;
+        height: root.pick-h;
+        close-policy: close-on-click-outside;
+        SavePanel {
+            lift: root.pick-up ? Ui.s2 : -Ui.s2;
+            done => {
+                pick.close();
+            }
+        }
+    }
+}

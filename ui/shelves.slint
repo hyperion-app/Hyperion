@@ -1,0 +1,640 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText, LinkList } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Card, Shelf, Ic, Store, Frame } from "store.slint";
+import { Reveal, ActMenu, IconButton, PlayButton, Cover, TopBar } from "widgets.slint";
+
+export component Tile inherits Rectangle {
+    in property <Card> card;
+    height: Ui.tile-h;
+    border-radius: Ui.r-row;
+    clip: true;
+    background: ta.has-hover ? Theme.wash-chip-hover : Theme.wash-chip;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    property <bool> now: Store.is-now(root.card.uri);
+    property <bool> hot: ta.has-hover;
+    property <bool> keep;
+    changed hot => {
+        if root.hot {
+            linger.running = false;
+            root.keep = true;
+        } else {
+            linger.running = true;
+        }
+    }
+    linger := Timer {
+        interval: Ui.t-out;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.keep = false;
+        }
+    }
+    property <int> down-prev: -100;
+    property <int> down-last: -100;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.down-prev = root.down-last;
+                root.down-last = Frame.click-seq;
+            }
+        }
+        clicked => {
+            Store.open(root.card.uri);
+        }
+        double-clicked => {
+            if root.down-last - root.down-prev == 1 {
+                Store.play(root.card.uri);
+            }
+        }
+    HorizontalLayout {
+        spacing: Ui.gap-cover;
+        Cover {
+            width: Ui.tile-h;
+            height: Ui.tile-h;
+            border-radius: 0;
+            img: root.card.image;
+            has: root.card.has-image;
+            key: root.card.key;
+        }
+        Text {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            min-width: 0px;
+            text: root.card.title;
+            font-size: Ui.fs-title;
+            font-weight: 700;
+            color: root.now ? Theme.accent : Theme.ink;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        Rectangle {
+            width: 34px + Ui.s4 + Ui.s3;
+            if root.hot || root.keep || root.now: Reveal {
+                on: root.hot || root.now;
+                dy: 6px;
+                time: Ui.t-pop;
+                PlayButton {
+                    size: 34px;
+                    playing: Store.p-playing && root.now;
+                    clicked => {
+                        if root.now {
+                            Store.toggle();
+                        } else {
+                            Store.play(root.card.uri);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+}
+
+export component CardView inherits Rectangle {
+    in property <Card> card;
+    in property <bool> recent;
+    property <bool> track: root.card.uri.starts-with("spotify:track:");
+    property <bool> now: Store.is-now(root.card.uri);
+    width: Store.card-px + 2 * Ui.hover-out;
+    height: Store.card-px + 88px;
+    border-radius: Ui.r-card;
+    background: ta.has-hover ? Theme.hover : Theme.hover.transparentize(1);
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    property <bool> hot: ta.has-hover;
+    property <bool> keep;
+    changed hot => {
+        if root.hot {
+            linger.running = false;
+            root.keep = true;
+        } else {
+            linger.running = true;
+        }
+    }
+    linger := Timer {
+        interval: Ui.t-out;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.keep = false;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if root.recent && root.card.uri.starts-with("spotify:track:") {
+                Store.play(root.card.uri);
+            } else {
+                Store.open(root.card.uri);
+            }
+        }
+    VerticalLayout {
+        padding: Ui.hover-out;
+        padding-bottom: Ui.s2;
+        spacing: Ui.s3;
+        alignment: start;
+        Rectangle {
+            height: Store.card-px;
+            Cover {
+                width: Store.card-px;
+                height: Store.card-px;
+                img: root.card.image;
+                has: root.card.has-image;
+                round: root.card.round;
+                key: root.card.key;
+                drop-shadow-blur: 16px;
+                drop-shadow-color: #00000090;
+            }
+            if root.hot || root.keep || root.now: Reveal {
+                x: parent.width - self.width - Ui.s3;
+                y: parent.height - self.height - Ui.s3;
+                width: 46px;
+                height: 46px;
+                on: root.hot || root.now;
+                dy: Ui.s3;
+                time: Ui.t-pop;
+                PlayButton {
+                    size: 46px;
+                    playing: Store.p-playing && root.now;
+                    clicked => {
+                        if root.now {
+                            Store.toggle();
+                        } else {
+                            Store.play(root.card.uri);
+                        }
+                    }
+                }
+            }
+            if root.recent && root.hot: Rectangle {
+                x: parent.width - self.width - Ui.s3;
+                y: Ui.s3;
+                width: rx.width;
+                height: rx.height;
+                border-radius: self.height / 2;
+                background: Theme.scrim;
+                rx := IconButton {
+                    d: Ic.close;
+                    size: Ui.icon-small;
+                    tint: Theme.ink;
+                    tip: @tr("Убрать из недавних");
+                    tip-end: true;
+                    tip-below: true;
+                    clicked => {
+                        Store.recent-remove(root.card.uri);
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: Ui.gap-line;
+            Text {
+                text: root.card.title;
+                font-size: Ui.fs-title;
+                font-weight: 700;
+                color: root.now ? Theme.accent : Theme.ink;
+                overflow: elide;
+            }
+            if root.card.links.length == 0: Text {
+                height: 34px;
+                text: root.card.subtitle;
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            if root.card.links.length > 0: VerticalLayout {
+                height: 34px;
+                alignment: start;
+                LinkList {
+                    items: root.card.links;
+                    text: root.card.subtitle;
+                    size: Ui.fs-sub;
+                    go(u) => {
+                        Store.open(u);
+                    }
+                }
+            }
+        }
+    }
+    }
+    ActMenu {
+        hover: ta.has-hover;
+        mouse-x: ta.mouse-x;
+        mouse-y: ta.mouse-y;
+        uri: root.card.uri;
+        title: root.card.title;
+        by: root.track ? root.card.subtitle : "";
+        rows: (Store.me-sub == "Free" ? 4 : 5) + (root.track && root.card.liked == -1 ? 1 : 0) + (root.track ? 1 : 0);
+        seps: root.track ? 2 : 1;
+        acts: [
+            { id: "play", text: @tr("Играть") },
+            { id: "open", text: @tr("Открыть") },
+            { id: "edit", text: @tr("Изменить сведения"), hide: !root.card.own },
+            { id: "save", text: @tr("Добавить в медиатеку"), hide: root.card.own || root.track },
+            { id: "like", text: @tr("Сохранить в «Любимые треки»"), hide: !root.track || root.card.liked == 1 },
+            { id: "unlike", text: @tr("Удалить из «Любимых треков»"), hide: !root.track || root.card.liked == 0 },
+            { id: "offline-on", text: @tr("Скачать для офлайна"), off: !root.card.uri.starts-with("spotify:playlist:"), hide: Store.me-sub == "Free" },
+            { id: "radio", text: @tr("Перейти к радио по треку"), hide: !root.track, sep: true },
+            { id: "link", text: @tr("Скопировать ссылку"), sep: true },
+        ];
+        pick(id) => {
+            if id == "play" {
+                Store.play(root.card.uri);
+            } else if id == "edit" {
+                Store.edit-details(root.card.uri, false);
+            } else if id == "open" {
+                Store.open(root.card.uri);
+            } else if id == "link" {
+                Store.copy-link(root.card.uri);
+            } else {
+                Store.row-action(id, root.card.uri, "");
+            }
+        }
+    }
+}
+
+export global Cards {
+    public pure function cols(w: length) -> int {
+        return max(1, floor((w + 2 * Ui.hover-out) / (Store.card-px + 2 * Ui.hover-out)));
+    }
+}
+
+export component Grid inherits Rectangle {
+    in property <[Card]> items;
+    in property <bool> recent;
+    property <length> ch: Store.card-px + 88px;
+    property <int> cols: Cards.cols(root.width);
+    property <length> cw: (root.width + 2 * Ui.hover-out) / root.cols;
+    height: ceil(root.items.length / root.cols) * root.ch;
+    for c[i] in root.items: CardView {
+        x: mod(i, root.cols) * root.cw - Ui.hover-out;
+        y: floor(i / root.cols) * root.ch;
+        card: c;
+        recent: root.recent;
+        animate x, y { duration: Frame.reflow ? Ui.t-enter : 0ms; easing: Ui.e-move; }
+    }
+}
+
+export component ShelfHead inherits HorizontalLayout {
+    in property <Shelf> shelf;
+    in property <bool> more;
+    in property <length> h;
+    height: root.h;
+    spacing: Ui.s4;
+    if root.shelf.spot && root.shelf.has-head: VerticalLayout {
+        alignment: center;
+        Cover {
+            width: 48px;
+            height: 48px;
+            round: true;
+            img: root.shelf.items[1].image;
+            has: root.shelf.items[1].has-image;
+            key: root.shelf.items[1].key;
+            Rectangle {
+                border-radius: self.width / 2;
+                background: hta.has-hover ? Theme.wash-press : transparent;
+                animate background { duration: Ui.t-hover; easing: ease-out; }
+            }
+            hta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Store.open(root.shelf.items[1].uri);
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: end;
+        horizontal-stretch: 1;
+        preferred-width: 0px;
+        min-width: 0px;
+        if root.shelf.over != "": Text {
+            text: root.shelf.over;
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            overflow: elide;
+        }
+        tt := LinkText {
+            property <length> w;
+            init => {
+                self.w = self.width;
+            }
+            changed width => {
+                self.w = self.width;
+            }
+            text: root.shelf.title;
+            font-size: tm.preferred-width <= self.w ? Ui.fs-section : Ui.fs-panel;
+            font-weight: 700;
+            base: Theme.ink;
+            property <string> head-uri: root.shelf.spot && root.shelf.has-head ? root.shelf.items[1].uri : "";
+            link: self.head-uri != "";
+            go => {
+                Store.open(self.head-uri);
+            }
+            tm := Text {
+                visible: false;
+                text: root.shelf.title;
+                font-size: Ui.fs-section;
+                font-weight: 700;
+            }
+        }
+    }
+    if root.more: VerticalLayout {
+        alignment: end;
+        padding-bottom: Ui.s2;
+        Text {
+            text: @tr("Показать все");
+            font-size: Ui.fs-body;
+            font-weight: 700;
+            color: mta.has-hover ? Theme.ink : Theme.mute;
+            animate color { duration: Ui.t-hover; easing: ease-out; }
+            mta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Store.open-section(root.shelf.idx);
+                }
+            }
+        }
+    }
+}
+
+export component SpotCard inherits Rectangle {
+    in property <Card> card;
+    height: Store.card-px + 88px;
+    border-radius: Ui.r-card;
+    background: ta.has-hover ? Theme.hover : Theme.hover.transparentize(1);
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Store.open(root.card.uri);
+            }
+            VerticalLayout {
+                padding: Ui.hover-out;
+                alignment: start;
+            HorizontalLayout {
+                height: Store.card-px + 24px;
+                spacing: Ui.s5;
+                Cover {
+                    width: Store.card-px + 24px;
+                    height: Store.card-px + 24px;
+                    img: root.card.image;
+                    has: root.card.has-image;
+                    round: root.card.round;
+                    key: root.card.key;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: #00000090;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Ui.s2;
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    min-width: 0px;
+                    if root.card.links.length == 0: Text {
+                        text: root.card.subtitle;
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        overflow: elide;
+                    }
+                    if root.card.links.length > 0: HorizontalLayout {
+                        alignment: start;
+                        if root.card.kind != "": Text {
+                            text: root.card.kind + ", ";
+                            font-size: Ui.fs-sub;
+                            color: Theme.mute;
+                        }
+                        LinkList {
+                            items: root.card.links;
+                            text: root.card.subtitle;
+                            size: Ui.fs-sub;
+                            go(u) => {
+                                Store.open(u);
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.card.title;
+                        font-size: Ui.fs-section;
+                        font-weight: 700;
+                        color: Store.is-now(root.card.uri) ? Theme.accent : Theme.ink;
+                        wrap: word-wrap;
+                        overflow: elide;
+                        max-height: 2 * 30px;
+                    }
+                    Rectangle {
+                        height: Ui.s4;
+                    }
+                    HorizontalLayout {
+                        spacing: Ui.s4;
+                        alignment: start;
+                        PlayButton {
+                            size: 40px;
+                            playing: Store.p-playing && Store.is-now(root.card.uri);
+                            clicked => {
+                                if Store.is-now(root.card.uri) {
+                                    Store.toggle();
+                                } else {
+                                    Store.play(root.card.uri);
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                d: Ic.plus-circle;
+                                size: 22px;
+                                tip: @tr("Добавить в медиатеку");
+                                clicked => {
+                                    Store.row-action("save", root.card.uri, "");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            }
+        }
+    ActMenu {
+        hover: ta.has-hover;
+        mouse-x: ta.mouse-x;
+        mouse-y: ta.mouse-y;
+        uri: root.card.uri;
+        title: root.card.title;
+        rows: 4;
+        seps: 1;
+        acts: [
+            { id: "play", text: @tr("Играть") },
+            { id: "open", text: @tr("Открыть") },
+            { id: "edit", text: @tr("Изменить сведения"), hide: !root.card.own },
+            { id: "save", text: @tr("Добавить в медиатеку"), hide: root.card.own },
+            { id: "link", text: @tr("Скопировать ссылку"), sep: true },
+        ];
+        pick(id) => {
+            if id == "play" {
+                Store.play(root.card.uri);
+            } else if id == "edit" {
+                Store.edit-details(root.card.uri, false);
+            } else if id == "open" {
+                Store.open(root.card.uri);
+            } else if id == "link" {
+                Store.copy-link(root.card.uri);
+            } else {
+                Store.row-action(id, root.card.uri, "");
+            }
+        }
+    }
+}
+
+export component ShelfRow inherits VerticalLayout {
+    in property <Shelf> shelf;
+    in property <Shelf> next;
+    in property <bool> wrap;
+    in property <length> top: Ui.gap-shelf;
+    property <int> cols: Cards.cols(self.width);
+    property <length> cw: (self.width + 2 * Ui.hover-out) / root.cols;
+    property <bool> pair: root.cols >= 4 && root.next.beside && root.next.items.length > 0;
+    property <int> span: root.pair ? 2 : root.cols;
+    property <int> ncols: root.cols - root.span;
+    property <bool> hidden: root.shelf.beside && root.cols >= 4;
+    property <length> head-h: root.shelf.spot && root.shelf.has-head ? 48px : 30px;
+    padding-top: root.hidden ? 0 : root.top;
+    spacing: Ui.gap-title;
+    if !root.hidden && !root.shelf.spot: ShelfHead {
+        shelf: root.shelf;
+        h: root.head-h;
+        more: !root.wrap && root.shelf.items.length > root.cols;
+    }
+    if !root.hidden && !root.shelf.spot && root.wrap: Grid {
+        items: root.shelf.items;
+    }
+    if !root.hidden && !root.shelf.spot && !root.wrap: Rectangle {
+        height: Store.card-px + 88px;
+        for c[i] in root.shelf.items: CardView {
+            visible: i < root.cols;
+            x: i * root.cw - Ui.hover-out;
+            card: c;
+            animate x { duration: Frame.reflow ? Ui.t-enter : 0ms; easing: Ui.e-move; }
+        }
+    }
+    if !root.hidden && root.shelf.spot: Rectangle {
+        height: root.head-h + Ui.gap-title + Store.card-px + 88px;
+        ShelfHead {
+            x: 0;
+            y: 0;
+            width: root.span * root.cw - 2 * Ui.hover-out;
+            shelf: root.shelf;
+            h: root.head-h;
+        }
+        SpotCard {
+            x: -Ui.hover-out;
+            y: root.head-h + Ui.gap-title;
+            width: root.span * root.cw;
+            card: root.shelf.items[0];
+        }
+        if root.pair: ShelfHead {
+            x: root.span * root.cw;
+            y: 0;
+            width: root.ncols * root.cw - 2 * Ui.hover-out;
+            shelf: root.next;
+            h: root.head-h;
+            more: root.next.items.length > root.ncols;
+        }
+        if root.pair: Rectangle {
+            x: root.span * root.cw;
+            y: root.head-h + Ui.gap-title;
+            width: root.ncols * root.cw;
+            height: Store.card-px + 88px;
+            for c[i] in root.next.items: CardView {
+                visible: i < root.ncols;
+                x: i * root.cw - Ui.hover-out;
+                card: c;
+                animate x { duration: Frame.reflow ? Ui.t-enter : 0ms; easing: Ui.e-move; }
+            }
+        }
+    }
+}
+
+export component HomeView inherits Rectangle {
+    background: @linear-gradient(180deg, Store.p-color.transparentize(0.55) 0%, Store.p-color.transparentize(1) 34%);
+    animate background { duration: Ui.t-color; }
+    sv := ScrollView {
+        bar-top: Frame.bar-top;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-top: Ui.page-top;
+            padding-bottom: Ui.page-bottom + Frame.page-tail;
+            if Store.home-tiles.length > 0: Rectangle {
+                height: self.th + Ui.s5;
+                property <int> cols: self.width > 900px ? 4 : 2;
+                property <length> cw: (self.width - (self.cols - 1) * Ui.gap-ctl) / self.cols;
+                property <length> th: ceil(Store.home-tiles.length / self.cols) * (Ui.tile-h + Ui.gap-ctl) - Ui.gap-ctl;
+                for c[i] in Store.home-tiles: Tile {
+                    x: mod(i, parent.cols) * (parent.cw + Ui.gap-ctl);
+                    y: floor(i / parent.cols) * (Ui.tile-h + Ui.gap-ctl);
+                    width: parent.cw;
+                    card: c;
+                }
+            }
+            for s[i] in Store.home: ShelfRow {
+                shelf: s;
+                next: Store.home[i + 1];
+            }
+            if Store.home.length == 0: Text {
+                text: !Store.ready ? Store.status : Store.home-loading ? @tr("Загружаю главную…") : @tr("Главная не загрузилась");
+                color: Theme.mute;
+                font-size: Ui.fs-title;
+            }
+        }
+    }
+    TopBar {
+        on: sv.content-y < -1px;
+        wash: Store.p-color.transparentize(0.55);
+    }
+    Text {
+        x: Frame.lnotch-w + (Store.upd-ready ? Frame.ava + Frame.nav-gap : 0) + Ui.panel-pad;
+        y: Frame.ava-y + Frame.ava / 2 - Frame.pad - self.height / 2;
+        animate x { duration: Ui.t-enter; easing: Ui.e-move; }
+        text: Store.greeting;
+        font-size: Ui.fs-section;
+        font-weight: 800;
+        color: Theme.ink;
+    }
+}
+
+export component SectionView inherits Rectangle {
+    sv := ScrollView {
+        bar-top: Frame.bar-top;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-top: Ui.page-top;
+            padding-bottom: Ui.page-bottom + Frame.page-tail;
+            spacing: Ui.s5;
+            Text {
+                text: Store.section-title;
+                font-size: Ui.fs-page;
+                font-weight: 800;
+                color: Theme.ink;
+            }
+            Grid {
+                items: Store.section-items;
+            }
+        }
+    }
+    TopBar {
+        on: sv.content-y < -1px;
+    }
+}

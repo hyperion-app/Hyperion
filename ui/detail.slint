@@ -1,0 +1,1227 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText, LinkList } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Row, Ic, Store, Frame } from "store.slint";
+import { PopPanel, ActMenu, Tip, Icon, IconButton, LikeButton, PlayButton, Cover, Bleed, CoverPick, Button2, Pill, NowBars } from "widgets.slint";
+import { ShelfRow } from "shelves.slint";
+import { TrackRow, SavePanel } from "track.slint";
+
+export component Header inherits Rectangle {
+    out property <bool> banner: Store.d-banner-on && Store.d-banner-ready && Store.d-uri != "hyperion:liked";
+    property <bool> resizing;
+    resize-t := Timer {
+        interval: Ui.t-enter + 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.resizing = false;
+        }
+    }
+    property <length> hw;
+    init => {
+        root.hw = root.width;
+        Store.d-banner-size(root.hw, root.banner-h);
+    }
+    changed width => {
+        root.resizing = true;
+        resize-t.running = false;
+        resize-t.running = true;
+        root.hw = root.width;
+    }
+    property <length> plain-h: Ui.page-top + Ui.cover-head + Ui.page-x;
+    property <length> banner-h: round(clamp(root.hw * Ui.banner-k, root.plain-h, Ui.banner-max) / 1px) * 1px;
+    changed hw => {
+        Store.d-banner-size(root.hw, root.banner-h);
+    }
+    height: root.banner ? root.banner-h : root.plain-h;
+    animate height { duration: root.resizing ? 0ms : Ui.t-enter; easing: Ui.e-move; }
+    property <length> shift: root.banner ? 0px : Ui.cover-head + Ui.page-x;
+    animate shift { duration: root.resizing ? 0ms : Ui.t-enter; easing: Ui.e-move; }
+    property <float> cover-a: root.banner ? 0 : 1;
+    animate cover-a { duration: Ui.t-enter; easing: Ui.e-move; }
+    property <length> title-w: root.banner ? root.width - 2 * Ui.page-x : root.width - 3 * Ui.page-x - Ui.cover-head;
+    property <int> title-k: m1.preferred-width <= root.title-w ? 1 : m2.preferred-width <= root.title-w ? 2 : m3.preferred-width <= root.title-w ? 3 : m3.preferred-width <= 1.8 * root.title-w ? 4 : 5;
+    property <length> title-fs: root.title-k == 1 ? Ui.fs-hero : root.title-k == 2 ? Ui.fs-hero-s : root.title-k <= 4 ? Ui.fs-page : Ui.fs-section;
+    property <length> title-line: root.title-k == 1 ? m1.preferred-height : root.title-k == 2 ? m2.preferred-height : root.title-k <= 4 ? m3.preferred-height : m4.preferred-height;
+    property <length> title-h: root.title-line * (root.title-k >= 4 ? 2 : 1);
+    m1 := Text {
+        visible: false;
+        text: Store.d-title;
+        font-size: Ui.fs-hero;
+        font-weight: 800;
+    }
+    m2 := Text {
+        visible: false;
+        text: Store.d-title;
+        font-size: Ui.fs-hero-s;
+        font-weight: 800;
+    }
+    m3 := Text {
+        visible: false;
+        text: Store.d-title;
+        font-size: Ui.fs-page;
+        font-weight: 800;
+    }
+    m4 := Text {
+        visible: false;
+        text: Store.d-title;
+        font-size: Ui.fs-section;
+        font-weight: 800;
+    }
+    background: root.banner ? @linear-gradient(180deg, Store.d-color.darker(0.3) 0%, Store.d-color.darker(0.55) 100%) : @linear-gradient(180deg, Store.d-color 0%, Store.d-color.darker(0.55) 70%, Theme.panel 100%);
+    animate background { duration: Ui.t-color; easing: ease-out; }
+    if Store.d-banner-on: Rectangle {
+        opacity: root.banner && Store.d-has-banner ? 1 : 0;
+        animate opacity { duration: Ui.t-enter; easing: Ui.e-move; }
+        visible: self.opacity > 0;
+        Image {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            source: Store.d-banner;
+            image-fit: fill;
+        }
+        Rectangle {
+            background: @linear-gradient(180deg, Theme.banner-shade.transparentize(1) 20%, Theme.banner-shade 100%);
+        }
+        Rectangle {
+            y: root.height - Ui.s7;
+            height: Ui.s7;
+            background: @linear-gradient(180deg, Store.d-color.darker(0.55).transparentize(1) 0%, Store.d-color.darker(0.55) 100%);
+        }
+    }
+    if Store.d-uri == "hyperion:liked": Rectangle {
+            x: Ui.page-x;
+            y: Ui.page-top;
+            width: Ui.cover-head;
+            height: Ui.cover-head;
+            border-radius: Ui.r-row;
+            background: Theme.liked;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000099;
+            Icon {
+                d: "M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z";
+                filled: true;
+                size: 72px;
+                color: #ffffff;
+            }
+        }
+        if Store.d-uri != "hyperion:liked" && root.cover-a > 0: Cover {
+            x: Ui.page-x;
+            y: Ui.page-top;
+            opacity: root.cover-a;
+            width: Ui.cover-head;
+            height: Ui.cover-head;
+            img: Store.d-image;
+            has: Store.d-has-image;
+            round: Store.d-round;
+            key: Store.d-key;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000099;
+            if Store.d-own && !root.banner: CoverPick {
+                pick => {
+                    Store.edit-details(Store.d-uri, true);
+                }
+            }
+        }
+    HorizontalLayout {
+        padding: Ui.page-x;
+        padding-left: Ui.page-x + root.shift;
+        padding-top: Ui.page-top;
+        VerticalLayout {
+            alignment: end;
+            spacing: Ui.s3;
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            Text {
+                text: Store.d-kind;
+                font-size: Ui.fs-body;
+                font-weight: 600;
+                color: Theme.ink;
+            }
+            Rectangle {
+                height: root.title-h;
+                property <length> tw: root.title-k >= 4 ? self.width : min(self.width, root.title-k == 1 ? m1.preferred-width : root.title-k == 2 ? m2.preferred-width : m3.preferred-width);
+                if Store.d-own: Rectangle {
+                    x: -Ui.s3;
+                    width: parent.tw + 2 * Ui.s3;
+                    height: parent.height;
+                    border-radius: Ui.r-row;
+                    background: tta.pressed ? Theme.wash-press : tta.has-hover ? Theme.wash-hover : Theme.wash-hover.transparentize(1);
+                    animate background { duration: Ui.t-hover; easing: ease-out; }
+                    tta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Store.edit-details(Store.d-uri, false);
+                        }
+                    }
+                }
+                Rectangle {
+                    clip: true;
+                    Text {
+                        y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        text: Store.d-title;
+                        font-size: root.title-fs;
+                        font-weight: 800;
+                        color: Theme.ink;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+            }
+            if Store.d-desc != "": Text {
+                text: Store.d-desc;
+                font-size: Ui.fs-body;
+                color: Theme.on-image;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                alignment: start;
+                if Store.d-head-links.length > 0: LinkList {
+                    items: Store.d-head-links;
+                    size: Ui.fs-body;
+                    base: Theme.ink;
+                    go(u) => {
+                        Store.open(u);
+                    }
+                }
+                if Store.d-head-links.length > 0 && Store.d-sub != "": Text {
+                    text: ", ";
+                    font-size: Ui.fs-body;
+                    font-weight: 600;
+                    color: Theme.ink;
+                }
+                Text {
+                    text: Store.d-sub;
+                    font-size: Ui.fs-body;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
+
+export component ActionBar inherits HorizontalLayout {
+    padding-left: Ui.page-x;
+    padding-top: Ui.s5;
+    padding-bottom: Ui.s3;
+    spacing: Ui.page-x;
+    height: Ui.act-h;
+    property <length> aw;
+    init => {
+        root.aw = root.width;
+    }
+    changed width => {
+        root.aw = root.width;
+    }
+    property <bool> q-open;
+    PlayButton {
+        size: 56px;
+        playing: Store.p-playing && Store.is-now(Store.d-uri);
+        clicked => {
+            if Store.is-now(Store.d-uri) {
+                Store.toggle();
+            } else {
+                Store.play(Store.d-uri);
+            }
+        }
+    }
+    Rectangle {
+        width: acts.preferred-width;
+        opacity: Store.d-states ? 1 : 0;
+        animate opacity { duration: Store.d-states ? Ui.t-enter : 0ms; easing: Ui.e-in; }
+        acts := HorizontalLayout {
+            spacing: Ui.s4;
+            if !Store.d-artist: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    property <bool> here: Store.is-now(Store.d-uri);
+                    Icon {
+                        d: Ic.shuffle;
+                        size: shta.pressed ? 30px * 0.86 : 30px;
+                        weight: 1.6;
+                        color: Store.p-shuffle ? Theme.accent : shta.has-hover ? Theme.ink : Theme.mute;
+                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                        animate size { duration: Ui.t-press; easing: ease-out; }
+                    }
+                    shta := TouchArea {
+                        enabled: Store.d-states && Store.d-tracks.length > 0;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if parent.here || Store.p-shuffle {
+                                Store.shuffle();
+                            } else {
+                                Store.play-shuffled(Store.d-uri);
+                            }
+                        }
+                    }
+                    Tip {
+                        text: Store.p-shuffle ? @tr("Не перемешивать") : parent.here ? @tr("Перемешать") : @tr("Включить в случайном порядке");
+                        hover: shta.has-hover;
+                        pressed: shta.pressed;
+                    }
+                }
+            }
+            if Store.d-is-playlist && Store.d-mix-can: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    Icon {
+                        d: "M8 4v16M16 4v16M5.5 9h5M13.5 15h5";
+                        size: mta.pressed ? 30px * 0.86 : 30px;
+                        weight: 1.6;
+                        color: Store.d-mix ? Theme.accent : mta.has-hover ? Theme.ink : Theme.mute;
+                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                        animate size { duration: Ui.t-press; easing: ease-out; }
+                    }
+                    mta := TouchArea {
+                        enabled: Store.d-states;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Store.d-mix = !Store.d-mix;
+                            Store.toggle-mix(Store.d-mix);
+                        }
+                    }
+                    Tip {
+                        text: Store.d-mix ? @tr("Выключить микс") : @tr("Включить микс");
+                        hover: mta.has-hover;
+                        pressed: mta.pressed;
+                    }
+                }
+            }
+            if Store.d-save-can: VerticalLayout {
+                alignment: center;
+                LikeButton {
+                    glyph: 30px;
+                    width: 40px;
+                    liked: Store.d-saved;
+                    tip: Store.d-saved ? @tr("Убрать из медиатеки") : @tr("Добавить в медиатеку");
+                    clicked => {
+                        Store.toggle-saved();
+                    }
+                }
+            }
+            if Store.d-is-playlist && Store.d-uri != "hyperion:liked" && Store.me-sub != "Free": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    Icon {
+                        d: Store.d-offline ? Ic.download : Ic.down-circle;
+                        filled: Store.d-offline;
+                        size: 30px;
+                        weight: 1.6;
+                        color: Store.d-offline ? Theme.accent : dta.has-hover ? Theme.ink : Theme.mute;
+                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                    }
+                    dta := TouchArea {
+                        enabled: Store.d-states;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Store.toggle-offline();
+                        }
+                    }
+                    Tip {
+                        text: Store.d-offline ? @tr("Удалить скачанное") : @tr("Скачать");
+                        hover: dta.has-hover;
+                        pressed: dta.pressed;
+                    }
+                }
+            }
+            if !Store.d-artist: VerticalLayout {
+                alignment: center;
+                more := Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    property <bool> liked: Store.d-uri == "hyperion:liked";
+                    property <bool> dl: Store.d-is-playlist && !self.liked && Store.me-sub != "Free";
+                    property <bool> ign: Store.d-uri.starts-with("spotify:playlist:") && Store.d-ignored-known;
+                    property <bool> pub: Store.d-own && Store.d-public;
+                    property <length> pick-h: min(470px, 100px + Store.save-items.length * Ui.row-h);
+                    property <bool> pick-up: self.absolute-position.y + self.height + Ui.s2 + self.pick-h > Frame.win-h;
+                    Icon {
+                        d: Ic.more;
+                        size: mra.pressed ? 30px * 0.86 : 30px;
+                        weight: 1.6;
+                        color: mra.has-hover ? Theme.ink : Theme.mute;
+                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                        animate size { duration: Ui.t-press; easing: ease-out; }
+                    }
+                    mra := TouchArea {
+                        enabled: Store.d-states;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            menu.open(0, false, -Ui.s2, more.height + Ui.s2);
+                        }
+                    }
+                    Tip {
+                        text: @tr("Другие действия");
+                        hover: mra.has-hover;
+                        pressed: mra.pressed;
+                    }
+                    menu := ActMenu {
+                        hover: false;
+                        menu-w: Ui.ctx-w-wide;
+                        uri: Store.d-uri;
+                        title: Store.d-title;
+                        rows: (Store.d-save-can ? 1 : 0) + 1 + (Store.d-is-playlist && Store.d-mix-can ? 1 : 0) + (more.pub ? 1 : 0) + (Store.d-own ? 2 : 0) + (more.dl ? 1 : 0) + (more.ign ? 1 : 0) + 1 + (more.liked ? 0 : 1);
+                        seps: (Store.d-own ? 1 : 0) + 1 + (more.liked ? 0 : 1);
+                        acts: [
+                            { id: "save", text: Store.d-saved ? @tr("Убрать из медиатеки") : @tr("Добавить в медиатеку"), hide: !Store.d-save-can },
+                            { id: "queue", text: @tr("Добавить в очередь"), off: Store.d-tracks.length == 0 },
+                            { id: "mix", text: Store.d-mix ? @tr("Выключить микс") : @tr("Включить микс"), hide: !(Store.d-is-playlist && Store.d-mix-can) },
+                            { id: "published", text: Store.d-published ? @tr("Убрать из профиля") : @tr("Показать в профиле"), hide: !more.pub, sep: true },
+                            { id: "public", text: Store.d-public ? @tr("Сделать закрытым") : @tr("Сделать открытым"), hide: !Store.d-own, sep: !more.pub },
+                            { id: "edit", text: @tr("Изменить сведения"), hide: !Store.d-own },
+                            { id: "offline", text: Store.d-offline ? @tr("Удалить скачанное") : @tr("Скачать"), hide: !more.dl, sep: true },
+                            { id: "ignore", text: Store.d-ignored ? @tr("Включить в музыкальные предпочтения") : @tr("Исключить из музыкальных предпочтений"), hide: !more.ign, sep: !more.dl },
+                            { id: "addto", text: Store.d-is-playlist && !more.liked ? @tr("Добавить в другой плейлист") : @tr("Добавить в плейлист"), off: Store.d-tracks.length == 0, sep: !more.dl && !more.ign },
+                            { id: "link", text: @tr("Скопировать ссылку"), hide: more.liked, sep: true },
+                        ];
+                        pick(id) => {
+                            if id == "save" {
+                                Store.toggle-saved();
+                            } else if id == "queue" {
+                                Store.queue-all();
+                            } else if id == "mix" {
+                                Store.d-mix = !Store.d-mix;
+                                Store.toggle-mix(Store.d-mix);
+                            } else if id == "published" {
+                                Store.toggle-published();
+                            } else if id == "public" {
+                                Store.toggle-public();
+                            } else if id == "edit" {
+                                Store.edit-details(Store.d-uri, false);
+                            } else if id == "offline" {
+                                Store.toggle-offline();
+                            } else if id == "ignore" {
+                                Store.toggle-ignored();
+                            } else if id == "addto" {
+                                Store.save-open-list();
+                                pick.show();
+                            } else if id == "link" {
+                                Store.copy-link(Store.d-uri);
+                            }
+                        }
+                    }
+                    pick := PopupWindow {
+                        x: 0;
+                        y: more.pick-up ? -Ui.s2 - more.pick-h : more.height + Ui.s2;
+                        width: Ui.side-w;
+                        height: more.pick-h;
+                        close-policy: close-on-click-outside;
+                        SavePanel {
+                            lift: more.pick-up ? Ui.s2 : -Ui.s2;
+                            done => {
+                                pick.close();
+                            }
+                        }
+                    }
+                }
+            }
+            if Store.d-artist && Store.d-follow-can: VerticalLayout {
+                alignment: center;
+                Pill {
+                    text: Store.d-following ? @tr("Вы подписаны") : @tr("Подписаться");
+                    on: Store.d-following;
+                    clicked => {
+                        Store.toggle-follow();
+                    }
+                }
+            }
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+    if !Store.d-artist: sbar := VerticalLayout {
+        alignment: center;
+        property <length> sort-full: stm.preferred-width + 3 * Ui.s3 + Ui.icon-small;
+        property <bool> narrow: root.aw < 5 * Ui.page-x + 56px + acts.preferred-width + 220px + Ui.s3 + self.sort-full;
+        property <bool> fold: self.narrow && !root.q-open && Store.d-query == "";
+        property <bool> label: !self.narrow;
+        stm := Text {
+            visible: false;
+            width: 0;
+            height: 0;
+            text: st.text;
+            font-size: Ui.fs-body;
+        }
+        HorizontalLayout {
+            spacing: Ui.s3;
+            padding-right: Ui.page-x;
+            if sbar.fold: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    d: Ic.search;
+                    size: Ui.icon-small;
+                    tip: @tr("Поиск по списку");
+                    clicked => {
+                        root.q-open = true;
+                    }
+                }
+            }
+            if !sbar.fold: Rectangle {
+                width: sbar.narrow ? clamp(root.aw - (5 * Ui.page-x + 56px + acts.preferred-width + Ui.s3 + Ui.s3 + Ui.icon-small + Ui.s3), 120px, 220px) : 220px;
+                height: Ui.field-h;
+                init => {
+                    if root.q-open {
+                        qi.focus();
+                    }
+                }
+                border-radius: Ui.r-row;
+                background: Theme.wash-field;
+                property <int> clicks: Frame.click-seq;
+                changed clicks => {
+                    if qi.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+                        qi.clear-focus();
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: Ui.s3;
+                    padding-right: Ui.s3;
+                    spacing: Ui.s3;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            d: Ic.search;
+                            size: Ui.icon-small;
+                        }
+                    }
+                    qi := TextInput {
+                        text <=> Store.d-query;
+                        font-size: Ui.fs-body;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        edited => {
+                            Store.d-query-changed(self.text);
+                        }
+                        changed has-focus => {
+                            if !self.has-focus && self.text == "" {
+                                root.q-open = false;
+                            }
+                        }
+                    }
+                }
+                if Store.d-query == "": Text {
+                    x: Ui.s3 + Ui.icon-small + Ui.s3;
+                    text: @tr("Поиск по списку");
+                    font-size: Ui.fs-body;
+                    color: Theme.dim;
+                    vertical-alignment: center;
+                }
+            }
+            sortbtn := Rectangle {
+                property <bool> label: sbar.label;
+                height: Ui.field-h;
+                width: self.label ? sbar.sort-full : Ui.s3 + Ui.icon-small + Ui.s3;
+                border-radius: Ui.r-row;
+                background: sta.has-hover ? Theme.wash-chip : #ffffff00;
+                animate background { duration: Ui.t-hover; easing: ease-out; }
+                HorizontalLayout {
+                    padding-left: Ui.s3;
+                    spacing: sortbtn.label ? Ui.s3 : 0;
+                    st := Text {
+                        visible: sortbtn.label;
+                        width: sortbtn.label ? self.preferred-width : 0;
+                        text: Store.d-sort == "title" ? @tr("Название") : Store.d-sort == "artist" ? @tr("Исполнитель") : Store.d-sort == "album" ? @tr("Альбом") : Store.d-sort == "duration" ? @tr("Длительность") : @tr("Свой порядок");
+                        font-size: Ui.fs-body;
+                        color: sta.has-hover ? Theme.ink : Theme.mute;
+                        animate color { duration: Ui.t-hover; easing: ease-out; }
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            d: Ic.sort;
+                            size: Ui.icon-small;
+                        }
+                    }
+                }
+                sta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        sortpop.show();
+                    }
+                }
+                Tip {
+                    text: parent.label ? "" : @tr("Сортировка: {}", st.text);
+                    hover: sta.has-hover;
+                    pressed: sta.pressed;
+                    end: true;
+                }
+                sortpop := PopupWindow {
+                    x: sortbtn.width - 200px;
+                    y: sortbtn.height + 4px;
+                    width: 200px;
+                    PopPanel {
+                        VerticalLayout {
+                            padding: Ui.s2;
+                            HorizontalLayout {
+                                padding-left: Ui.s4;
+                                height: 28px;
+                                Text {
+                                    text: @tr("Сортировать");
+                                    font-size: Ui.fs-cap;
+                                    font-weight: 700;
+                                    color: Theme.mute;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            for o in [{ k: "custom", t: @tr("Свой порядок") }, { k: "title", t: @tr("Название") }, { k: "artist", t: @tr("Исполнитель") }, { k: "album", t: @tr("Альбом") }, { k: "duration", t: @tr("Длительность") }]: Rectangle {
+                                height: Ui.menu-row-h;
+                                border-radius: Ui.r-menu - Ui.s2;
+                                background: ota.has-hover ? Theme.wash-chip : #ffffff00;
+                                animate background { duration: Ui.t-hover; easing: ease-out; }
+                                Text {
+                                    x: Ui.s4;
+                                    text: o.t;
+                                    font-size: Ui.fs-title;
+                                    color: Store.d-sort == o.k ? Theme.accent : Theme.ink;
+                                    vertical-alignment: center;
+                                }
+                                ota := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        Store.d-rev = false;
+                                        Store.set-d-sort(o.k);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component RecRow inherits Rectangle {
+    in property <Row> item;
+    in property <bool> show-album: true;
+    in property <[int]> empty-mids;
+    in property <int> empty-small;
+    in property <length> w-small;
+    in property <length> w-title;
+    in property <length> w-mid;
+    in property <length> w-end;
+    callback activate();
+    callback add();
+    property <bool> current: root.item.uri != "" && root.item.uri == Store.p-uri;
+    height: Ui.row-h;
+    border-radius: Ui.r-row;
+    background: ta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    property <int> down-prev: -100;
+    property <int> down-last: -100;
+    ta := TouchArea {
+        mouse-cursor: default;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.down-prev = root.down-last;
+                root.down-last = Frame.click-seq;
+            }
+        }
+        double-clicked => {
+            if root.down-last - root.down-prev == 1 {
+                root.activate();
+            }
+        }
+        HorizontalLayout {
+            padding-left: Ui.hover-out;
+            padding-right: Ui.hover-out;
+            spacing: Ui.gap-col;
+            Rectangle {
+                width: Ui.num-w;
+                if !ta.has-hover && root.current && Store.p-playing: NowBars { }
+                if ta.has-hover: Rectangle {
+                    pta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if root.current {
+                                Store.toggle();
+                            } else {
+                                root.activate();
+                            }
+                        }
+                    }
+                    Icon {
+                        d: root.current && Store.p-playing ? Ic.pause : Ic.play;
+                        filled: true;
+                        size: Ui.icon;
+                        color: pta.has-hover ? Theme.accent : Theme.ink;
+                    }
+                }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 4;
+                preferred-width: root.w-title;
+                min-width: 0px;
+                spacing: Ui.gap-cover;
+                VerticalLayout {
+                    alignment: center;
+                    Cover {
+                        width: Ui.cover-row;
+                        height: Ui.cover-row;
+                        img: root.item.image;
+                        has: root.item.has-image;
+                        key: root.item.key;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    min-width: 0px;
+                    alignment: center;
+                    spacing: Ui.gap-line;
+                    Text {
+                        text: root.item.title;
+                        font-size: Ui.fs-title;
+                        color: root.current ? Theme.accent : Theme.ink;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        LinkList {
+                            items: root.item.links;
+                            text: root.item.artists;
+                            size: Ui.fs-sub;
+                            go(u) => {
+                                Store.open(u);
+                            }
+                        }
+                    }
+                }
+            }
+            for k in root.empty-small: Rectangle {
+                horizontal-stretch: 2;
+                preferred-width: root.w-small;
+                min-width: Ui.col-min-s;
+            }
+            if root.show-album: HorizontalLayout {
+                horizontal-stretch: 2;
+                preferred-width: root.w-mid;
+                min-width: Ui.col-min;
+                alignment: start;
+                LinkText {
+                    text: root.item.album;
+                    font-size: Ui.fs-body;
+                    vertical-alignment: center;
+                    link: root.item.album-uri != "";
+                    go => {
+                        Store.open(root.item.album-uri);
+                    }
+                }
+            }
+            for k in root.empty-mids: Rectangle {
+                horizontal-stretch: 2;
+                preferred-width: root.w-mid;
+                min-width: Ui.col-min;
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                preferred-width: root.w-end;
+                alignment: end;
+                VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Добавить");
+                        clicked => {
+                            root.add();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component RecBlock inherits VerticalLayout {
+    in property <bool> show-album: true;
+    in property <int> empty-small;
+    in property <length> w-small;
+    in property <[int]> empty-mids;
+    in property <length> w-title;
+    in property <length> w-mid;
+    in property <length> w-end;
+    alignment: start;
+    padding-top: Ui.s7;
+    spacing: Ui.gap-block;
+    VerticalLayout {
+        padding-left: Ui.hover-out;
+        padding-right: Ui.hover-out;
+        spacing: Ui.gap-title;
+        Text {
+            text: @tr("Рекомендации");
+            font-size: Ui.fs-section;
+            font-weight: 700;
+            color: Theme.ink;
+            overflow: elide;
+        }
+        Text {
+            text: @tr("Похоже на треки из этого плейлиста");
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            overflow: elide;
+        }
+    }
+    VerticalLayout {
+        for r[i] in Store.d-recs: RecRow {
+            item: r;
+            show-album: root.show-album;
+            empty-small: root.empty-small;
+            w-small: root.w-small;
+            empty-mids: root.empty-mids;
+            w-title: root.w-title;
+            w-mid: root.w-mid;
+            w-end: root.w-end;
+            activate => {
+                Store.rec-play(i);
+            }
+            add => {
+                Store.rec-add(i);
+            }
+        }
+    }
+    HorizontalLayout {
+        height: Ui.ctl-h;
+        padding-right: Ui.hover-out;
+        alignment: end;
+        Text {
+            text: @tr("Обновить");
+            font-size: Ui.fs-body;
+            font-weight: 700;
+            vertical-alignment: center;
+            color: rta.has-hover ? Theme.ink : Theme.mute;
+            animate color { duration: Ui.t-hover; easing: ease-out; }
+            rta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Store.rec-refresh();
+                }
+            }
+        }
+    }
+}
+
+export component ColHead inherits Rectangle {
+    in property <string> k;
+    in property <string> text;
+    in property <bool> mid;
+    in property <bool> clock;
+    in property <length> size: Ui.fs-body;
+    property <bool> on: Store.d-sort == root.k && root.k != "custom";
+    property <brush> ink: hta.has-hover || root.on ? Theme.ink : Theme.mute;
+    HorizontalLayout {
+        alignment: root.clock ? LayoutAlignment.end : root.mid ? LayoutAlignment.center : LayoutAlignment.start;
+        spacing: Ui.s2;
+        if !root.clock: Text {
+            text: root.text;
+            color: root.ink;
+            font-size: root.size;
+            vertical-alignment: center;
+            overflow: elide;
+            animate color { duration: Ui.t-hover; easing: ease-out; }
+        }
+        if root.on: VerticalLayout {
+            alignment: center;
+            Icon {
+                d: Store.d-rev ? "M7 9.5l5 5 5-5" : "M7 14.5l5-5 5 5";
+                size: Ui.icon-small;
+                weight: 2.4;
+                color: Theme.accent;
+            }
+        }
+        if root.clock: VerticalLayout {
+            alignment: center;
+            Icon {
+                d: Ic.clock;
+                size: Ui.icon-small;
+                color: root.ink;
+            }
+        }
+    }
+    hta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if root.k == "custom" || Store.d-sort != root.k {
+                Store.d-rev = false;
+                Store.set-d-sort(root.k);
+            } else if !Store.d-rev {
+                Store.d-rev = true;
+                Store.set-d-sort(root.k);
+            } else {
+                Store.d-rev = false;
+                Store.set-d-sort("custom");
+            }
+        }
+    }
+}
+
+export component HeadStrip inherits Rectangle {
+    in property <length> scroll;
+    in property <bool> show;
+    in property <length> fade-at: Ui.page-top - Frame.row-h;
+    y: 0;
+    height: Frame.row-h;
+    background: Store.d-color.with-alpha(clamp((root.scroll - root.fade-at) / Ui.bar-fade, 0, 1));
+    property <length> sx: Frame.lnotch-w + (Store.upd-ready ? Frame.ava + Frame.nav-gap : 0) + Ui.panel-pad;
+    animate sx { duration: Ui.t-enter; easing: Ui.e-move; }
+    property <length> top: max(0px, (Frame.row-h - Ui.ctl-h) / 2);
+    property <length> lift: root.show ? 0px : Ui.s2;
+    animate lift { duration: Ui.t-enter; easing: root.show ? Ui.e-in : Ui.e-out; }
+    Text {
+        x: root.sx;
+        y: root.top + root.lift;
+        width: max(0px, root.width - self.x - (Frame.side-open ? Ui.page-x : Frame.notch-w + Ui.s5));
+        height: Ui.ctl-h;
+        text: Store.d-title;
+        font-size: Ui.fs-title;
+        font-weight: 700;
+        color: Theme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+        opacity: root.show ? 1 : 0;
+        animate opacity { duration: Ui.t-enter; easing: root.show ? Ui.e-in : Ui.e-out; }
+    }
+}
+
+export component DetailView inherits Rectangle {
+    property <length> cw;
+    init => {
+        self.cw = self.width - 2 * Ui.page-x;
+    }
+    changed width => {
+        self.cw = self.width - 2 * Ui.page-x;
+    }
+    property <int> n-mix: Store.d-col-mix ? 2 : 0;
+    property <int> n-album: Store.d-col-album ? 1 : 0;
+    property <int> n-by: Store.d-col-by ? 1 : 0;
+    property <int> n-added: Store.d-col-added ? 1 : 0;
+    property <length> fit-mid: Ui.col-fit + root.n-mix * Ui.col-step-s;
+    property <bool> c-bpm: Store.d-col-mix && root.cw >= Ui.col-fit + Ui.col-step-s;
+    property <bool> c-key: Store.d-col-mix && root.cw >= Ui.col-fit + 2 * Ui.col-step-s;
+    property <bool> c-album: Store.d-col-album && root.cw >= root.fit-mid + Ui.col-step;
+    property <bool> c-by: Store.d-col-by && root.cw >= root.fit-mid + (root.n-album + 1) * Ui.col-step;
+    property <bool> c-added: Store.d-col-added && root.cw >= root.fit-mid + (root.n-album + root.n-by + 1) * Ui.col-step;
+    property <bool> c-plays: Store.d-col-plays && root.cw >= root.fit-mid + (root.n-album + root.n-by + root.n-added + 1) * Ui.col-step;
+    property <int> mids-s: (root.c-bpm ? 1 : 0) + (root.c-key ? 1 : 0);
+    property <int> mids-b: (root.c-album ? 1 : 0) + (root.c-by ? 1 : 0) + (root.c-added ? 1 : 0) + (root.c-plays ? 1 : 0);
+    property <int> mids: root.mids-s + root.mids-b;
+    property <length> end-min: 2 * (Ui.icon + 16px) + Ui.dur-w + 2 * Ui.s3;
+    property <length> avail: max(0px, root.cw - Ui.num-w - (root.mids + 2) * Ui.gap-col);
+    property <bool> end-fix: root.avail / (5 + 2 * root.mids) < root.end-min;
+    property <length> a2: root.end-fix ? max(0px, root.avail - root.end-min) : root.avail;
+    property <int> parts: (root.end-fix ? 4 : 5) + 2 * root.mids;
+    property <bool> mid-fix: root.mids-b > 0 && 2 * root.a2 / root.parts < Ui.col-min;
+    property <length> a3: root.mid-fix ? max(0px, root.a2 - root.mids-b * Ui.col-min) : root.a2;
+    property <int> parts3: root.mid-fix ? root.parts - 2 * root.mids-b : root.parts;
+    property <bool> small-fix: root.mids-s > 0 && 2 * root.a3 / root.parts3 < Ui.col-min-s;
+    property <length> f: root.small-fix ? max(0px, root.a3 - root.mids-s * Ui.col-min-s) / (root.parts3 - 2 * root.mids-s) : root.a3 / root.parts3;
+    property <length> w-title: 4 * root.f;
+    property <length> w-mid: root.mid-fix ? Ui.col-min : 2 * root.f;
+    property <length> w-small: root.small-fix ? Ui.col-min-s : 2 * root.f;
+    property <length> w-end: root.end-fix ? root.end-min : root.f;
+    key-m1 := Text {
+        visible: false;
+        text: @tr("Тональность");
+        font-size: Ui.fs-body;
+    }
+    key-m2 := Text {
+        visible: false;
+        text: @tr("Тональность");
+        font-size: Ui.fs-sub;
+    }
+    property <length> key-room: root.w-small - (Store.d-sort == "key" ? Ui.s2 + Ui.icon-small : 0px);
+    property <length> key-fs: root.key-room >= key-m1.preferred-width ? Ui.fs-body : root.key-room >= key-m2.preferred-width ? Ui.fs-sub : Ui.fs-cap;
+    if Store.d-artist: Rectangle {
+      property <string> uri: Store.d-uri;
+      changed uri => {
+          sv.content-y = 0;
+      }
+      sv := ScrollView {
+        bar-top: Frame.bar-top;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            ahd := Header { }
+            if !Store.d-uri.starts-with("spotify:user:"): ActionBar { }
+            if Store.d-uri.starts-with("spotify:user:"): HorizontalLayout {
+                padding-left: Ui.page-x;
+                padding-top: Ui.s5;
+                padding-bottom: Ui.s3;
+                alignment: start;
+                if Store.d-uri != Store.me-uri: Pill {
+                    property <bool> shown: Store.d-states && Store.d-follow-can;
+                    enabled: self.shown;
+                    opacity: self.shown ? 1 : 0;
+                    animate opacity { duration: self.shown ? Ui.t-enter : 0ms; easing: Ui.e-in; }
+                    text: Store.d-following ? @tr("Вы подписаны") : @tr("Подписаться");
+                    on: Store.d-following;
+                    clicked => {
+                        Store.toggle-follow();
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-left: Ui.page-x;
+                padding-right: Ui.page-x;
+                padding-bottom: Ui.page-bottom + Frame.page-tail;
+                spacing: Ui.gap-block;
+                if Store.d-tracks.length > 0: VerticalLayout {
+                    spacing: Ui.gap-title;
+                    Text {
+                        text: Store.d-tracks-title;
+                        font-size: Ui.fs-section;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    Bleed {
+                        for r[i] in Store.d-tracks: TrackRow {
+                            item: r;
+                            show-album: false;
+                            show-plays: Store.d-col-plays && root.cw >= Ui.col-fit + Ui.col-step;
+                            activate => {
+                                Store.play-row(i);
+                            }
+                        }
+                    }
+                }
+                for s in Store.d-shelves: ShelfRow {
+                    shelf: s;
+                    wrap: true;
+                    top: 0;
+                }
+            }
+        }
+      }
+      HeadStrip {
+        scroll: -sv.content-y;
+        show: -sv.content-y >= ahd.height + (!Store.d-uri.starts-with("spotify:user:") ? Ui.act-h - Ui.s3 : 0px) - Frame.row-h;
+      }
+    }
+    if !Store.d-artist: pg := Rectangle {
+        property <length> scroll: -lv.content-y;
+        property <length> fade-at: hd.banner ? hd.height - Frame.row-h - Ui.bar-fade : Ui.page-top - Frame.row-h;
+        property <length> head-y: hd.height + Ui.act-h;
+        property <length> list-y: self.head-y + Ui.head-h + 1px + Ui.s3;
+        property <length> list-x: Ui.page-x - Ui.hover-out;
+        property <length> list-w: self.width - 2 * self.list-x;
+        property <int> n: Store.d-tracks.length;
+        property <int> slots: min(self.n, ceil(lv.visible-height / Ui.row-h) + 1);
+        property <int> first: clamp(floor((self.scroll - self.list-y) / Ui.row-h), 0, max(0, self.n - self.slots));
+        property <bool> stuck: self.scroll + Frame.row-h > self.head-y;
+        property <string> uri: Store.d-uri;
+        changed uri => {
+            lv.content-y = 0;
+        }
+        property <length> range: max(0px, lv.content-height - lv.visible-height);
+        changed range => {
+            if lv.content-y < -self.range {
+                lv.content-y = -self.range;
+            }
+        }
+        rec-t := Text {
+            visible: false;
+            text: @tr("Рекомендации");
+            font-size: Ui.fs-section;
+            font-weight: 700;
+        }
+        rec-s := Text {
+            visible: false;
+            text: @tr("Похоже на треки из этого плейлиста");
+            font-size: Ui.fs-sub;
+        }
+        property <length> recs-h: Store.d-recs.length == 0 || self.n == 0 ? 0 : Ui.s7 + rec-t.preferred-height + Ui.gap-title + rec-s.preferred-height + 2 * Ui.gap-block + Store.d-recs.length * Ui.row-h + Ui.ctl-h + Ui.page-bottom;
+        lv := ScrollView {
+            bar-top: Frame.bar-top;
+            bar-bottom: Frame.page-tail;
+            content-height: pg.list-y + pg.n * Ui.row-h + pg.recs-h + Frame.page-tail;
+            hd := Header {
+                x: 0;
+                y: 0;
+                width: lv.visible-width;
+            }
+            Rectangle {
+                x: 0;
+                y: hd.height;
+                width: lv.visible-width;
+                height: Ui.act-h;
+                background: hd.banner ? @linear-gradient(180deg, Store.d-color.darker(0.55) 0%, Theme.panel 100%) : transparent;
+                ActionBar { }
+            }
+            Rectangle {
+                x: pg.list-x;
+                y: pg.head-y + Ui.head-h;
+                width: pg.list-w;
+                height: 1px;
+                background: Theme.line;
+            }
+            for k in pg.slots: Rectangle {
+                property <int> ri: pg.first + mod(k - mod(pg.first, pg.slots) + pg.slots, pg.slots);
+                x: pg.list-x;
+                y: pg.list-y + self.ri * Ui.row-h;
+                width: pg.list-w;
+                height: Ui.row-h;
+                TrackRow {
+                    item: Store.d-tracks[parent.ri];
+                    show-cover: Store.d-cover;
+                    show-album: root.c-album;
+                    show-by: root.c-by;
+                    show-added: root.c-added;
+                    show-plays: root.c-plays;
+                    show-bpm: root.c-bpm;
+                    show-key: root.c-key;
+                    mid-min: Ui.col-min;
+                    small-min: Ui.col-min-s;
+                    w-title: root.w-title;
+                    w-mid: root.w-mid;
+                    w-small: root.w-small;
+                    w-end: root.w-end;
+                    tip-below: parent.ri == 0 || parent.y - pg.scroll < Frame.row-h + Ui.head-h + Ui.row-h;
+                    own: Store.d-own;
+                    activate => {
+                        Store.play-row(parent.ri);
+                    }
+                }
+            }
+            if pg.recs-h > 0: Rectangle {
+                x: pg.list-x;
+                y: pg.list-y + pg.n * Ui.row-h;
+                width: pg.list-w;
+                height: pg.recs-h;
+                RecBlock {
+                    show-album: root.c-album;
+                    empty-small: root.mids-s;
+                    w-small: root.w-small;
+                    empty-mids: root.c-by && root.c-added ? [0, 1] : root.c-by || root.c-added ? [0] : [];
+                    w-title: root.w-title;
+                    w-mid: root.w-mid;
+                    w-end: root.w-end;
+                }
+            }
+            Rectangle {
+                x: 0;
+                y: pg.scroll + Frame.row-h;
+                width: lv.visible-width;
+                height: Ui.s5;
+                background: @linear-gradient(180deg, Store.d-color.with-alpha(clamp((pg.scroll - pg.fade-at) / Ui.bar-fade, 0, 1) * 0.75) 0%, Store.d-color.with-alpha(0) 100%);
+            }
+            Rectangle {
+                x: 0;
+                y: max(pg.head-y, min(pg.scroll + Frame.row-h, pg.list-y + pg.n * Ui.row-h - Ui.head-h));
+                width: lv.visible-width;
+                height: Ui.head-h;
+                background: pg.stuck ? Theme.panel : Theme.panel.transparentize(1);
+                animate background { duration: pg.stuck ? 0ms : Ui.t-hover; easing: ease-out; }
+                Rectangle {
+                    y: parent.height;
+                    height: 1px;
+                    background: pg.stuck ? Theme.line : Theme.line.transparentize(1);
+                    animate background { duration: pg.stuck ? 0ms : Ui.t-hover; easing: ease-out; }
+                }
+                if pg.stuck: TouchArea {
+                    height: parent.height + 1px;
+                }
+                HorizontalLayout {
+                    padding-left: Ui.page-x;
+                    padding-right: Ui.page-x;
+                    height: Ui.head-h;
+                    spacing: Ui.gap-col;
+                    ColHead {
+                        width: Ui.num-w;
+                        k: "custom";
+                        text: "#";
+                        mid: true;
+                    }
+                    ColHead {
+                        horizontal-stretch: 4;
+                        preferred-width: root.w-title;
+                        min-width: 0px;
+                        k: "title";
+                        text: @tr("Название");
+                    }
+                    if root.c-bpm: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-small;
+                        min-width: Ui.col-min-s;
+                        k: "bpm";
+                        text: "BPM";
+                    }
+                    if root.c-key: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-small;
+                        min-width: Ui.col-min-s;
+                        k: "key";
+                        text: @tr("Тональность");
+                        size: root.key-fs;
+                    }
+                    if root.c-album: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-mid;
+                        min-width: Ui.col-min;
+                        k: "album";
+                        text: @tr("Альбом");
+                    }
+                    if root.c-by: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-mid;
+                        min-width: Ui.col-min;
+                        k: "by";
+                        text: @tr("Кто добавил");
+                    }
+                    if root.c-added: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-mid;
+                        min-width: Ui.col-min;
+                        k: "added";
+                        text: @tr("Дата добавления");
+                    }
+                    if root.c-plays: ColHead {
+                        horizontal-stretch: 2;
+                        preferred-width: root.w-mid;
+                        min-width: Ui.col-min;
+                        k: "plays";
+                        text: @tr("Прослушивания");
+                    }
+                    HorizontalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: root.w-end;
+                        alignment: end;
+                        spacing: Ui.s3;
+                        Rectangle {
+                            width: Ui.icon + 16px;
+                        }
+                        ColHead {
+                            width: Ui.dur-w;
+                            k: "duration";
+                            clock: true;
+                        }
+                        Rectangle {
+                            width: Ui.icon + 16px;
+                        }
+                    }
+                }
+            }
+        }
+        HeadStrip {
+            scroll: pg.scroll;
+            show: pg.scroll >= pg.head-y - Ui.s3 - Frame.row-h;
+            fade-at: pg.fade-at;
+        }
+    }
+}

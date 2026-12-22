@@ -1,0 +1,324 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+export global Theme {
+    in property <bool> follow: true;
+    in property <color> track1: #35b6ff;
+    in property <color> track2: #8df0ff;
+    in property <color> tone: #1d3a52;
+    out property <color> bg: #07090d;
+    out property <color> panel: root.follow ? #10141b.mix(root.tone, 0.9) : #10141b;
+    out property <color> panel2: root.follow ? #181d26.mix(root.tone, 0.88) : #181d26;
+    out property <color> pop: root.follow ? #232a36.mix(root.tone, 0.86) : #232a36;
+    out property <color> hover: root.follow ? #1d232d.mix(root.tone, 0.88) : #1d232d;
+    out property <color> ink: #eef7ff;
+    out property <color> mute: #96a2b3;
+    out property <color> dim: #5d6878;
+    out property <color> accent: root.follow ? root.track1.mix(root.track2, 0.42) : #35b6ff;
+    out property <color> accent2: root.follow ? root.track2 : #8df0ff;
+    out property <color> on-light: #06121c;
+    out property <color> spotify: #1ed760;
+    out property <brush> grad: @linear-gradient(135deg, root.accent 0%, root.accent2 100%);
+    out property <color> wash-hover: #ffffff10;
+    out property <color> wash-press: #ffffff1c;
+    out property <color> wash-field: #ffffff12;
+    out property <color> wash-chip: #ffffff14;
+    out property <color> wash-chip-hover: #ffffff24;
+    out property <color> wash-chip-press: #ffffff30;
+    out property <color> selected: root.accent.with-alpha(0.12);
+    out property <color> line: #ffffff14;
+    out property <color> outline: #ffffff40;
+    out property <color> wash-field-hover: #ffffff16;
+    out property <color> wash-field-focus: #ffffff1a;
+    out property <color> outline-soft: #ffffff30;
+    out property <color> danger: #ff8a8a;
+    out property <color> good: #46d987;
+    out property <color> on-image: #ffffffb8;
+    out property <color> body: #c3cbd6;
+    out property <color> scrim: #00000080;
+    out property <color> scrim-hover: #00000059;
+    out property <color> banner-shade: #000000b3;
+    out property <color> bar-bg: #ffffff22;
+    out property <color> shadow: #000000a0;
+    out property <color> scrim-base: #05070b;
+    out property <color> veil: #000000b3;
+    out property <color> frost: #07090d99;
+    out property <brush> liked: @linear-gradient(135deg, #3a1fd6 0%, #8db8ff 100%);
+    out property <color> svc-yandex: #ffcc00;
+    out property <color> svc-youtube: #ff0000;
+    out property <color> svc-vk: #0077ff;
+}
+
+export global Ui {
+    out property <length> s1: 2px;
+    out property <length> s2: 4px;
+    out property <length> s3: 8px;
+    out property <length> s4: 12px;
+    out property <length> s5: 16px;
+    out property <length> s6: 24px;
+    out property <length> s7: 32px;
+
+    out property <length> gap-win: 8px;
+    out property <length> panel-pad: 12px;
+    out property <length> row-pad: 8px;
+    out property <length> page-x: 24px;
+    out property <length> hover-out: 12px;
+    out property <length> page-top: 52px;
+    out property <length> page-bottom: 24px;
+    out property <length> gap-block: 24px;
+    out property <length> gap-shelf: 12px;
+    out property <length> left-w: 320px;
+    out property <length> artist-h: 296px;
+    out property <length> side-w: 340px;
+    out property <length> dlg-w: 524px;
+    out property <length> np-cover: 316px;
+    out property <length> pip-w: 300px;
+    out property <length> pip-h: 392px;
+    out property <length> pip-min: 220px;
+    out property <length> pip-max: 900px;
+    out property <length> pip-wide: 200px;
+    out property <length> pip-step1: 260px;
+    out property <length> pip-step2: 340px;
+    out property <length> pip-step3: 440px;
+    out property <duration> linger: 400ms;
+    out property <length> play-s: 38px;
+    out property <length> play-m: 48px;
+    out property <length> vol-w: 100px;
+    out property <length> vol-w-s: 64px;
+    out property <length> time-w: 40px;
+    out property <length> dur-w: 44px;
+    out property <length> gap-col: 16px;
+    out property <length> col-min: 120px;
+    out property <length> col-fit: 376px;
+    out property <length> col-step: 160px;
+    out property <length> col-min-s: 70px;
+    out property <length> col-step-s: 100px;
+    out property <length> tag-h: 16px;
+    out property <length> head-h: 36px;
+    out property <length> act-h: 80px;
+    out property <length> bar-fade: 110px;
+    out property <length> plays-w: 80px;
+    out property <length> avatar-row: 24px;
+    out property <length> gap-title: 4px;
+    out property <length> gap-ctl: 8px;
+    out property <length> gap-icon: 16px;
+    out property <length> gap-cover: 12px;
+    out property <length> gap-line: 2px;
+
+    out property <length> row-h: 56px;
+    out property <length> lib-row-h: 64px;
+    out property <length> nav-h: 40px;
+    out property <length> ctl-h: 32px;
+    out property <length> field-h: 34px;
+    out property <length> search-w: 480px;
+    out property <length> search-h: 48px;
+    out property <length> find-w: 220px;
+    out property <length> set-text-min: 240px;
+    out property <length> menu-row-h: 34px;
+    out property <length> ctx-w: 240px;
+    out property <length> ctx-w-wide: 320px;
+    out property <length> tile-h: 60px;
+    out property <length> player-h: 68px;
+    out property <length> cover-lib: 48px;
+    out property <length> cover-row: 40px;
+    out property <length> cover-queue: 48px;
+    out property <length> addon-icon: 48px;
+    out property <length> addon-icon-l: 88px;
+    out property <length> addon-min: 284px;
+    out property <length> addon-card-h: 192px;
+    out property <length> badge-h: 24px;
+    out property <length> tabs-h: 44px;
+    out property <length> addon-wide: 340px;
+    out property <length> addon-bar-h: 64px;
+    out property <length> menu-addon-h: 52px;
+    out property <length> cover-player: 52px;
+    out property <length> cover-head: 192px;
+    out property <float> banner-k: 0.35;
+    out property <length> banner-max: 440px;
+    out property <length> qr: 192px;
+    out property <length> bar-h: 4px;
+    out property <length> num-w: 28px;
+    out property <length> icon: 18px;
+    out property <length> icon-nav: 22px;
+    out property <length> icon-small: 16px;
+    out property <length> icon-tiny: 13px;
+    out property <length> icon-dy: 1px;
+    out property <length> eq-bar: 3px;
+    out property <length> icon-hero: 40px;
+    out property <float> stroke: 2;
+    out property <length> blur-splash: 24px;
+
+    out property <length> r-cover: 4px;
+    out property <length> r-tag: 4px;
+    out property <length> r-row: 6px;
+    out property <length> r-card: 8px;
+    out property <length> r-menu: 8px;
+    out property <length> r-panel: 10px;
+
+    out property <length> fs-cap: 11.5px;
+    out property <length> fs-sub: 12.5px;
+    out property <length> fs-body: 13px;
+    out property <length> fs-title: 14px;
+    out property <length> fs-lead: 16px;
+    out property <length> fs-panel: 18px;
+    out property <length> fs-section: 22px;
+    out property <length> fs-page: 30px;
+    out property <length> fs-hero-s: 36px;
+    out property <length> fs-hero: 56px;
+
+    out property <duration> t-press: 100ms;
+    out property <duration> t-double: 260ms;
+    out property <duration> t-hover: 150ms;
+    out property <duration> t-pop: 200ms;
+    out property <duration> t-out: 150ms;
+    out property <duration> t-enter: 250ms;
+    out property <duration> t-morph: 380ms;
+    out property <duration> t-color: 450ms;
+    out property <duration> t-cross: 900ms;
+    out property <easing> e-in: cubic-bezier(0, 0, 0.2, 1);
+    out property <easing> e-out: cubic-bezier(0.4, 0, 1, 1);
+    out property <easing> e-move: cubic-bezier(0.3, 0, 0, 1);
+    out property <float> disabled: 0.4;
+}
+
+export struct NameLink {
+    name: string,
+    uri: string,
+    pre: string,
+}
+
+export component LinkText inherits Text {
+    in property <bool> link;
+    in property <brush> base: Theme.mute;
+    callback go();
+    property <bool> hot: lta.has-hover && root.link;
+    property <length> tw: min(self.preferred-width, self.width);
+    property <length> tx: self.horizontal-alignment == TextHorizontalAlignment.center ? (self.width - self.tw) / 2 : self.horizontal-alignment == TextHorizontalAlignment.right ? self.width - self.tw : 0;
+    color: root.hot ? Theme.ink : root.base;
+    overflow: elide;
+    animate color { duration: Ui.t-hover; easing: ease-out; }
+    Rectangle {
+        x: root.tx;
+        y: root.height - max(2px, (root.height - root.font-size * 1.2) / 2) - 1px;
+        width: root.tw;
+        height: 1px;
+        background: root.color;
+        visible: root.hot;
+    }
+    lta := TouchArea {
+        enabled: root.link;
+        x: root.tx;
+        width: root.tw;
+        mouse-cursor: root.link ? pointer : default;
+        clicked => {
+            if root.link {
+                root.go();
+            }
+        }
+    }
+}
+
+export component LinkList inherits HorizontalLayout {
+    in property <[NameLink]> items;
+    in property <string> text;
+    in property <length> size: 12.5px;
+    in property <brush> base: Theme.mute;
+    in property <bool> center;
+    in property <bool> enabled: true;
+    callback go(string);
+    alignment: root.center ? LayoutAlignment.center : LayoutAlignment.start;
+    if root.items.length == 0: Text {
+        text: root.text;
+        font-size: root.size;
+        color: root.base;
+        overflow: elide;
+        horizontal-alignment: root.center ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+    }
+    if root.items.length > 0: box := Rectangle {
+        property <NameLink> tail: root.items[root.items.length - 1];
+        preferred-width: line.preferred-width;
+        min-width: 0px;
+        preferred-height: line.preferred-height;
+        dots := Text {
+            text: "…";
+            font-size: root.size;
+            visible: false;
+        }
+        property <length> off: root.center ? max(0px, (self.width - line.preferred-width) / 2) : 0px;
+        line := Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            text: box.tail.pre + box.tail.name;
+            font-size: root.size;
+            color: root.base;
+            overflow: elide;
+            vertical-alignment: TextVerticalAlignment.center;
+            horizontal-alignment: root.center ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+        }
+        for a[i] in root.items: it := Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            pm := Text {
+                text: a.pre + a.name;
+                font-size: root.size;
+                visible: false;
+            }
+            nm := Text {
+                text: a.name;
+                font-size: root.size;
+                visible: false;
+            }
+            property <length> nw: nm.preferred-width;
+            property <length> x0: box.off + max(0px, pm.preferred-width - self.nw);
+            property <bool> whole: line.preferred-width <= box.width;
+            property <bool> cut: !self.whole && self.x0 + self.nw > box.width - dots.preferred-width;
+            property <length> vis: max(0px, self.cut ? box.width - self.x0 : min(self.nw, box.width - self.x0));
+            property <bool> link: a.uri != "" && root.enabled && self.x0 < box.width - dots.preferred-width;
+            property <bool> hot: ta.has-hover && self.link;
+            property <float> glow: self.hot ? 1 : 0;
+            animate glow { duration: Ui.t-hover; easing: ease-out; }
+            ta := TouchArea {
+                x: it.x0;
+                y: 0;
+                width: it.vis;
+                height: parent.height;
+                enabled: it.link;
+                mouse-cursor: it.link ? pointer : default;
+                clicked => {
+                    root.go(a.uri);
+                }
+            }
+            if it.glow > 0: Rectangle {
+                x: it.x0;
+                y: 0;
+                width: it.vis;
+                height: parent.height;
+                clip: true;
+                Text {
+                    x: -it.x0;
+                    y: 0;
+                    width: box.width;
+                    height: parent.height;
+                    text: line.text;
+                    font-size: root.size;
+                    color: Theme.ink.with-alpha(it.glow);
+                    overflow: elide;
+                    vertical-alignment: TextVerticalAlignment.center;
+                    horizontal-alignment: line.horizontal-alignment;
+                }
+                Rectangle {
+                    x: 0;
+                    y: parent.height - max(2px, (parent.height - root.size * 1.2) / 2) - 1px;
+                    width: min(it.nw, it.vis);
+                    height: 1px;
+                    background: Theme.ink.with-alpha(it.glow);
+                }
+            }
+        }
+    }
+}

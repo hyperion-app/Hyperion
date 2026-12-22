@@ -1,0 +1,21 @@
+Hyperion
+https://github.com/hyperion-app/Hyperion
+Copyright (C) 2026 TerraMiner
+
+Hyperion is free software. You can redistribute it and modify it under the
+terms of the GNU General Public License, version 3, as published by the Free
+Software Foundation. It comes without any warranty. See the LICENSE file.
+
+Additional terms under section 7 of the GNU GPL version 3:
+
+1. Keep the copyright notices, the author's name and the link to the original
+   project in the source files, in this file and in the program's settings
+   (section 7b).
+2. Modified versions must be clearly marked as changed. Do not present Hyperion
+   or a modified version of it as your own original work (section 7c).
+3. This license does not let you use the name "Hyperion" or its logo for
+   modified versions. Give your version a different name (section 7e).
+
+Third-party parts keep their own licenses: the libraries in vendor/, the Nunito
+font in assets/fonts/, and the service logos in assets/services/, which belong
+to their owners.

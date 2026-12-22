@@ -1,0 +1,15 @@
+{
+  "days": "Nie powtarzaj",
+  "days_1": "Dzisiaj",
+  "days_3": "Przez 3 dni",
+  "days_7": "Przez tydzień",
+  "notify": "Informuj o pominięciu",
+  "count": "Utwory odtworzone dzisiaj: {count}",
+  "forget_hint": "Po tym wszystkie utwory znów będą odtwarzane.",
+  "forget": "Zapomnij",
+  "skipped": "pominięto „{name}”",
+  "skipped_one": "pominięto powtórkę",
+  "allow": "Pozwól na powtórkę",
+  "allowed": "„{name}” znów będzie odtwarzany",
+  "not_played": "„{name}” jeszcze nie był odtwarzany"
+}

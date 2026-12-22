@@ -1,0 +1,409 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText, LinkList } from "theme.slint";
+import { ScrollView, ListView } from "scroll.slint";
+import { VisStore } from "vis.slint";
+import { Device, Ic, Store, Frame } from "store.slint";
+import { Icon, IconButton, Cover, NowBars } from "widgets.slint";
+
+export component SideLabel inherits Text {
+    font-size: Ui.fs-body;
+    font-weight: 700;
+    color: Theme.mute;
+    vertical-alignment: center;
+}
+
+export component QueuePanel inherits Rectangle {
+    width: Ui.side-w;
+    background: Theme.panel;
+    border-radius: Ui.r-panel;
+    VerticalLayout {
+        padding: Ui.panel-pad;
+        padding-top: 0;
+        spacing: Ui.s2;
+        HorizontalLayout {
+            padding-right: Frame.notch-w - Ui.panel-pad;
+            padding-top: 6px;
+            height: Frame.notch-h - Ui.s3;
+            Text {
+                text: @tr("Очередь");
+                font-size: Ui.fs-panel;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        if Store.queue.length > 0: HorizontalLayout {
+            padding-left: Ui.row-pad;
+            padding-top: Ui.s3;
+            height: 28px + Ui.s3;
+            SideLabel {
+                text: @tr("Сейчас играет");
+            }
+        }
+        ListView {
+            vertical-stretch: 1;
+            for r[i] in Store.queue: Rectangle {
+                height: i == 1 ? Ui.lib-row-h + 36px : Ui.lib-row-h;
+                if i == 1: SideLabel {
+                    x: Ui.row-pad;
+                    y: Ui.s3;
+                    height: 28px;
+                    text: @tr("Далее");
+                }
+                HorizontalLayout {
+                    y: i == 1 ? 36px : 0;
+                    height: Ui.lib-row-h;
+                    padding: Ui.row-pad;
+                    spacing: Ui.gap-cover;
+                    Cover {
+                        width: Ui.cover-queue;
+                        height: Ui.cover-queue;
+                        img: r.image;
+                        has: r.has-image;
+                        key: r.key;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: Ui.gap-line;
+                        preferred-width: 0px;
+                        min-width: 0px;
+                        horizontal-stretch: 1;
+                        HorizontalLayout {
+                            alignment: start;
+                            LinkText {
+                                text: r.title;
+                                font-size: Ui.fs-title;
+                                base: i == 0 ? Theme.accent : Theme.ink;
+                                link: r.album-uri != "";
+                                go => {
+                                    Store.open(r.album-uri);
+                                }
+                            }
+                        }
+                        LinkList {
+                            items: r.links;
+                            text: r.artists;
+                            size: Ui.fs-sub;
+                            go(u) => {
+                                Store.open(u);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    IconButton {
+        x: root.width - self.width - Ui.panel-pad;
+        y: Frame.notch-h + Ui.s2;
+        d: Ic.close;
+        size: Ui.icon-small;
+        tip: @tr("Закрыть");
+        tip-below: true;
+        tip-end: true;
+        clicked => {
+            Store.toggle-queue();
+        }
+    }
+}
+
+export component DevRow inherits Rectangle {
+    in property <Device> dev;
+    in property <bool> current;
+    height: Ui.lib-row-h;
+    border-radius: Ui.r-row;
+    property <bool> can: !root.current || !root.dev.active;
+    background: dta.has-hover && root.can ? Theme.wash-hover : Theme.wash-hover.transparentize(1);
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    pure function icon(k: string) -> string {
+        return k == "computer" || k == "chromebook" ? "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2ZM20.054 15.987H3.946" : k == "smartphone" || k == "smartwatch" ? "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 18h.01" : k == "tablet" ? "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 18h.01" : k == "tv" || k == "stb" || k == "cast_video" || k == "game_console" ? "M4 7h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM17 2l-5 5-5-5" : "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 6h.01M8 14a4 4 0 1 0 8 0a4 4 0 1 0-8 0ZM12 14h.01";
+    }
+    pure function kind(k: string) -> string {
+        return k == "computer" || k == "chromebook" ? @tr("Компьютер") : k == "smartphone" ? @tr("Телефон") : k == "tablet" ? @tr("Планшет") : k == "tv" || k == "stb" || k == "cast_video" ? @tr("Телевизор") : k == "game_console" ? @tr("Игровая приставка") : k == "automobile" ? @tr("Автомобиль") : k == "smartwatch" ? @tr("Часы") : @tr("Колонка");
+    }
+    HorizontalLayout {
+        padding: Ui.row-pad;
+        spacing: Ui.gap-cover;
+        Rectangle {
+            width: Ui.cover-queue;
+            height: Ui.cover-queue;
+            border-radius: Ui.r-cover;
+            background: Theme.panel2;
+            Icon {
+                d: root.icon(root.dev.kind);
+                size: Ui.icon-nav;
+                color: root.current ? Theme.accent : Theme.ink;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Ui.gap-line;
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.dev.me ? @tr("Этот компьютер") : root.dev.name;
+                font-size: Ui.fs-title;
+                color: root.current ? Theme.accent : Theme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: root.dev.me ? root.dev.name : root.kind(root.dev.kind);
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                overflow: elide;
+            }
+        }
+        if root.current && root.dev.active: VerticalLayout {
+            alignment: center;
+            padding-right: Ui.s2;
+            NowBars {
+                live: Store.p-playing;
+            }
+        }
+    }
+    dta := TouchArea {
+        enabled: root.can;
+        mouse-cursor: root.can ? pointer : default;
+        clicked => {
+            Store.transfer(root.dev.id);
+        }
+    }
+}
+
+export component DevicesPanel inherits Rectangle {
+    width: Ui.side-w;
+    background: Theme.panel;
+    border-radius: Ui.r-panel;
+    Timer {
+        interval: 5s;
+        running: Store.devices-open;
+        triggered => {
+            Store.devices-want();
+        }
+    }
+    VerticalLayout {
+        padding: Ui.panel-pad;
+        padding-top: 0;
+        spacing: Ui.s2;
+        alignment: start;
+        HorizontalLayout {
+            padding-right: Frame.notch-w - Ui.panel-pad;
+            padding-top: 6px;
+            height: Frame.notch-h - Ui.s3;
+            Text {
+                text: @tr("Устройства");
+                font-size: Ui.fs-panel;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        for d[i] in Store.devices: VerticalLayout {
+            if i <= 1: HorizontalLayout {
+                padding-left: Ui.row-pad;
+                padding-top: Ui.s3;
+                height: 28px + Ui.s3;
+                SideLabel {
+                    text: i == 0 ? @tr("Текущее устройство") : @tr("Другие устройства");
+                }
+            }
+            DevRow {
+                dev: d;
+                current: i == 0;
+            }
+        }
+        if Store.devices-known && Store.devices.length <= 1: VerticalLayout {
+            padding-left: Ui.row-pad;
+            padding-right: Ui.row-pad;
+            padding-top: Ui.s5;
+            spacing: Ui.gap-line;
+            Text {
+                text: @tr("Другие устройства появятся здесь");
+                font-size: Ui.fs-title;
+                font-weight: 600;
+                color: Theme.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("Откройте Spotify на телефоне, колонке или телевизоре в той же сети Wi-Fi.");
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                wrap: word-wrap;
+            }
+        }
+    }
+    IconButton {
+        x: root.width - self.width - Ui.panel-pad;
+        y: Frame.notch-h + Ui.s2;
+        d: Ic.close;
+        size: Ui.icon-small;
+        tip: @tr("Закрыть");
+        tip-below: true;
+        tip-end: true;
+        clicked => {
+            Store.toggle-devices();
+        }
+    }
+}
+
+export component ArtistPanel inherits Rectangle {
+    in property <bool> mini;
+    in property <bool> fold;
+    width: Ui.side-w;
+    height: Ui.artist-h;
+    background: Theme.panel;
+    border-radius: Ui.r-panel;
+    clip: true;
+    if root.mini: Rectangle {
+        height: Ui.lib-row-h;
+        y: 0;
+        background: mta.has-hover ? Theme.wash-hover : transparent;
+        animate background { duration: Ui.t-hover; easing: ease-out; }
+        HorizontalLayout {
+            padding-left: Ui.panel-pad + Ui.row-pad;
+            padding-right: Ui.panel-pad;
+            spacing: Ui.gap-cover;
+            VerticalLayout {
+                alignment: center;
+                spacing: Ui.gap-line;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                Text {
+                    text: VisStore.a-name != "" ? VisStore.a-name : @tr("Об исполнителе");
+                    font-size: Ui.fs-title;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: VisStore.a-name != "" ? (VisStore.a-sub != "" ? VisStore.a-sub : @tr("Об исполнителе")) : @tr("Появится, когда заиграет музыка");
+                    font-size: Ui.fs-sub;
+                    color: Theme.mute;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    d: "M18 15l-6-6-6 6";
+                    size: Ui.icon-small;
+                    color: mta.has-hover ? Theme.ink : Theme.mute;
+                    animate color { duration: Ui.t-hover; easing: ease-out; }
+                }
+            }
+        }
+        mta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Frame.art-big = true;
+            }
+        }
+    }
+    asv := ScrollView {
+        visible: !root.mini;
+        content-height: acol.preferred-height;
+    acol := VerticalLayout {
+        width: asv.visible-width;
+        padding: Ui.panel-pad;
+        spacing: Ui.s3;
+        if VisStore.a-name == "": Text {
+            text: @tr("Здесь появится исполнитель того, что играет.");
+            font-size: Ui.fs-body;
+            color: Theme.mute;
+            wrap: word-wrap;
+        }
+        if VisStore.a-name != "": Rectangle {
+            height: 178px;
+            border-radius: Ui.r-card;
+            background: Theme.panel2;
+            clip: true;
+            Image {
+                width: 316px;
+                height: 178px;
+                source: VisStore.a-banner;
+                image-fit: fill;
+                opacity: VisStore.a-has-banner ? 1 : 0;
+                animate opacity { duration: Ui.t-enter; easing: Ui.e-in; }
+            }
+            Rectangle {
+                background: @linear-gradient(180deg, #00000000 45%, #000000b0 100%);
+            }
+            Text {
+                x: Ui.s4;
+                y: parent.height - self.height - Ui.s3;
+                text: @tr("Об исполнителе");
+                font-size: Ui.fs-sub;
+                font-weight: 700;
+                color: Theme.on-image;
+            }
+            ata := TouchArea {
+                mouse-cursor: VisStore.a-uri != "" ? pointer : default;
+                clicked => {
+                    if VisStore.a-uri != "" {
+                        VisStore.open(VisStore.a-uri);
+                    }
+                }
+            }
+        }
+        if VisStore.a-name != "": VerticalLayout {
+            padding-left: Ui.s2;
+            padding-right: Ui.s2;
+            spacing: Ui.s1;
+            HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: VisStore.a-name;
+                    font-size: Ui.fs-lead;
+                    font-weight: 800;
+                    base: Theme.ink;
+                    link: VisStore.a-uri != "";
+                    go => {
+                        VisStore.open(VisStore.a-uri);
+                    }
+                }
+            }
+            if VisStore.a-sub != "": Text {
+                text: VisStore.a-sub;
+                font-size: Ui.fs-body;
+                color: Theme.mute;
+                overflow: elide;
+            }
+            if VisStore.a-bio != "": Rectangle {
+                height: Ui.s2;
+            }
+            if VisStore.a-bio != "": Text {
+                text: VisStore.a-bio;
+                font-size: Ui.fs-body;
+                color: Theme.body;
+                wrap: word-wrap;
+            }
+        }
+    }
+    }
+    if root.fold: Rectangle {
+        x: root.width - self.width - Ui.panel-pad - Ui.s2;
+        y: Ui.panel-pad + Ui.s2;
+        width: Ui.icon-small + 16px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.scrim;
+        IconButton {
+            d: "M6 9l6 6 6-6";
+            size: Ui.icon-small;
+            tint: Theme.ink;
+            tip: @tr("Свернуть");
+            tip-below: true;
+            tip-end: true;
+            clicked => {
+                Frame.art-big = false;
+            }
+        }
+    }
+}

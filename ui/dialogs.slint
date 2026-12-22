@@ -1,0 +1,588 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Ic, Pic, Store, Imp, Frame, Addon, AddonPerm } from "store.slint";
+import { Icon, NoteLine, IconButton, Cover, CoverPick, Button2 } from "widgets.slint";
+import { ImpButton } from "import.slint";
+import { AddonIcon, AddonTag, AddonText } from "addons.slint";
+
+export component EdField inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> text;
+    in property <bool> multi;
+    in property <int> max;
+    in property <bool> bad;
+    callback enter();
+    callback escape();
+    public function grab() {
+        fi.focus();
+    }
+    property <int> count: root.text.character-count;
+    property <bool> counter: root.count >= root.max - (root.multi ? 20 : 10);
+    spacing: Ui.s2;
+    vertical-stretch: root.multi ? 1 : 0;
+    Text {
+        text: root.label;
+        font-size: Ui.fs-cap;
+        font-weight: 600;
+        color: Theme.mute;
+    }
+    Rectangle {
+        min-height: Ui.field-h;
+        max-height: root.multi ? 100000px : Ui.field-h;
+        vertical-stretch: root.multi ? 1 : 0;
+        clip: true;
+        border-radius: Ui.r-row;
+        background: fi.has-focus ? Theme.wash-field-focus : fa.has-hover ? Theme.wash-field-hover : Theme.wash-field;
+        border-width: fi.has-focus ? 2px : 1px;
+        border-color: root.bad ? Theme.danger : fi.has-focus ? Theme.ink : fa.has-hover ? Theme.outline-soft : Theme.outline-soft.transparentize(1);
+        animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+        property <int> clicks: Frame.click-seq;
+        changed clicks => {
+            if fi.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+                fi.clear-focus();
+            }
+        }
+        fa := TouchArea {
+            mouse-cursor: MouseCursor.text;
+            clicked => {
+                fi.focus();
+            }
+        }
+        fi := TextInput {
+            x: Ui.s4;
+            y: root.multi ? Ui.s3 : 0;
+            width: parent.width - 2 * Ui.s4 - (root.counter && !root.multi ? cnt.preferred-width + Ui.s3 : 0);
+            height: root.multi ? parent.height - 2 * Ui.s3 - (root.counter ? cnt.preferred-height + Ui.s2 : 0) : parent.height;
+            text <=> root.text;
+            font-size: Ui.fs-body;
+            color: Theme.ink;
+            single-line: !root.multi;
+            wrap: root.multi ? word-wrap : no-wrap;
+            vertical-alignment: root.multi ? top : center;
+            accepted => {
+                root.enter();
+            }
+            key-pressed(e) => {
+                if e.text == Key.Escape {
+                    root.escape();
+                    return accept;
+                }
+                if root.multi && e.text == Key.Return {
+                    return accept;
+                }
+                reject
+            }
+        }
+        cnt := Text {
+            visible: root.counter;
+            x: parent.width - self.preferred-width - Ui.s4;
+            y: root.multi ? parent.height - self.preferred-height - Ui.s3 : (parent.height - self.preferred-height) / 2;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            text: root.count + "/" + root.max;
+            font-size: Ui.fs-cap;
+            color: root.count > root.max ? Theme.danger : Theme.mute;
+        }
+    }
+}
+
+export component UpdAskDialog inherits Rectangle {
+    background: Theme.veil;
+    TouchArea {
+        clicked => {
+            Imp.upd-ask = false;
+        }
+        scroll-event(e) => {
+            accept
+        }
+    }
+    fs := FocusScope {
+        init => {
+            self.focus();
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Imp.upd-ask = false;
+                return accept;
+            }
+            if e.text == Key.Return {
+                Imp.upd-go();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        width: Ui.dlg-w;
+        height: col.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Ui.r-card;
+        background: Theme.pop;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        col := VerticalLayout {
+            padding: Ui.s6;
+            spacing: Ui.s5;
+            HorizontalLayout {
+                Text {
+                    text: @tr("Обновить сейчас?");
+                    font-size: Ui.fs-section;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    d: Ic.close;
+                    size: Ui.icon;
+                    tip: @tr("Закрыть");
+                    tip-below: true;
+                    tip-end: true;
+                    clicked => {
+                        Imp.upd-ask = false;
+                    }
+                }
+            }
+            NoteLine {
+                pic: Pic.info;
+                tint: Theme.ink;
+                text: @tr("Идёт перенос музыки. Hyperion перезапустится, и перенос продолжится с того же места.");
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Ui.gap-ctl;
+                Button2 {
+                    text: @tr("Позже");
+                    clicked => {
+                        Imp.upd-ask = false;
+                    }
+                }
+                ImpButton {
+                    text: @tr("Обновить");
+                    clicked => {
+                        Imp.upd-go();
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component EditDialog inherits Rectangle {
+    property <bool> dirty: Store.ed-name != Store.ed-name0 || Store.ed-desc != Store.ed-desc0 || Store.ed-has-image;
+    function try-close() {
+        if root.dirty && !Store.ed-warned && !Store.ed-busy {
+            Store.ed-warned = true;
+            Store.ed-msg = @tr("Чтобы не потерять изменения, нажмите «Сохранить»");
+            Store.ed-bad = 0;
+            return;
+        }
+        Store.ed-open = false;
+    }
+    background: Theme.veil;
+    TouchArea {
+        clicked => {
+            root.try-close();
+        }
+        scroll-event(e) => {
+            accept
+        }
+    }
+    Rectangle {
+        width: Ui.dlg-w;
+        height: col.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Ui.r-card;
+        background: Theme.pop;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        col := VerticalLayout {
+            padding: Ui.s6;
+            spacing: Ui.s5;
+            HorizontalLayout {
+                Text {
+                    text: @tr("Изменить сведения");
+                    font-size: Ui.fs-section;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    d: Ic.close;
+                    size: Ui.icon;
+                    tip: @tr("Закрыть");
+                    tip-below: true;
+                    tip-end: true;
+                    clicked => {
+                        root.try-close();
+                    }
+                }
+            }
+            if Store.ed-msg != "": NoteLine {
+                pic: Store.ed-bad > 0 ? Pic.warn : Pic.info;
+                tint: self.color;
+                text: Store.ed-msg;
+                color: Store.ed-bad > 0 ? Theme.danger : Theme.ink;
+            }
+            HorizontalLayout {
+                spacing: Ui.s5;
+                Cover {
+                    width: Ui.cover-head;
+                    height: Ui.cover-head;
+                    img: Store.ed-has-image ? Store.ed-image : Store.d-image;
+                    has: Store.ed-has-image || Store.d-has-image;
+                    border-width: Store.ed-bad == 3 ? 1px : 0;
+                    border-color: Theme.danger;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: Theme.shadow;
+                    CoverPick {
+                        pick => {
+                            Store.ed-pick();
+                        }
+                    }
+                }
+                VerticalLayout {
+                    height: Ui.cover-head;
+                    spacing: Ui.s4;
+                    horizontal-stretch: 1;
+                    EdField {
+                        label: @tr("Название");
+                        text <=> Store.ed-name;
+                        max: 100;
+                        bad: Store.ed-bad == 1;
+                        init => {
+                            self.grab();
+                        }
+                        enter => {
+                            Store.ed-save();
+                        }
+                        escape => {
+                            root.try-close();
+                        }
+                    }
+                    EdField {
+                        label: @tr("Описание");
+                        text <=> Store.ed-desc;
+                        multi: true;
+                        max: 300;
+                        bad: Store.ed-bad == 2;
+                        escape => {
+                            root.try-close();
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                ImpButton {
+                    text: @tr("Сохранить");
+                    enabled: !Store.ed-busy;
+                    clicked => {
+                        Store.ed-save();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component PermRow inherits HorizontalLayout {
+    in property <AddonPerm> p;
+    property <bool> special: root.p.kind == "special";
+    spacing: Ui.gap-cover;
+    VerticalLayout {
+        alignment: start;
+        Rectangle {
+            width: Ui.ctl-h;
+            height: Ui.ctl-h;
+            border-radius: self.height / 2;
+            background: root.special ? Theme.danger.with-alpha(0.14) : Theme.wash-chip;
+            Icon {
+                d: root.special ? Ic.alert : root.p.kind == "library" ? Ic.library : root.p.kind == "history" ? Ic.clock : root.p.kind == "net" ? Ic.globe : Ic.music;
+                size: Ui.icon;
+                color: root.special ? Theme.danger : Theme.ink;
+            }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: Ui.gap-line;
+        Text {
+            text: root.p.text;
+            font-size: Ui.fs-body;
+            color: root.special ? Theme.danger : Theme.ink;
+            wrap: word-wrap;
+        }
+        if root.p.sub != "": Text {
+            text: root.p.sub;
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component PermGroup inherits VerticalLayout {
+    in property <string> title;
+    in property <bool> any: true;
+    in property <bool> fresh;
+    Text {
+        text: root.title;
+        font-size: Ui.fs-body;
+        font-weight: 700;
+        color: Theme.ink;
+        wrap: word-wrap;
+    }
+    for p in Store.addon-perms: VerticalLayout {
+        padding-top: root.any || p.fresh == root.fresh ? Ui.s3 : 0px;
+        if root.any || p.fresh == root.fresh: PermRow {
+            p: p;
+        }
+    }
+}
+
+export component AddonAskDialog inherits Rectangle {
+    property <string> kind: Store.addon-ask;
+    property <Addon> a: Store.addon-new;
+    property <bool> bad: root.kind == "bad";
+    property <bool> dev: root.kind == "dev";
+    property <bool> full: root.kind != "remove" && !root.bad && !root.dev;
+    property <bool> long: Store.addon-long;
+    property <string> meta: root.bad ? root.a.desc : AddonText.meta(root.a);
+    function close() {
+        Store.addon-ask = "";
+    }
+    function go() {
+        if root.bad {
+            root.close();
+        } else {
+            Store.addon-confirm();
+        }
+    }
+    background: Theme.veil;
+    TouchArea {
+        scroll-event(e) => {
+            accept
+        }
+    }
+    fs := FocusScope {
+        init => {
+            self.focus();
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            if e.text == Key.Return {
+                root.go();
+                return accept;
+            }
+            reject
+        }
+    }
+    dlg := Rectangle {
+        property <length> body-h: min(body.preferred-height, root.height - 2 * Ui.s7 - top.preferred-height - foot.preferred-height);
+        width: min(Ui.dlg-w, root.width - 2 * Ui.s7);
+        height: top.preferred-height + self.body-h + foot.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Ui.r-card;
+        background: Theme.pop;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.shadow;
+        TouchArea { }
+        top := HorizontalLayout {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: self.preferred-height;
+            padding: Ui.s6;
+            padding-bottom: Ui.s5;
+            spacing: Ui.s5;
+            VerticalLayout {
+                alignment: start;
+                AddonIcon {
+                    icon: root.a.icon;
+                    big: true;
+                    bad: root.bad;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Ui.s2;
+                Text {
+                    text: root.dev ? @tr("Включить режим разработчика?") : root.kind == "remove" ? @tr("Удалить «{}»?", root.a.name) : root.bad ? @tr("Не получилось установить") : root.a.name;
+                    font-size: Ui.fs-section;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    wrap: word-wrap;
+                }
+                if root.meta != "": Text {
+                    text: root.meta;
+                    font-size: Ui.fs-body;
+                    color: Theme.mute;
+                    wrap: word-wrap;
+                }
+                if root.full && Store.addon-was != "": Text {
+                    text: @tr("Сейчас стоит версия {}", Store.addon-was);
+                    font-size: Ui.fs-body;
+                    color: Theme.ink;
+                    wrap: word-wrap;
+                }
+                if root.full: HorizontalLayout {
+                    padding-top: Ui.s1;
+                    alignment: start;
+                    AddonTag {
+                        catalog: root.a.catalog;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                IconButton {
+                    d: Ic.close;
+                    size: Ui.icon;
+                    tip: @tr("Закрыть");
+                    tip-below: true;
+                    tip-end: true;
+                    clicked => {
+                        root.close();
+                    }
+                }
+            }
+        }
+        sv := ScrollView {
+            x: 0;
+            y: top.preferred-height;
+            width: parent.width;
+            height: dlg.body-h;
+            content-height: body.preferred-height;
+            body := VerticalLayout {
+                width: sv.visible-width;
+                padding-left: Ui.s6;
+                padding-right: Ui.s6;
+                spacing: Ui.s5;
+                if root.full && Store.addon-warn != "": NoteLine {
+                    pic: Pic.warn;
+                    tint: Theme.danger;
+                    text: Store.addon-warn;
+                    font-size: Ui.fs-body;
+                }
+                if root.full && !root.long: Text {
+                    text: Store.addon-about;
+                    font-size: Ui.fs-body;
+                    color: Theme.body;
+                    wrap: word-wrap;
+                }
+                if root.full && Store.addon-perms.length > 0 && Store.addon-fresh == 0: PermGroup {
+                    title: @tr("Дополнение сможет");
+                }
+                if root.full && Store.addon-fresh > 0: PermGroup {
+                    title: @tr("Новые разрешения");
+                    any: false;
+                    fresh: true;
+                }
+                if root.full && Store.addon-fresh > 0 && Store.addon-fresh < Store.addon-perms.length: PermGroup {
+                    title: @tr("Было разрешено раньше");
+                    any: false;
+                }
+                if root.full: VerticalLayout {
+                    spacing: Ui.s3;
+                    NoteLine {
+                        pic: Pic.shield;
+                        text: Store.addon-net ? @tr("У дополнений нет доступа к вашим файлам и паролю.") : Store.addon-perms.length > 0 ? @tr("У дополнений нет доступа к интернету, вашим файлам и паролю.") : @tr("Дополнение не просит доступа к музыке и медиатеке. К интернету, вашим файлам и паролю у дополнений доступа нет.");
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                    }
+                    if Store.addon-leak != "": NoteLine {
+                        pic: Pic.warn;
+                        tint: Theme.danger;
+                        text: Store.addon-leak;
+                        font-size: Ui.fs-sub;
+                    }
+                    if !root.a.catalog && Store.addon-warn == "": NoteLine {
+                        pic: Pic.warn;
+                        tint: Theme.danger;
+                        text: @tr("Этого дополнения нет в каталоге. Ставьте, только если доверяете источнику.");
+                        font-size: Ui.fs-sub;
+                    }
+                }
+                if root.full && root.long: VerticalLayout {
+                    spacing: Ui.s3;
+                    Text {
+                        text: @tr("Описание");
+                        font-size: Ui.fs-body;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: Store.addon-about;
+                        font-size: Ui.fs-body;
+                        color: Theme.body;
+                        wrap: word-wrap;
+                    }
+                }
+                if !root.full: Text {
+                    text: Store.addon-note;
+                    font-size: Ui.fs-body;
+                    color: Theme.ink;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        if body.preferred-height > dlg.body-h: Rectangle {
+            x: 0;
+            y: top.preferred-height + dlg.body-h;
+            width: parent.width;
+            height: 1px;
+            background: Theme.line;
+        }
+        foot := HorizontalLayout {
+            x: 0;
+            y: parent.height - self.height;
+            width: parent.width;
+            height: self.preferred-height;
+            padding: Ui.s6;
+            padding-top: Ui.s5;
+            spacing: Ui.gap-ctl;
+            Text {
+                horizontal-stretch: 1;
+                text: root.full ? Store.addon-note : "";
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: Ui.gap-ctl;
+                    if !root.bad: Button2 {
+                        text: @tr("Отмена");
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                    ImpButton {
+                        text: root.bad ? @tr("Закрыть") : root.dev ? @tr("Включить") : root.kind == "remove" ? @tr("Удалить") : root.kind == "allow" ? @tr("Разрешить") : root.kind == "replace" ? @tr("Заменить") : @tr("Установить");
+                        clicked => {
+                            root.go();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

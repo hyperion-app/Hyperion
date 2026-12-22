@@ -1,0 +1,15 @@
+{
+  "days": "Don't repeat",
+  "days_1": "Today",
+  "days_3": "For 3 days",
+  "days_7": "For a week",
+  "notify": "Tell me when a track is skipped",
+  "count": "Tracks played today: {count}",
+  "forget_hint": "After this, all tracks can play again.",
+  "forget": "Forget",
+  "skipped": "skipped “{name}”",
+  "skipped_one": "skipped a repeat",
+  "allow": "Allow a repeat",
+  "allowed": "“{name}” can play again",
+  "not_played": "“{name}” hasn't played yet"
+}

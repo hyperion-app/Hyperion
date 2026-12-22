@@ -1,0 +1,29 @@
+[package]
+name = "hyperion-setup"
+version = "0.1.0"
+edition = "2021"
+description = "Установка, обновление и удаление Hyperion"
+
+[dependencies]
+hyperion-shared = { path = "../shared" }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06"] }
+raw-window-handle = "0.6"
+serde_json = "1"
+png = "0.18"
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_Graphics_Dwm",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+slint-build = "1.19"

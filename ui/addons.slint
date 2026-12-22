@@ -1,0 +1,820 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Ic, Pic, Store, Frame, Addon, AddonItem } from "store.slint";
+import { Icon, Glyph, Tip, IconButton, Button2, NoteLine, TopBar } from "widgets.slint";
+import { Switch, Select, SettingRow, SetSection, SetSearch } from "settings.slint";
+import { ImpField } from "import.slint";
+
+export global AddonText {
+    pure public function meta(a: Addon) -> string {
+        return a.version != "" && a.author != "" ? @tr("Версия {}, автор {}", a.version, a.author) : "";
+    }
+}
+
+export component AddonTag inherits Rectangle {
+    in property <bool> catalog;
+    in property <bool> bare;
+    property <string> text: root.catalog ? @tr("Проверено") : @tr("Не проверено");
+    height: Ui.badge-h;
+    width: root.bare ? Ui.badge-h : Ui.s3 + Ui.icon-small + Ui.s2 + tt.preferred-width + Ui.s4 - Ui.s1;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.catalog ? Theme.good.with-alpha(0.3) : Theme.line;
+    background: root.catalog ? Theme.good.with-alpha(0.14) : Theme.wash-chip;
+    Glyph {
+        x: root.bare ? (root.width - self.width) / 2 : Ui.s3;
+        y: (root.height - self.height) / 2;
+        source: root.catalog ? Pic.shield : Pic.warn;
+        tint: root.catalog ? Theme.good : Theme.mute;
+    }
+    tt := Text {
+        visible: !root.bare;
+        x: Ui.s3 + Ui.icon-small + Ui.s2;
+        height: 100%;
+        text: root.text;
+        font-size: Ui.fs-sub;
+        font-weight: 600;
+        color: root.catalog ? Theme.good : Theme.mute;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        enabled: root.bare;
+    }
+    if root.bare: Tip {
+        text: root.text;
+        hover: ta.has-hover;
+        below: true;
+        end: true;
+    }
+}
+
+component Tabs2 inherits Rectangle {
+    in property <bool> second;
+    in property <string> icon1;
+    in property <string> icon2;
+    in property <string> text1;
+    in property <string> text2;
+    in property <int> count1;
+    in property <int> count2;
+    in property <length> room;
+    callback picked(bool);
+    property <length> full: max(m1.preferred-width, m2.preferred-width) + Ui.icon + 2 * Ui.s3 + Ui.badge-h + 2 * Ui.s5;
+    property <bool> narrow: 2 * root.full + 2 * Ui.s2 > root.room;
+    property <length> tab: root.narrow ? (root.room - 2 * Ui.s2) / 2 : root.full;
+    m1 := Text { visible: false; width: 0; height: 0; text: root.text1; font-size: Ui.fs-title; font-weight: 600; }
+    m2 := Text { visible: false; width: 0; height: 0; text: root.text2; font-size: Ui.fs-title; font-weight: 600; }
+    width: 2 * root.tab + 2 * Ui.s2;
+    height: Ui.tabs-h;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.wash-field;
+    Rectangle {
+        x: Ui.s2 + (root.second ? root.tab : 0px);
+        y: Ui.s2;
+        width: root.tab;
+        height: parent.height - 2 * Ui.s2;
+        border-radius: self.height / 2;
+        background: Theme.grad;
+        animate x { duration: Ui.t-enter; easing: Ui.e-move; }
+    }
+    for i in 2: cell := Rectangle {
+        property <bool> on: (i == 1) == root.second;
+        property <int> n: i == 0 ? root.count1 : root.count2;
+        property <color> c: self.on ? Theme.on-light : ta.has-hover ? Theme.ink : Theme.mute;
+        animate c { duration: Ui.t-hover; easing: ease-out; }
+        x: Ui.s2 + i * root.tab;
+        y: Ui.s2;
+        width: root.tab;
+        height: root.height - 2 * Ui.s2;
+        HorizontalLayout {
+            alignment: center;
+            spacing: Ui.s3;
+            if !root.narrow: VerticalLayout {
+                alignment: center;
+                Icon {
+                    d: i == 0 ? root.icon1 : root.icon2;
+                    size: Ui.icon;
+                    color: cell.c;
+                }
+            }
+            Text {
+                text: i == 0 ? root.text1 : root.text2;
+                font-size: Ui.fs-title;
+                font-weight: 600;
+                color: cell.c;
+                vertical-alignment: center;
+            }
+            if !root.narrow && cell.n > 0: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: max(20px, nt.preferred-width + Ui.s4);
+                    height: 20px;
+                    border-radius: 10px;
+                    background: cell.on ? #06121c2e : Theme.wash-chip;
+                    nt := Text {
+                        text: cell.n;
+                        font-size: Ui.fs-cap;
+                        font-weight: 700;
+                        color: cell.c;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.picked(i == 1);
+            }
+        }
+    }
+}
+
+component AddonNote inherits Rectangle {
+    in property <string> text;
+    height: Ui.tag-h;
+    width: nt.preferred-width + 2 * Ui.s2;
+    border-radius: Ui.r-tag;
+    background: Theme.wash-chip;
+    nt := Text {
+        text: root.text;
+        font-size: Ui.fs-cap;
+        font-weight: 600;
+        color: Theme.mute;
+        vertical-alignment: center;
+    }
+}
+
+export component AddonIcon inherits Rectangle {
+    in property <image> icon;
+    in property <bool> big;
+    in property <bool> bad;
+    property <length> side: root.big ? Ui.addon-icon-l : Ui.addon-icon;
+    width: root.side;
+    height: root.side;
+    if root.icon.width > 0: Image {
+        width: 100%;
+        height: 100%;
+        source: root.icon;
+    }
+    if root.icon.width == 0: Rectangle {
+        border-radius: root.big ? Ui.r-panel : Ui.r-card;
+        background: Theme.wash-field;
+        Icon {
+            d: root.bad ? Ic.alert : Ic.puzzle;
+            size: root.side / 2;
+            weight: root.big ? 1.5 : 2;
+            color: root.bad ? Theme.danger : Theme.mute;
+        }
+    }
+}
+
+component AddonCard inherits Rectangle {
+    in property <Addon> a;
+    in property <bool> shop;
+    property <string> meta: AddonText.meta(root.a);
+    property <bool> ask: root.a.state == "changed" || root.a.state == "new";
+    property <bool> plain: !root.shop && !root.ask && root.a.state != "broken" && root.a.state != "revoked";
+    property <string> trouble: root.a.state == "changed" ? @tr("Файл изменился. Дополнение не будет работать, пока вы не разрешите его снова.") : root.a.state == "new" ? @tr("Файл попал в папку не через Hyperion. Дополнение не будет работать, пока вы его не разрешите.") : root.a.state == "broken" ? @tr("Файл повреждён. Удалите дополнение и добавьте его заново.") : root.a.state == "revoked" ? @tr("Дополнение оказалось вредным и убрано из каталога. Удалите его.") : root.a.state == "failed" ? @tr("Остановилось из-за ошибки. Чтобы запустить снова, выключите его и включите.") : root.a.state == "heavy" ? @tr("Остановлено: слишком нагружало процессор.") : root.a.state == "memory" ? @tr("Остановлено: заняло слишком много памяти.") : root.a.state != "spotify" ? "" : root.a.update != "" ? @tr("Не работает с этой версией Spotify. Обновите дополнение.") : @tr("Не работает с этой версией Spotify. Ждите обновления дополнения.");
+    property <bool> narrow: root.width < Ui.addon-min;
+    tag := AddonTag {
+        x: root.width - self.width - Ui.s4;
+        y: Ui.s4;
+        visible: !root.ask && root.a.state != "broken" && root.a.state != "revoked";
+        catalog: root.a.catalog;
+        bare: root.width < Ui.addon-wide;
+    }
+    property <length> line: 17px;
+    property <length> head: 56px;
+    height: Ui.addon-card-h;
+    border-radius: Ui.r-panel;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.panel2.with-alpha(0.55);
+    HorizontalLayout {
+        x: Ui.s5;
+        y: Ui.s5;
+        width: parent.width - 2 * Ui.s5;
+        height: root.head;
+        spacing: Ui.gap-cover;
+        VerticalLayout {
+            alignment: center;
+            AddonIcon {
+                icon: root.a.icon;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Ui.gap-line;
+            Text {
+                text: root.a.name;
+                font-size: Ui.fs-title;
+                font-weight: 600;
+                color: Theme.ink;
+                wrap: word-wrap;
+                overflow: elide;
+                height: min(self.preferred-height, 38px);
+            }
+            if root.meta != "": Text {
+                text: root.meta;
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                overflow: elide;
+            }
+        }
+        if tag.visible: Rectangle {
+            width: tag.width - Ui.gap-cover;
+        }
+    }
+    VerticalLayout {
+        x: Ui.s5;
+        y: Ui.s5 + root.head + Ui.s4;
+        width: parent.width - 2 * Ui.s5;
+        height: 3 * root.line;
+        alignment: start;
+        Text {
+            text: root.trouble != "" ? root.trouble : root.a.desc;
+            font-size: Ui.fs-sub;
+            color: root.trouble != "" ? Theme.danger : Theme.mute;
+            wrap: word-wrap;
+            overflow: elide;
+            height: min(self.preferred-height, (root.a.usage != "" && root.trouble == "" ? 2 : 3) * root.line);
+        }
+        if root.a.usage != "" && root.trouble == "": Text {
+            text: root.a.usage;
+            font-size: Ui.fs-sub;
+            color: Theme.ink;
+            overflow: elide;
+        }
+    }
+    HorizontalLayout {
+        x: Ui.s5;
+        y: parent.height - self.height - Ui.s4;
+        width: parent.width - 2 * Ui.s5;
+        height: Ui.icon + 16px;
+        spacing: 0px;
+        VerticalLayout {
+            alignment: center;
+            if root.shop && root.a.have: Text {
+                text: @tr("Установлено");
+                font-size: Ui.fs-body;
+                color: Theme.mute;
+            }
+            if (root.shop && !root.a.have) || root.ask: Button2 {
+                text: root.ask ? @tr("Разрешить") : root.a.busy ? @tr("Скачиваю…") : @tr("Установить");
+                clicked => {
+                    if root.shop {
+                        Store.addon-install(root.a.id);
+                    } else {
+                        Store.addon-allow(root.a.id);
+                    }
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if root.shop && root.a.count != "": Text {
+            text: root.a.count;
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            vertical-alignment: center;
+        }
+        if !root.shop: HorizontalLayout {
+            spacing: 0px;
+            if root.a.page: IconButton {
+                d: Ic.settings;
+                size: Ui.icon;
+                tip: @tr("Страница дополнения");
+                tip-end: true;
+                clicked => {
+                    Store.open-addon-page(root.a.id);
+                }
+            }
+            if root.a.update != "": IconButton {
+                d: Ic.down-circle;
+                size: Ui.icon;
+                active: true;
+                enabled: !root.a.busy;
+                tip: root.a.busy ? @tr("Скачиваю…") : @tr("Обновить до версии {}", root.a.update);
+                tip-end: true;
+                clicked => {
+                    Store.addon-install(root.a.id);
+                }
+            }
+            if !root.narrow: IconButton {
+                d: Ic.folder;
+                size: Ui.icon;
+                tip: @tr("Показать файл");
+                tip-end: true;
+                clicked => {
+                    Store.addon-reveal(root.a.id);
+                }
+            }
+            IconButton {
+                d: Ic.trash;
+                size: Ui.icon;
+                tip: @tr("Удалить");
+                tip-end: true;
+                clicked => {
+                    Store.addon-remove(root.a.id);
+                }
+            }
+        }
+        if root.plain: VerticalLayout {
+            padding-left: Ui.s3;
+            alignment: center;
+            Switch {
+                on: root.a.on;
+                toggled(v) => {
+                    Store.set-addon(root.a.id, v);
+                }
+            }
+        }
+    }
+}
+
+component AddonDrop inherits Rectangle {
+    height: Ui.addon-bar-h;
+    border-radius: Ui.r-panel;
+    background: ta.pressed ? Theme.wash-press : ta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    property <float> w: root.width / 1px;
+    property <float> h: root.height / 1px;
+    property <float> r: Ui.r-panel / 1px - 1;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.w;
+        viewbox-height: root.h;
+        fit: fill;
+        commands: "M \{root.r + 1} 1 L \{root.w - root.r - 1} 1 A \{root.r} \{root.r} 0 0 1 \{root.w - 1} \{root.r + 1} L \{root.w - 1} \{root.h - root.r - 1} A \{root.r} \{root.r} 0 0 1 \{root.w - root.r - 1} \{root.h - 1} L \{root.r + 1} \{root.h - 1} A \{root.r} \{root.r} 0 0 1 1 \{root.h - root.r - 1} L 1 \{root.r + 1} A \{root.r} \{root.r} 0 0 1 \{root.r + 1} 1 Z";
+        fill: transparent;
+        stroke: ta.has-hover ? Theme.ink : Theme.outline;
+        stroke-width: 2px;
+        stroke-dash-array: [8px, 6px];
+        animate stroke { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Store.addon-add();
+        }
+    }
+    HorizontalLayout {
+        alignment: center;
+        padding-left: Ui.s5;
+        padding-right: Ui.s5;
+        spacing: Ui.s5;
+        if root.width >= Ui.addon-min: VerticalLayout {
+            alignment: center;
+            Icon {
+                d: Ic.file-plus;
+                size: Ui.icon-nav;
+                color: ta.has-hover ? Theme.ink : Theme.mute;
+                animate color { duration: Ui.t-hover; easing: ease-out; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Ui.gap-line;
+            Text {
+                text: @tr("Перетащите дополнение сюда");
+                font-size: Ui.fs-title;
+                font-weight: 600;
+                color: Theme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: @tr("или нажмите, чтобы выбрать файл");
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component AddonsEmpty inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> text;
+    padding-top: Ui.s7;
+    padding-bottom: Ui.s7;
+    spacing: Ui.s5;
+    if root.icon != "": HorizontalLayout {
+        alignment: center;
+        Icon {
+            d: root.icon;
+            size: Ui.icon-hero;
+            weight: 1.5;
+            color: Theme.mute;
+        }
+    }
+    VerticalLayout {
+        spacing: Ui.s2;
+        Text {
+            text: root.title;
+            font-size: Ui.fs-panel;
+            font-weight: 700;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            font-size: Ui.fs-body;
+            color: Theme.mute;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+export component AddonsView inherits Rectangle {
+    property <length> cw: root.width - 2 * Ui.page-x;
+    property <length> gap: Ui.gap-shelf;
+    property <int> cols: root.cw >= 3 * Ui.addon-min + 2 * root.gap ? 3 : root.cw >= 2 * Ui.addon-min + root.gap ? 2 : 1;
+    property <length> card: (root.cw - (root.cols - 1) * root.gap) / root.cols;
+    property <length> step: Ui.addon-card-h + root.gap;
+    property <int> have: Store.addons.length;
+    property <int> offers: Store.addon-catalog.length;
+    property <bool> shop: Store.addon-tab == "shop";
+    property <length> dock-h: Ui.addon-bar-h + 2 * Ui.s5;
+    tm := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: @tr("Дополнения");
+        font-size: Ui.fs-page;
+        font-weight: 800;
+    }
+    bf := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: @tr("Открыть папку");
+        font-size: Ui.fs-body;
+        font-weight: 700;
+    }
+    property <bool> btn-under: tm.preferred-width + Ui.s5 + bf.preferred-width + 2 * Ui.s5 > root.cw;
+    property <bool> find-under: tabs.width + Ui.s5 + Ui.find-w > root.cw;
+
+    sv := ScrollView {
+        bar-top: Frame.bar-top;
+        bar-bottom: Frame.page-tail + root.dock-h;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-top: Ui.page-top;
+            padding-bottom: Ui.s5 + root.dock-h + Frame.page-tail;
+            spacing: Ui.gap-block;
+            VerticalLayout {
+                spacing: Ui.s5;
+                HorizontalLayout {
+                    spacing: Ui.s5;
+                    Text {
+                        text: @tr("Дополнения");
+                        font-size: Ui.fs-page;
+                        font-weight: 800;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        if Store.addon-dev: HorizontalLayout {
+                            alignment: start;
+                            AddonNote {
+                                text: @tr("Режим разработчика");
+                            }
+                        }
+                    }
+                    if !root.btn-under: VerticalLayout {
+                        alignment: center;
+                        Button2 {
+                            text: @tr("Открыть папку");
+                            clicked => {
+                                Store.open-addons();
+                            }
+                        }
+                    }
+                }
+                if root.btn-under: HorizontalLayout {
+                    alignment: start;
+                    Button2 {
+                        text: @tr("Открыть папку");
+                        clicked => {
+                            Store.open-addons();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    tabs := Tabs2 {
+                        room: root.cw;
+                        second: root.shop;
+                        icon1: Ic.puzzle;
+                        icon2: Ic.compass;
+                        text1: @tr("Установленные");
+                        text2: @tr("Каталог");
+                        count1: root.have;
+                        count2: Store.addon-query == "" ? root.offers : 0;
+                        picked(v) => {
+                            Store.addon-tab = v ? "shop" : "mine";
+                            sv.content-y = 0;
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    if root.shop && !root.find-under: VerticalLayout {
+                        alignment: center;
+                        SetSearch {
+                            width: Ui.find-w;
+                            placeholder: @tr("Поиск дополнений");
+                            text <=> Store.addon-query;
+                            edited => {
+                                Store.addon-find();
+                            }
+                        }
+                    }
+                }
+                if root.shop && root.find-under: SetSearch {
+                    placeholder: @tr("Поиск дополнений");
+                    text <=> Store.addon-query;
+                    edited => {
+                        Store.addon-find();
+                    }
+                }
+            }
+            if !root.shop: VerticalLayout {
+                if root.have == 0: AddonsEmpty {
+                    icon: Ic.puzzle;
+                    title: @tr("Дополнений пока нет");
+                    text: @tr("Выберите в каталоге или добавьте файл .hyperion.");
+                    HorizontalLayout {
+                        alignment: center;
+                        Button2 {
+                            text: @tr("Открыть каталог");
+                            clicked => {
+                                Store.addon-tab = "shop";
+                            }
+                        }
+                    }
+                }
+                if root.have > 0: Rectangle {
+                    height: ceil(root.have / root.cols) * root.step - root.gap;
+                    for a[i] in Store.addons: AddonCard {
+                        x: mod(i, root.cols) * (root.card + root.gap);
+                        y: floor(i / root.cols) * root.step;
+                        width: root.card;
+                        a: a;
+                    }
+                }
+            }
+            if root.shop && root.offers > 0: Rectangle {
+                height: ceil(root.offers / root.cols) * root.step - root.gap;
+                for a[i] in Store.addon-catalog: AddonCard {
+                    x: mod(i, root.cols) * (root.card + root.gap);
+                    y: floor(i / root.cols) * root.step;
+                    width: root.card;
+                    a: a;
+                    shop: true;
+                }
+            }
+            if root.shop && root.offers == 0 && Store.addon-shop-state != "": AddonsEmpty {
+                icon: Store.addon-shop-state == "none" ? Ic.search : Store.addon-shop-state == "load" ? "" : Ic.puzzle;
+                title: Store.addon-shop-state == "load" ? @tr("Загружаю каталог…") : Store.addon-shop-state == "net" ? @tr("Каталог не загрузился") : Store.addon-shop-state == "none" ? @tr("Ничего не нашлось") : @tr("В каталоге пока пусто");
+                text: Store.addon-shop-state == "net" ? @tr("Проверьте интернет и откройте страницу снова.") : Store.addon-shop-state == "empty" ? @tr("Здесь появятся дополнения, которые проверил автор Hyperion.") : "";
+            }
+        }
+    }
+    TopBar {
+        on: sv.content-y < -1px;
+    }
+    Rectangle {
+        y: root.height - self.height;
+        height: root.dock-h + Frame.page-tail;
+        background: Theme.panel;
+        AddonDrop {
+            x: Ui.page-x;
+            y: Ui.s5;
+            width: root.cw;
+        }
+    }
+    drop := Rectangle {
+        property <float> k: Store.addon-drag ? 1 : 0;
+        animate k { duration: Store.addon-drag ? Ui.t-pop : Ui.t-out; easing: Store.addon-drag ? Ui.e-in : Ui.e-out; }
+        x: Ui.s3;
+        y: Frame.row-h;
+        width: root.width - 2 * Ui.s3;
+        height: root.height - Frame.row-h - Ui.s3 - Frame.page-tail;
+        visible: self.k > 0;
+        opacity: self.k;
+        border-radius: Ui.r-panel;
+        border-width: 2px;
+        border-color: Store.addon-drag-ok ? Theme.accent : Theme.danger;
+        background: Theme.panel.with-alpha(0.92);
+        VerticalLayout {
+            alignment: center;
+            spacing: Ui.s4;
+            HorizontalLayout {
+                alignment: center;
+                Icon {
+                    d: Ic.file-plus;
+                    size: Ui.icon-hero;
+                    color: Store.addon-drag-ok ? Theme.accent : Theme.danger;
+                }
+            }
+            Text {
+                text: Store.addon-drag-ok ? @tr("Отпустите, чтобы добавить дополнение") : @tr("Подходят только файлы .hyperion");
+                font-size: Ui.fs-lead;
+                font-weight: 700;
+                color: Theme.ink;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component AddonControl inherits HorizontalLayout {
+    in property <AddonItem> i;
+    in property <length> room: Ui.find-w;
+    horizontal-stretch: 0;
+    alignment: start;
+    if root.i.kind == "switch": Switch {
+        on: root.i.on;
+        enabled: !root.i.off;
+        toggled(v) => {
+            Store.addon-change(root.i.cb, v, 0, "");
+        }
+    }
+    if root.i.kind == "select": Select {
+        options: root.i.options;
+        value: root.i.index;
+        enabled: !root.i.off;
+        max-w: min(Ui.find-w, root.room);
+        picked(n) => {
+            Store.addon-change(root.i.cb, false, n, "");
+        }
+    }
+    if root.i.kind == "button": Button2 {
+        text: root.i.value;
+        enabled: !root.i.off;
+        clicked => {
+            Store.addon-change(root.i.cb, false, 0, "");
+        }
+    }
+    if root.i.kind == "input": f := ImpField {
+        width: min(Ui.find-w, root.room);
+        placeholder: root.i.placeholder;
+        enabled: !root.i.off;
+        property <string> from: root.i.value;
+        init => {
+            self.text = self.from;
+        }
+        changed from => {
+            if !self.focused {
+                self.text = self.from;
+            }
+        }
+        edited(t) => {
+            Store.addon-change(root.i.cb, false, 0, t);
+        }
+    }
+}
+
+component AddonLine inherits VerticalLayout {
+    in property <AddonItem> i;
+    in property <bool> narrow;
+    in property <length> room;
+    property <bool> wide: root.i.kind == "input" || root.i.kind == "select";
+    property <bool> under: root.narrow && root.wide;
+    if root.i.kind == "text": VerticalLayout {
+        padding-top: Ui.s3;
+        padding-bottom: Ui.s3;
+        Text {
+            text: root.i.title;
+            font-size: Ui.fs-body;
+            color: Theme.body;
+            wrap: word-wrap;
+        }
+    }
+    if root.i.kind != "text": SettingRow {
+        bare: true;
+        title: root.i.title;
+        hint: root.i.hint;
+        if !root.under: VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            AddonControl {
+                i: root.i;
+            }
+        }
+    }
+    if root.under: VerticalLayout {
+        padding-bottom: Ui.s4;
+        AddonControl {
+            i: root.i;
+            room: root.room;
+        }
+    }
+}
+
+export component AddonPageView inherits Rectangle {
+    property <length> cw: root.width - 2 * Ui.page-x;
+    property <string> meta: AddonText.meta(Store.ap);
+    sv := ScrollView {
+        bar-top: Frame.bar-top;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-top: Ui.page-top;
+            padding-bottom: Ui.page-bottom + Frame.page-tail;
+            HorizontalLayout {
+                spacing: Ui.s5;
+                VerticalLayout {
+                    alignment: center;
+                    AddonIcon {
+                        icon: Store.ap.icon;
+                        big: true;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: Ui.gap-line;
+                    Text {
+                        text: @tr("Дополнение");
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                    }
+                    Text {
+                        text: Store.ap.name;
+                        font-size: Ui.fs-page;
+                        font-weight: 800;
+                        color: Theme.ink;
+                        wrap: word-wrap;
+                    }
+                    if root.meta != "": Text {
+                        text: root.meta;
+                        font-size: Ui.fs-body;
+                        color: Theme.mute;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if Store.ap-on && Store.ap-fields: VerticalLayout {
+                padding-top: Ui.s5;
+                NoteLine {
+                    pic: Pic.warn;
+                    tint: Theme.mute;
+                    text: @tr("Эту страницу сделал автор дополнения. Не вводите здесь пароли.");
+                    font-size: Ui.fs-sub;
+                    color: Theme.mute;
+                }
+            }
+            if Store.ap-on: VerticalLayout {
+                for g in Store.ap-groups: SetSection {
+                    bare: true;
+                    title: g.title;
+                    for i in g.items: AddonLine {
+                        i: i;
+                        narrow: root.cw < Ui.addon-min + Ui.find-w;
+                        room: root.cw - 2 * Ui.s5;
+                    }
+                }
+            }
+            if !Store.ap-on: AddonsEmpty {
+                title: @tr("Дополнение сейчас не работает");
+                text: @tr("Включите его на странице «Дополнения».");
+                HorizontalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Открыть «Дополнения»");
+                        clicked => {
+                            Store.open-addons-page();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    TopBar {
+        on: sv.content-y < -1px;
+    }
+}

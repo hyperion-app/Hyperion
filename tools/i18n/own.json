@@ -1,0 +1,2576 @@
+{
+ "Недавно добавленные": {
+  "en": "Recently Added",
+  "uk": "Нещодавно додані",
+  "pl": "Ostatnio dodane"
+ },
+ "По автору": {
+  "en": "Creator",
+  "uk": "За автором",
+  "pl": "Według autora"
+ },
+ "Перенос музыки": {
+  "en": "Move music",
+  "uk": "Перенесення музики",
+  "pl": "Przenoszenie muzyki"
+ },
+ "Убрать из медиатеки": {
+  "en": "Remove from Your Library",
+  "uk": "Видалити з бібліотеки",
+  "pl": "Usuń z Biblioteki"
+ },
+ "Удалить скачанное": {
+  "en": "Remove download",
+  "uk": "Видалити завантажене",
+  "pl": "Usuń pobrane"
+ },
+ "В профиле": {
+  "en": "On profile",
+  "uk": "У профілі",
+  "pl": "W profilu"
+ },
+ "Не в профиле": {
+  "en": "Not on profile",
+  "uk": "Не в профілі",
+  "pl": "Poza profilem"
+ },
+ "Убрать из профиля": {
+  "en": "Remove from profile",
+  "uk": "Видалити з профілю",
+  "pl": "Usuń z profilu"
+ },
+ "Показать в профиле": {
+  "en": "Show on profile",
+  "uk": "Показати в профілі",
+  "pl": "Pokaż w profilu"
+ },
+ "Вы подписаны": {
+  "en": "Following",
+  "uk": "Ви підписані",
+  "pl": "Obserwujesz"
+ },
+ "Поиск по списку": {
+  "en": "Search in list",
+  "uk": "Пошук у списку",
+  "pl": "Szukaj na liście"
+ },
+ "Сортировка: {}": {
+  "en": "Sort: {}",
+  "uk": "Сортування: {}",
+  "pl": "Sortowanie: {}"
+ },
+ "Играть": {
+  "en": "Play",
+  "uk": "Відтворити",
+  "pl": "Odtwórz"
+ },
+ "Кто добавил": {
+  "en": "Added by",
+  "uk": "Хто додав",
+  "pl": "Dodał(a)"
+ },
+ "Обновить сейчас?": {
+  "en": "Update now?",
+  "uk": "Оновити зараз?",
+  "pl": "Zaktualizować teraz?"
+ },
+ "Идёт перенос музыки. Hyperion перезапустится, и перенос продолжится с того же места.": {
+  "en": "Music is being moved. Hyperion will restart and pick up where it left off.",
+  "uk": "Триває перенесення музики. Hyperion перезапуститься, і перенесення продовжиться з того самого місця.",
+  "pl": "Trwa przenoszenie muzyki. Hyperion uruchomi się ponownie i wznowi od tego samego miejsca."
+ },
+ "Чтобы не потерять изменения, нажмите «Сохранить»": {
+  "en": "To keep your changes, click “Save”",
+  "uk": "Щоб не втратити зміни, натисніть «Зберегти»",
+  "pl": "Aby nie utracić zmian, kliknij „Zapisz”"
+ },
+ "Изменить сведения": {
+  "en": "Edit details",
+  "uk": "Змінити відомості",
+  "pl": "Edytuj szczegóły"
+ },
+ "Нет в Spotify": {
+  "en": "Not on Spotify",
+  "uk": "Немає в Spotify",
+  "pl": "Brak w Spotify"
+ },
+ "Не переносится": {
+  "en": "Won’t be moved",
+  "uk": "Не переноситься",
+  "pl": "Nie zostanie przeniesiony"
+ },
+ "Не искали": {
+  "en": "Not searched",
+  "uk": "Не шукали",
+  "pl": "Nie szukano"
+ },
+ "Отметьте, если это тот же трек": {
+  "en": "Select it if it’s the same track",
+  "uk": "Позначте, якщо це той самий трек",
+  "pl": "Zaznacz, jeśli to ten sam utwór"
+ },
+ "Не искать этот трек": {
+  "en": "Don’t search for this track",
+  "uk": "Не шукати цей трек",
+  "pl": "Nie szukaj tego utworu"
+ },
+ "Искать этот трек": {
+  "en": "Search for this track",
+  "uk": "Шукати цей трек",
+  "pl": "Szukaj tego utworu"
+ },
+ "Не переносить": {
+  "en": "Don’t move",
+  "uk": "Не переносити",
+  "pl": "Nie przenoś"
+ },
+ "Перенести": {
+  "en": "Move",
+  "uk": "Перенести",
+  "pl": "Przenieś"
+ },
+ "Откуда перенести треки?": {
+  "en": "Where do you want to move tracks from?",
+  "uk": "Звідки перенести треки?",
+  "pl": "Skąd przenieść utwory?"
+ },
+ "Яндекс Музыка": {
+  "en": "Yandex Music",
+  "uk": "Яндекс Музика",
+  "pl": "Yandex Music"
+ },
+ "Плейлист или «Мне нравится» по ссылке": {
+  "en": "A playlist or “Liked” by link",
+  "uk": "Плейліст або «Мені подобається» за посиланням",
+  "pl": "Playlista lub „Polubione” z linku"
+ },
+ "Открытый плейлист по ссылке": {
+  "en": "A public playlist by link",
+  "uk": "Публічний плейліст за посиланням",
+  "pl": "Publiczna playlista z linku"
+ },
+ "VK Музыка": {
+  "en": "VK Music",
+  "uk": "VK Музика",
+  "pl": "VK Music"
+ },
+ "«Моя музыка» после входа в VK": {
+  "en": "“My Music” after logging in to VK",
+  "uk": "«Моя музика» після входу у VK",
+  "pl": "„Moja muzyka” po zalogowaniu do VK"
+ },
+ "Код отсканирован. Подтвердите вход в приложении VK на телефоне.": {
+  "en": "Code scanned. Confirm the login in the VK app on your phone.",
+  "uk": "Код відскановано. Підтвердьте вхід у застосунку VK на телефоні.",
+  "pl": "Kod zeskanowany. Potwierdź logowanie w aplikacji VK na telefonie."
+ },
+ "Введите код из шести цифр, который VK показал на телефоне.": {
+  "en": "Enter the six-digit code VK showed on your phone.",
+  "uk": "Введіть шестизначний код, який VK показав на телефоні.",
+  "pl": "Wpisz sześciocyfrowy kod, który VK wyświetlił na telefonie."
+ },
+ "Откройте камеру в приложении VK на телефоне, наведите её на код и подтвердите вход.": {
+  "en": "Open the camera in the VK app on your phone, point it at the code and confirm the login.",
+  "uk": "Відкрийте камеру в застосунку VK на телефоні, наведіть її на код і підтвердьте вхід.",
+  "pl": "Otwórz aparat w aplikacji VK na telefonie, skieruj go na kod i potwierdź logowanie."
+ },
+ "Где камера: вкладка «Сервисы», три точки вверху справа, «Вход через QR-код».": {
+  "en": "To find the camera: “Services” tab, three dots at the top right, “Log in with QR code”.",
+  "uk": "Де камера: вкладка «Сервіси», три крапки вгорі праворуч, «Вхід за QR-кодом».",
+  "pl": "Gdzie jest aparat: karta „Usługi”, trzy kropki w prawym górnym rogu, „Logowanie kodem QR”."
+ },
+ "Получаю код…": {
+  "en": "Getting the code…",
+  "uk": "Отримую код…",
+  "pl": "Pobieram kod…"
+ },
+ "Код устарел": {
+  "en": "Code expired",
+  "uk": "Код застарів",
+  "pl": "Kod wygasł"
+ },
+ "Код из шести цифр": {
+  "en": "Six-digit code",
+  "uk": "Шестизначний код",
+  "pl": "Sześciocyfrowy kod"
+ },
+ "Подтвердить": {
+  "en": "Confirm",
+  "uk": "Підтвердити",
+  "pl": "Potwierdź"
+ },
+ "Новый код": {
+  "en": "New code",
+  "uk": "Новий код",
+  "pl": "Nowy kod"
+ },
+ "Другой сервис": {
+  "en": "Another service",
+  "uk": "Інший сервіс",
+  "pl": "Inna usługa"
+ },
+ "Войти по паролю": {
+  "en": "Log in with password",
+  "uk": "Увійти за паролем",
+  "pl": "Zaloguj się hasłem"
+ },
+ "VK просит ввести символы с картинки.": {
+  "en": "VK is asking for the characters from the image.",
+  "uk": "VK просить ввести символи з картинки.",
+  "pl": "VK prosi o wpisanie znaków z obrazka."
+ },
+ "VK просит подтвердить вход на своём сайте. Откройте страницу VK, подтвердите вход и нажмите «Войти снова».": {
+  "en": "VK asks you to confirm the login on its website. Open the VK page, confirm the login and click “Log in again”.",
+  "uk": "VK просить підтвердити вхід на своєму сайті. Відкрийте сторінку VK, підтвердьте вхід і натисніть «Увійти знову».",
+  "pl": "VK prosi o potwierdzenie logowania na swojej stronie. Otwórz stronę VK, potwierdź logowanie i kliknij „Zaloguj się ponownie”."
+ },
+ "Войдите в VK, чтобы перенести «Мою музыку». Логин и пароль уходят только в VK, Hyperion их не сохраняет.": {
+  "en": "Log in to VK to move “My Music”. Your login and password go only to VK; Hyperion doesn’t save them.",
+  "uk": "Увійдіть у VK, щоб перенести «Мою музику». Логін і пароль надсилаються лише до VK, Hyperion їх не зберігає.",
+  "pl": "Zaloguj się do VK, aby przenieść „Moją muzykę”. Login i hasło trafiają tylko do VK, Hyperion ich nie zapisuje."
+ },
+ "Откройте плейлист или «Мне нравится» в Яндекс Музыке, нажмите «Поделиться» и скопируйте ссылку.": {
+  "en": "Open a playlist or “Liked” in Yandex Music, click “Share” and copy the link.",
+  "uk": "Відкрийте плейліст або «Мені подобається» в Яндекс Музиці, натисніть «Поділитися» і скопіюйте посилання.",
+  "pl": "Otwórz playlistę lub „Polubione” w Yandex Music, kliknij „Udostępnij” i skopiuj link."
+ },
+ "Откройте плейлист в YouTube Music, нажмите «Поделиться» и скопируйте ссылку. Плейлист должен быть открытым или доступным по ссылке.": {
+  "en": "Open a playlist in YouTube Music, click “Share” and copy the link. The playlist must be public or available by link.",
+  "uk": "Відкрийте плейліст у YouTube Music, натисніть «Поділитися» і скопіюйте посилання. Плейліст має бути публічним або доступним за посиланням.",
+  "pl": "Otwórz playlistę w YouTube Music, kliknij „Udostępnij” i skopiuj link. Playlista musi być publiczna lub dostępna z linku."
+ },
+ "Ссылка на плейлист": {
+  "en": "Playlist link",
+  "uk": "Посилання на плейліст",
+  "pl": "Link do playlisty"
+ },
+ "Телефон или почта": {
+  "en": "Phone or email",
+  "uk": "Телефон або пошта",
+  "pl": "Telefon lub e-mail"
+ },
+ "Код": {
+  "en": "Code",
+  "uk": "Код",
+  "pl": "Kod"
+ },
+ "Символы с картинки": {
+  "en": "Characters from image",
+  "uk": "Символи з картинки",
+  "pl": "Znaki z obrazka"
+ },
+ "Открыть страницу VK": {
+  "en": "Open VK page",
+  "uk": "Відкрити сторінку VK",
+  "pl": "Otwórz stronę VK"
+ },
+ "Войти снова": {
+  "en": "Log in again",
+  "uk": "Увійти знову",
+  "pl": "Zaloguj się ponownie"
+ },
+ "Войти по QR-коду": {
+  "en": "Log in with QR code",
+  "uk": "Увійти за QR-кодом",
+  "pl": "Zaloguj się kodem QR"
+ },
+ "Вхожу в VK и загружаю список треков…": {
+  "en": "Logging in to VK and loading the track list…",
+  "uk": "Входжу у VK і завантажую список треків…",
+  "pl": "Loguję się do VK i wczytuję listę utworów…"
+ },
+ "Загружаю список треков…": {
+  "en": "Loading the track list…",
+  "uk": "Завантажую список треків…",
+  "pl": "Wczytuję listę utworów…"
+ },
+ "Начать заново": {
+  "en": "Start over",
+  "uk": "Почати знову",
+  "pl": "Zacznij od nowa"
+ },
+ "Создать плейлист ({})": {
+  "en": "Create playlist ({})",
+  "uk": "Створити плейліст ({})",
+  "pl": "Utwórz playlistę ({})"
+ },
+ "Остановить": {
+  "en": "Stop",
+  "uk": "Зупинити",
+  "pl": "Zatrzymaj"
+ },
+ "Открыть плейлист": {
+  "en": "Open playlist",
+  "uk": "Відкрити плейліст",
+  "pl": "Otwórz playlistę"
+ },
+ "Перенести ещё": {
+  "en": "Move more",
+  "uk": "Перенести ще",
+  "pl": "Przenieś więcej"
+ },
+ "Заново": {
+  "en": "Again",
+  "uk": "Знову",
+  "pl": "Jeszcze raz"
+ },
+ "Убрать из загрузок": {
+  "en": "Remove from Downloads",
+  "uk": "Видалити із завантажень",
+  "pl": "Usuń z pobranych"
+ },
+ "Скачать для офлайна": {
+  "en": "Download for offline",
+  "uk": "Завантажити для офлайн-режиму",
+  "pl": "Pobierz do słuchania offline"
+ },
+ "Мини-плеер Hyperion": {
+  "en": "Hyperion Miniplayer",
+  "uk": "Мініпрогравач Hyperion",
+  "pl": "Miniodtwarzacz Hyperion"
+ },
+ "Вернуть в Hyperion": {
+  "en": "Back to Hyperion",
+  "uk": "Повернути в Hyperion",
+  "pl": "Wróć do Hyperion"
+ },
+ "Появится, когда заиграет музыка": {
+  "en": "Appears when music starts playing",
+  "uk": "З’явиться, коли заграє музика",
+  "pl": "Pojawi się, gdy zacznie grać muzyka"
+ },
+ "Здесь появится исполнитель того, что играет.": {
+  "en": "The artist of what’s playing will show up here.",
+  "uk": "Тут з’явиться виконавець того, що грає.",
+  "pl": "Tutaj pojawi się wykonawca odtwarzanego utworu."
+ },
+ "Скрыть «Сейчас играет»": {
+  "en": "Hide “Now playing”",
+  "uk": "Сховати «Відтворюється»",
+  "pl": "Ukryj „Teraz odtwarzane”"
+ },
+ "Сейчас играет: Canvas и визуализатор": {
+  "en": "Now playing: Canvas and visualizer",
+  "uk": "Відтворюється: Canvas і візуалізатор",
+  "pl": "Teraz odtwarzane: Canvas i wizualizator"
+ },
+ "Сохранить в «Любимые треки» или плейлист": {
+  "en": "Save to Liked Songs or a playlist",
+  "uk": "Зберегти в «Пісні, що сподобалися» або плейліст",
+  "pl": "Zapisz w „Polubionych utworach” lub playliście"
+ },
+ "Повторять трек": {
+  "en": "Repeat track",
+  "uk": "Повторювати трек",
+  "pl": "Powtarzaj utwór"
+ },
+ "Скрыть «Об исполнителе»": {
+  "en": "Hide “About the artist”",
+  "uk": "Сховати «Про виконавця»",
+  "pl": "Ukryj „Informacje o wykonawcy”"
+ },
+ "Скрыть очередь": {
+  "en": "Hide queue",
+  "uk": "Сховати чергу",
+  "pl": "Ukryj kolejkę"
+ },
+ "Версия Hyperion\nЕсть версия {}": {
+  "en": "Hyperion version\nVersion {} is available",
+  "uk": "Версія Hyperion\nДоступна версія {}",
+  "pl": "Wersja Hyperion\nDostępna jest wersja {}"
+ },
+ "Версия Hyperion": {
+  "en": "Hyperion version",
+  "uk": "Версія Hyperion",
+  "pl": "Wersja Hyperion"
+ },
+ "Что хотите послушать?": {
+  "en": "What do you want to play?",
+  "uk": "Що хочете послухати?",
+  "pl": "Czego chcesz posłuchać?"
+ },
+ "Недавние запросы": {
+  "en": "Recent searches",
+  "uk": "Нещодавні запити",
+  "pl": "Ostatnie wyszukiwania"
+ },
+ "Очистить всё": {
+  "en": "Clear all",
+  "uk": "Очистити все",
+  "pl": "Wyczyść wszystko"
+ },
+ "Здесь будет то, что вы откроете из поиска": {
+  "en": "What you open from search will show up here",
+  "uk": "Тут буде те, що ви відкриєте з пошуку",
+  "pl": "Tutaj pojawi się to, co otworzysz z wyszukiwania"
+ },
+ "Ищу…": {
+  "en": "Searching…",
+  "uk": "Шукаю…",
+  "pl": "Szukam…"
+ },
+ "Плейлист из Яндекс Музыки, YouTube Music или VK Музыки станет закрытым плейлистом в Spotify.": {
+  "en": "A playlist from Yandex Music, YouTube Music or VK Music will become a private playlist in Spotify.",
+  "uk": "Плейліст із Яндекс Музики, YouTube Music або VK Музики стане приватним плейлістом у Spotify.",
+  "pl": "Playlista z Yandex Music, YouTube Music lub VK Music stanie się prywatną playlistą w Spotify."
+ },
+ "Перенос музыки импорт Яндекс Музыка YouTube Music VK Музыка ВКонтакте плейлист": {
+  "en": "Move music import Yandex Music YouTube Music VK Music VKontakte playlist",
+  "uk": "Перенесення музики імпорт Яндекс Музика YouTube Music VK Музика ВКонтакте плейліст",
+  "pl": "Przenoszenie muzyki import Yandex Music YouTube Music VK Music VKontakte playlista"
+ },
+ "Воспроизведение Плавный переход между треками кроссфейд crossfade": {
+  "en": "Playback Crossfade between tracks fade transition crossfade",
+  "uk": "Відтворення Плавний перехід між треками кросфейд crossfade",
+  "pl": "Odtwarzanie Płynne przejście między utworami crossfade"
+ },
+ "Spotify Аккаунт и остальные настройки обычное окно выйти войти сменить язык": {
+  "en": "Spotify Account and other settings regular window log out log in switch language",
+  "uk": "Spotify Обліковий запис та інші налаштування звичайне вікно вийти увійти змінити мову",
+  "pl": "Spotify Konto i pozostałe ustawienia zwykłe okno wyloguj zaloguj zmień język"
+ },
+ "Звук": {
+  "en": "Audio",
+  "uk": "Звук",
+  "pl": "Dźwięk"
+ },
+ "Запуск и память": {
+  "en": "Startup and memory",
+  "uk": "Запуск і пам’ять",
+  "pl": "Uruchamianie i pamięć"
+ },
+ "Ничего не нашлось": {
+  "en": "Nothing found",
+  "uk": "Нічого не знайдено",
+  "pl": "Nic nie znaleziono"
+ },
+ "Загружаю настройки Spotify…": {
+  "en": "Loading Spotify settings…",
+  "uk": "Завантажую налаштування Spotify…",
+  "pl": "Wczytuję ustawienia Spotify…"
+ },
+ "Звук Качество стриминга битрейт": {
+  "en": "Audio Streaming quality bitrate",
+  "uk": "Звук Якість прослуховування бітрейт",
+  "pl": "Dźwięk Jakość odtwarzania przepływność bitrate"
+ },
+ "Звук Качество при скачивании загрузки офлайн": {
+  "en": "Audio Download quality downloads offline",
+  "uk": "Звук Якість завантаження завантаження офлайн",
+  "pl": "Dźwięk Jakość pobranych plików pobrane offline"
+ },
+ "Чем выше качество, тем больше места занимает трек.": {
+  "en": "The higher the quality, the more space a track takes up.",
+  "uk": "Чим вища якість, тим більше місця займає трек.",
+  "pl": "Im wyższa jakość, tym więcej miejsca zajmuje utwór."
+ },
+ "Звук Автонастройка качества звука медленный интернет": {
+  "en": "Audio Auto-adjust quality slow internet",
+  "uk": "Звук Автоматичне регулювання якості повільний інтернет",
+  "pl": "Dźwięk Automatyczna regulacja jakości wolny internet"
+ },
+ "При медленном интернете качество снижается, чтобы музыка не прерывалась.": {
+  "en": "On a slow connection the quality is lowered so the music doesn’t cut out.",
+  "uk": "Якщо інтернет повільний, якість знижується, щоб музика не уривалася.",
+  "pl": "Przy wolnym internecie jakość jest obniżana, aby muzyka się nie przerywała."
+ },
+ "Звук Нормализация громкости": {
+  "en": "Audio Volume normalisation",
+  "uk": "Звук Нормалізація гучності",
+  "pl": "Dźwięk Normalizacja głośności"
+ },
+ "Одна громкость для всех треков.": {
+  "en": "The same volume for all tracks.",
+  "uk": "Однакова гучність для всіх треків.",
+  "pl": "Jednakowa głośność wszystkich utworów."
+ },
+ "Звук Уровень громкости тихо громко": {
+  "en": "Audio Volume level quiet loud",
+  "uk": "Звук Рівень гучності тихо гучно",
+  "pl": "Dźwięk Poziom głośności cicho głośno"
+ },
+ "Уровень громкости": {
+  "en": "Volume level",
+  "uk": "Рівень гучності",
+  "pl": "Poziom głośności"
+ },
+ "Работает, когда включена нормализация.": {
+  "en": "Works when normalisation is on.",
+  "uk": "Працює, коли ввімкнено нормалізацію.",
+  "pl": "Działa, gdy normalizacja jest włączona."
+ },
+ "Звук Монозвук моно стерео динамик наушники": {
+  "en": "Audio Mono audio mono stereo speaker headphones",
+  "uk": "Звук Монозвук моно стерео динамік навушники",
+  "pl": "Dźwięk Dźwięk mono mono stereo głośnik słuchawki"
+ },
+ "Одинаковый звук в левом и правом динамике.": {
+  "en": "The same sound in the left and right speakers.",
+  "uk": "Однаковий звук у лівому й правому динаміку.",
+  "pl": "Taki sam dźwięk w lewym i prawym głośniku."
+ },
+ "Длительность: {} с": {
+  "en": "Duration: {} s",
+  "uk": "Тривалість: {} с",
+  "pl": "Czas trwania: {} s"
+ },
+ "1 с": {
+  "en": "1 s",
+  "uk": "1 с",
+  "pl": "1 s"
+ },
+ "12 с": {
+  "en": "12 s",
+  "uk": "12 с",
+  "pl": "12 s"
+ },
+ "Воспроизведение Без пауз тишина gapless": {
+  "en": "Playback Gapless playback silence gapless",
+  "uk": "Відтворення Без пауз тиша gapless",
+  "pl": "Odtwarzanie Odtwarzanie ciągłe cisza gapless"
+ },
+ "Треки идут друг за другом без тишины между ними.": {
+  "en": "Tracks play one after another with no silence between them.",
+  "uk": "Треки йдуть один за одним без тиші між ними.",
+  "pl": "Utwory grają jeden po drugim bez ciszy między nimi."
+ },
+ "Воспроизведение Автомикс automix плавные переходы": {
+  "en": "Playback Automix automix smooth transitions",
+  "uk": "Відтворення Автомікс automix плавні переходи",
+  "pl": "Odtwarzanie Automix automix płynne przejścia"
+ },
+ "Плавные переходы между треками в некоторых плейлистах.": {
+  "en": "Smooth transitions between tracks in some playlists.",
+  "uk": "Плавні переходи між треками в деяких плейлістах.",
+  "pl": "Płynne przejścia między utworami w niektórych playlistach."
+ },
+ "Воспроизведение Музыка нон-стоп автовоспроизведение autoplay похожая": {
+  "en": "Playback Autoplay autoplay similar music nonstop",
+  "uk": "Відтворення Автовідтворення autoplay схожа музика нон-стоп",
+  "pl": "Odtwarzanie Autoodtwarzanie autoplay podobna muzyka non stop"
+ },
+ "Когда музыка закончится, включится похожая.": {
+  "en": "When your music ends, similar music will play.",
+  "uk": "Коли музика закінчиться, увімкнеться схожа.",
+  "pl": "Gdy muzyka się skończy, zagra podobna."
+ },
+ "Воспроизведение Разрешить контент для взрослых explicit 18+ мат": {
+  "en": "Playback Allow explicit content explicit 18+ profanity",
+  "uk": "Відтворення Дозволити контент із віковими обмеженнями explicit 18+ нецензурна лексика",
+  "pl": "Odtwarzanie Zezwól na treści nieprzyzwoite explicit 18+ wulgaryzmy"
+ },
+ "Владелец семейной подписки закрыл такой контент.": {
+  "en": "The family plan manager has blocked this kind of content.",
+  "uk": "Власник сімейної підписки заборонив такий контент.",
+  "pl": "Administrator planu rodzinnego zablokował takie treści."
+ },
+ "Если выключить, такие треки будут пропускаться.": {
+  "en": "If turned off, such tracks will be skipped.",
+  "uk": "Якщо вимкнути, такі треки пропускатимуться.",
+  "pl": "Gdy wyłączone, takie utwory będą pomijane."
+ },
+ "Воспроизведение Приватный режим сеанс скрыть подписчики": {
+  "en": "Playback Private session hide followers",
+  "uk": "Відтворення Приватний сеанс сховати підписники",
+  "pl": "Odtwarzanie Sesja prywatna ukryj obserwujący"
+ },
+ "Подписчики не видят, что вы слушаете.": {
+  "en": "Your followers can’t see what you’re listening to.",
+  "uk": "Підписники не бачать, що ви слухаєте.",
+  "pl": "Obserwujący nie widzą, czego słuchasz."
+ },
+ "Вид Язык интерфейса": {
+  "en": "Display Interface language",
+  "uk": "Відображення Мова інтерфейсу",
+  "pl": "Wyświetlacz Język interfejsu"
+ },
+ "Как в системе": {
+  "en": "Same as system",
+  "uk": "Як у системі",
+  "pl": "Jak w systemie"
+ },
+ "Вид Цвета под трек тема цвет оформление голубой обложка": {
+  "en": "Display Track colors theme color appearance blue cover",
+  "uk": "Відображення Кольори під трек тема колір оформлення блакитний обкладинка",
+  "pl": "Wyświetlacz Kolory utworu motyw kolor wygląd niebieski okładka"
+ },
+ "Цвета под трек": {
+  "en": "Track colors",
+  "uk": "Кольори під трек",
+  "pl": "Kolory utworu"
+ },
+ "Окно и визуализатор окрашиваются в цвета обложки того, что играет. Если выключить, всё останется голубым.": {
+  "en": "The window and the visualizer take on the colors of the cover of what’s playing. If turned off, everything stays blue.",
+  "uk": "Вікно й візуалізатор набувають кольорів обкладинки того, що грає. Якщо вимкнути, усе залишиться блакитним.",
+  "pl": "Okno i wizualizator przyjmują kolory okładki odtwarzanego utworu. Gdy wyłączone, wszystko pozostaje niebieskie."
+ },
+ "Вид Видео на фоне Canvas визуализатор Сейчас играет": {
+  "en": "Display Background video Canvas visualizer Now playing",
+  "uk": "Відображення Відео на тлі Canvas візуалізатор Відтворюється",
+  "pl": "Wyświetlacz Wideo w tle Canvas wizualizator Teraz odtwarzane"
+ },
+ "Видео на фоне (Canvas)": {
+  "en": "Background video (Canvas)",
+  "uk": "Відео на тлі (Canvas)",
+  "pl": "Wideo w tle (Canvas)"
+ },
+ "Короткое видео трека на фоне панели «Сейчас играет», если оно есть у трека. Если выключить, на фоне будет размытая обложка.": {
+  "en": "A short video of the track in the background of the “Now playing” panel, if the track has one. If turned off, a blurred cover is shown instead.",
+  "uk": "Коротке відео треку на тлі панелі «Відтворюється», якщо воно є в треку. Якщо вимкнути, на тлі буде розмита обкладинка.",
+  "pl": "Krótkie wideo utworu w tle panelu „Teraz odtwarzane”, jeśli utwór je ma. Gdy wyłączone, w tle będzie rozmyta okładka."
+ },
+ "Запуск Запускать Hyperion при входе в Windows автозапуск трей": {
+  "en": "Startup Start Hyperion when Windows starts autostart tray",
+  "uk": "Запуск Запускати Hyperion під час входу у Windows автозапуск трей",
+  "pl": "Uruchamianie Uruchamiaj Hyperion po zalogowaniu do Windows autostart zasobnik"
+ },
+ "Запускать Hyperion при входе в Windows": {
+  "en": "Start Hyperion when Windows starts",
+  "uk": "Запускати Hyperion під час входу у Windows",
+  "pl": "Uruchamiaj Hyperion po zalogowaniu do Windows"
+ },
+ "Hyperion запустится свёрнутым в трей. Автозапуск Spotify на это время отключается и вернётся, если выключить.": {
+  "en": "Hyperion will start minimized to the tray. Spotify’s own autostart is turned off meanwhile and comes back if you turn this off.",
+  "uk": "Hyperion запуститься згорнутим у трей. Автозапуск Spotify на цей час вимикається і повернеться, якщо це вимкнути.",
+  "pl": "Hyperion uruchomi się zminimalizowany do zasobnika. Autostart Spotify jest na ten czas wyłączony i wróci po wyłączeniu tej opcji."
+ },
+ "Память Занято памяти оперативная RAM": {
+  "en": "Memory Memory used RAM",
+  "uk": "Пам’ять Зайнято пам’яті оперативна RAM",
+  "pl": "Pamięć Zajęta pamięć operacyjna RAM"
+ },
+ "Занято памяти: {}": {
+  "en": "Memory used: {}",
+  "uk": "Зайнято пам’яті: {}",
+  "pl": "Zajęta pamięć: {}"
+ },
+ "Spotify: {}, Hyperion: {}": {
+  "en": "Spotify: {}, Hyperion: {}",
+  "uk": "Spotify: {}, Hyperion: {}",
+  "pl": "Spotify: {}, Hyperion: {}"
+ },
+ "Память Кэш обложек кеш диск место очистить видео Canvas": {
+  "en": "Memory Cover cache cache disk space clear Canvas video",
+  "uk": "Пам’ять Кеш обкладинок кеш диск місце очистити відео Canvas",
+  "pl": "Pamięć Pamięć podręczna okładek cache dysk miejsce wyczyść wideo Canvas"
+ },
+ "Кэш обложек: {}": {
+  "en": "Cover cache: {}",
+  "uk": "Кеш обкладинок: {}",
+  "pl": "Pamięć podręczna okładek: {}"
+ },
+ "Скачанные обложки хранятся, пока вы их не очистите, и повторно не скачиваются. Видео Canvas занимают не больше 150 МБ, старые удаляются сами.": {
+  "en": "Downloaded covers are kept until you clear them and aren’t downloaded again. Canvas videos take up at most 150 MB; old ones are deleted automatically.",
+  "uk": "Завантажені обкладинки зберігаються, доки ви їх не очистите, і повторно не завантажуються. Відео Canvas займають не більше 150 МБ, старі видаляються самі.",
+  "pl": "Pobrane okładki są przechowywane, dopóki ich nie wyczyścisz, i nie są pobierane ponownie. Wideo Canvas zajmują najwyżej 150 MB, stare są usuwane automatycznie."
+ },
+ "Аккаунт и остальные настройки": {
+  "en": "Account and other settings",
+  "uk": "Обліковий запис та інші налаштування",
+  "pl": "Konto i pozostałe ustawienia"
+ },
+ "Откроются в обычном окне Spotify вместо окна Hyperion. Вернуться можно значком Hyperion в верхней строке Spotify.": {
+  "en": "They open in the regular Spotify window instead of Hyperion. To come back, use the Hyperion icon in Spotify’s top bar.",
+  "uk": "Відкриються у звичайному вікні Spotify замість вікна Hyperion. Повернутися можна значком Hyperion у верхньому рядку Spotify.",
+  "pl": "Otworzą się w zwykłym oknie Spotify zamiast w oknie Hyperion. Wrócić można ikoną Hyperion na górnym pasku Spotify."
+ },
+ "Обновления версия Hyperion обновить": {
+  "en": "Updates Hyperion version update",
+  "uk": "Оновлення версія Hyperion оновити",
+  "pl": "Aktualizacje wersja Hyperion zaktualizuj"
+ },
+ "Убрать из недавних": {
+  "en": "Remove from Recents",
+  "uk": "Видалити з нещодавніх",
+  "pl": "Usuń z ostatnich"
+ },
+ "Сохранить в «Любимые треки»": {
+  "en": "Save to Liked Songs",
+  "uk": "Зберегти в «Пісні, що сподобалися»",
+  "pl": "Zapisz w „Polubionych utworach”"
+ },
+ "Удалить из «Любимых треков»": {
+  "en": "Remove from Liked Songs",
+  "uk": "Видалити з «Пісні, що сподобалися»",
+  "pl": "Usuń z „Polubionych utworów”"
+ },
+ "Перейти к радио по треку": {
+  "en": "Go to song radio",
+  "uk": "Перейти до радіо за треком",
+  "pl": "Przejdź do radia utworu"
+ },
+ "Загружаю главную…": {
+  "en": "Loading Home…",
+  "uk": "Завантажую головну…",
+  "pl": "Wczytuję stronę główną…"
+ },
+ "Главная не загрузилась": {
+  "en": "Home didn’t load",
+  "uk": "Головна не завантажилася",
+  "pl": "Nie udało się wczytać strony głównej"
+ },
+ "Сохранить в": {
+  "en": "Save to",
+  "uk": "Зберегти в",
+  "pl": "Zapisz w"
+ },
+ "Найти плейлист": {
+  "en": "Find a playlist",
+  "uk": "Знайти плейліст",
+  "pl": "Znajdź playlistę"
+ },
+ "Другие действия": {
+  "en": "More options",
+  "uk": "Інші дії",
+  "pl": "Więcej opcji"
+ },
+ "Перейти к исполнителю": {
+  "en": "Go to artist",
+  "uk": "Перейти до виконавця",
+  "pl": "Przejdź do wykonawcy"
+ },
+ "Перейти к альбому": {
+  "en": "Go to album",
+  "uk": "Перейти до альбому",
+  "pl": "Przejdź do albumu"
+ },
+ "Выключить визуализатор": {
+  "en": "Turn off visualizer",
+  "uk": "Вимкнути візуалізатор",
+  "pl": "Wyłącz wizualizator"
+ },
+ "Включить визуализатор": {
+  "en": "Turn on visualizer",
+  "uk": "Увімкнути візуалізатор",
+  "pl": "Włącz wizualizator"
+ },
+ "Закрепить поверх окон": {
+  "en": "Keep on top of other windows",
+  "uk": "Закріпити поверх вікон",
+  "pl": "Przypnij nad innymi oknami"
+ },
+ "В шторку": {
+  "en": "Collapse to bar",
+  "uk": "Згорнути в смужку",
+  "pl": "Zwiń do paska"
+ },
+ "Во всё окно": {
+  "en": "Fill the window",
+  "uk": "На все вікно",
+  "pl": "Na całe okno"
+ },
+ "Открыть обычное окно Spotify": {
+  "en": "Open the regular Spotify window",
+  "uk": "Відкрити звичайне вікно Spotify",
+  "pl": "Otwórz zwykłe okno Spotify"
+ },
+ "Не удалось открыть радио по треку": {
+  "en": "Couldn’t open song radio",
+  "uk": "Не вдалося відкрити радіо за треком",
+  "pl": "Nie udało się otworzyć radia utworu"
+ },
+ "Не удалось добавить в плейлист": {
+  "en": "Couldn’t add to playlist",
+  "uk": "Не вдалося додати до плейліста",
+  "pl": "Nie udało się dodać do playlisty"
+ },
+ "Плейлист открыт для всех": {
+  "en": "The playlist is public",
+  "uk": "Плейліст відкритий для всіх",
+  "pl": "Playlista jest publiczna"
+ },
+ "Плейлист закрыт, его видите только вы": {
+  "en": "The playlist is private, only you can see it",
+  "uk": "Плейліст закритий, його бачите лише ви",
+  "pl": "Playlista jest prywatna, widzisz ją tylko Ty"
+ },
+ "Не удалось изменить доступ": {
+  "en": "Couldn’t change access",
+  "uk": "Не вдалося змінити доступ",
+  "pl": "Nie udało się zmienić dostępu"
+ },
+ "Spotify не ответил, попробуйте ещё раз": {
+  "en": "Spotify didn’t respond, try again",
+  "uk": "Spotify не відповів, спробуйте ще раз",
+  "pl": "Spotify nie odpowiedział, spróbuj ponownie"
+ },
+ "Не удалось открыть картинку, выберите её снова": {
+  "en": "Couldn’t open the image, choose it again",
+  "uk": "Не вдалося відкрити картинку, виберіть її знову",
+  "pl": "Nie udało się otworzyć obrazu, wybierz go ponownie"
+ },
+ "Не удалось сохранить, попробуйте ещё раз": {
+  "en": "Couldn’t save, try again",
+  "uk": "Не вдалося зберегти, спробуйте ще раз",
+  "pl": "Nie udało się zapisać, spróbuj ponownie"
+ },
+ "Вы подписались": {
+  "en": "You’re now following",
+  "uk": "Ви підписалися",
+  "pl": "Obserwujesz"
+ },
+ "Вы отписались": {
+  "en": "You unfollowed",
+  "uk": "Ви відписалися",
+  "pl": "Nie obserwujesz już"
+ },
+ "Не удалось подписаться": {
+  "en": "Couldn’t follow",
+  "uk": "Не вдалося підписатися",
+  "pl": "Nie udało się zaobserwować"
+ },
+ "Не удалось отписаться": {
+  "en": "Couldn’t unfollow",
+  "uk": "Не вдалося відписатися",
+  "pl": "Nie udało się anulować obserwowania"
+ },
+ "Убрано из медиатеки": {
+  "en": "Removed from Your Library",
+  "uk": "Видалено з бібліотеки",
+  "pl": "Usunięto z Biblioteki"
+ },
+ "Не удалось добавить в медиатеку": {
+  "en": "Couldn’t add to Your Library",
+  "uk": "Не вдалося додати до бібліотеки",
+  "pl": "Nie udało się dodać do Biblioteki"
+ },
+ "Не удалось убрать из медиатеки": {
+  "en": "Couldn’t remove from Your Library",
+  "uk": "Не вдалося видалити з бібліотеки",
+  "pl": "Nie udało się usunąć z Biblioteki"
+ },
+ "Плейлист показан в профиле": {
+  "en": "The playlist is shown on your profile",
+  "uk": "Плейліст показано в профілі",
+  "pl": "Playlista jest widoczna w profilu"
+ },
+ "Плейлист убран из профиля": {
+  "en": "The playlist was removed from your profile",
+  "uk": "Плейліст видалено з профілю",
+  "pl": "Playlista została usunięta z profilu"
+ },
+ "Не удалось изменить профиль": {
+  "en": "Couldn’t update the profile",
+  "uk": "Не вдалося змінити профіль",
+  "pl": "Nie udało się zmienić profilu"
+ },
+ "Скачиваю для офлайна": {
+  "en": "Downloading for offline",
+  "uk": "Завантажую для офлайн-режиму",
+  "pl": "Pobieram do słuchania offline"
+ },
+ "Убрано из загрузок": {
+  "en": "Removed from Downloads",
+  "uk": "Видалено із завантажень",
+  "pl": "Usunięto z pobranych"
+ },
+ "Не удалось скачать для офлайна": {
+  "en": "Couldn’t download for offline",
+  "uk": "Не вдалося завантажити для офлайн-режиму",
+  "pl": "Nie udało się pobrać do słuchania offline"
+ },
+ "Не удалось убрать из загрузок": {
+  "en": "Couldn’t remove from Downloads",
+  "uk": "Не вдалося видалити із завантажень",
+  "pl": "Nie udało się usunąć z pobranych"
+ },
+ "Не удалось добавить в очередь": {
+  "en": "Couldn’t add to queue",
+  "uk": "Не вдалося додати до черги",
+  "pl": "Nie udało się dodać do kolejki"
+ },
+ "Добавлено в «Любимые треки»": {
+  "en": "Added to Liked Songs",
+  "uk": "Додано до «Пісні, що сподобалися»",
+  "pl": "Dodano do „Polubionych utworów”"
+ },
+ "Не удалось сохранить в «Любимые треки»": {
+  "en": "Couldn’t save to Liked Songs",
+  "uk": "Не вдалося зберегти в «Пісні, що сподобалися»",
+  "pl": "Nie udało się zapisać w „Polubionych utworach”"
+ },
+ "Удалено из «Любимых треков»": {
+  "en": "Removed from Liked Songs",
+  "uk": "Видалено з «Пісні, що сподобалися»",
+  "pl": "Usunięto z „Polubionych utworów”"
+ },
+ "Не удалось удалить из «Любимых треков»": {
+  "en": "Couldn’t remove from Liked Songs",
+  "uk": "Не вдалося видалити з «Пісні, що сподобалися»",
+  "pl": "Nie udało się usunąć z „Polubionych utworów”"
+ },
+ "Убрано из плейлиста": {
+  "en": "Removed from playlist",
+  "uk": "Видалено з плейліста",
+  "pl": "Usunięto z playlisty"
+ },
+ "Не удалось убрать из плейлиста": {
+  "en": "Couldn’t remove from playlist",
+  "uk": "Не вдалося видалити з плейліста",
+  "pl": "Nie udało się usunąć z playlisty"
+ },
+ "Не удалось": {
+  "en": "Something went wrong",
+  "uk": "Щось пішло не так",
+  "pl": "Coś poszło nie tak"
+ },
+ "Удалено из плейлиста": {
+  "en": "Removed from playlist",
+  "uk": "Видалено з плейліста",
+  "pl": "Usunięto z playlisty"
+ },
+ "Не удалось удалить из плейлиста": {
+  "en": "Couldn’t remove from playlist",
+  "uk": "Не вдалося видалити з плейліста",
+  "pl": "Nie udało się usunąć z playlisty"
+ },
+ "Микс включён: переходы между треками": {
+  "en": "Mix is on: transitions between tracks",
+  "uk": "Мікс увімкнено: переходи між треками",
+  "pl": "Miks włączony: przejścia między utworami"
+ },
+ "Микс выключен": {
+  "en": "Mix is off",
+  "uk": "Мікс вимкнено",
+  "pl": "Miks wyłączony"
+ },
+ "Не удалось изменить микс": {
+  "en": "Couldn’t change the mix",
+  "uk": "Не вдалося змінити мікс",
+  "pl": "Nie udało się zmienić miksu"
+ },
+ "Не удалось изменить настройку": {
+  "en": "Couldn’t change the setting",
+  "uk": "Не вдалося змінити налаштування",
+  "pl": "Nie udało się zmienić ustawienia"
+ },
+ "Плейлист, {}": {
+  "en": "Playlist, {}",
+  "uk": "Плейліст, {}",
+  "pl": "Playlista, {}"
+ },
+ "Альбом, {}": {
+  "en": "Album, {}",
+  "uk": "Альбом, {}",
+  "pl": "Album, {}"
+ },
+ "Для вас": {
+  "en": "Made for you",
+  "uk": "Для вас",
+  "pl": "Dla Ciebie"
+ },
+ "Поклонникам также нравятся": {
+  "en": "Fans also like",
+  "uk": "Шанувальникам також подобається",
+  "pl": "Fani słuchają także"
+ },
+ "Подтверждённый исполнитель": {
+  "en": "Verified Artist",
+  "uk": "Підтверджений виконавець",
+  "pl": "Zweryfikowany wykonawca"
+ },
+ "янв.": {
+  "en": "Jan",
+  "uk": "січ.",
+  "pl": "sty"
+ },
+ "февр.": {
+  "en": "Feb",
+  "uk": "лют.",
+  "pl": "lut"
+ },
+ "мар.": {
+  "en": "Mar",
+  "uk": "бер.",
+  "pl": "mar"
+ },
+ "апр.": {
+  "en": "Apr",
+  "uk": "квіт.",
+  "pl": "kwi"
+ },
+ "мая": {
+  "en": "May",
+  "uk": "трав.",
+  "pl": "maj"
+ },
+ "июн.": {
+  "en": "Jun",
+  "uk": "черв.",
+  "pl": "cze"
+ },
+ "июл.": {
+  "en": "Jul",
+  "uk": "лип.",
+  "pl": "lip"
+ },
+ "авг.": {
+  "en": "Aug",
+  "uk": "серп.",
+  "pl": "sie"
+ },
+ "сент.": {
+  "en": "Sep",
+  "uk": "вер.",
+  "pl": "wrz"
+ },
+ "окт.": {
+  "en": "Oct",
+  "uk": "жовт.",
+  "pl": "paź"
+ },
+ "нояб.": {
+  "en": "Nov",
+  "uk": "лист.",
+  "pl": "lis"
+ },
+ "дек.": {
+  "en": "Dec",
+  "uk": "груд.",
+  "pl": "gru"
+ },
+ "{0} {1} {2} г.": {
+  "en": "{1} {0}, {2}",
+  "uk": "{0} {1} {2} р.",
+  "pl": "{0} {1} {2}"
+ },
+ "{} открытый плейлист": {
+  "en": [
+   "{} public playlist",
+   "{} public playlists"
+  ],
+  "uk": [
+   "{} публічний плейліст",
+   "{} публічні плейлісти",
+   "{} публічних плейлістів"
+  ],
+  "pl": [
+   "{} publiczna playlista",
+   "{} publiczne playlisty",
+   "{} publicznych playlist"
+  ]
+ },
+ "{} подписчик": {
+  "en": [
+   "{} follower",
+   "{} followers"
+  ],
+  "uk": [
+   "{} підписник",
+   "{} підписники",
+   "{} підписників"
+  ],
+  "pl": [
+   "{} obserwujący",
+   "{} obserwujących",
+   "{} obserwujących"
+  ]
+ },
+ "{} слушатель в месяц": {
+  "en": [
+   "{} monthly listener",
+   "{} monthly listeners"
+  ],
+  "uk": [
+   "{} слухач на місяць",
+   "{} слухачі на місяць",
+   "{} слухачів на місяць"
+  ],
+  "pl": [
+   "{} słuchacz miesięcznie",
+   "{} słuchaczy miesięcznie",
+   "{} słuchaczy miesięcznie"
+  ]
+ },
+ "{} неделю назад": {
+  "en": [
+   "{} week ago",
+   "{} weeks ago"
+  ],
+  "uk": [
+   "{} тиждень тому",
+   "{} тижні тому",
+   "{} тижнів тому"
+  ],
+  "pl": [
+   "{} tydzień temu",
+   "{} tygodnie temu",
+   "{} tygodni temu"
+  ]
+ },
+ "{} день назад": {
+  "en": [
+   "{} day ago",
+   "{} days ago"
+  ],
+  "uk": [
+   "{} день тому",
+   "{} дні тому",
+   "{} днів тому"
+  ],
+  "pl": [
+   "{} dzień temu",
+   "{} dni temu",
+   "{} dni temu"
+  ]
+ },
+ "{} час назад": {
+  "en": [
+   "{} hour ago",
+   "{} hours ago"
+  ],
+  "uk": [
+   "{} годину тому",
+   "{} години тому",
+   "{} годин тому"
+  ],
+  "pl": [
+   "{} godzinę temu",
+   "{} godziny temu",
+   "{} godzin temu"
+  ]
+ },
+ "{} минуту назад": {
+  "en": [
+   "{} minute ago",
+   "{} minutes ago"
+  ],
+  "uk": [
+   "{} хвилину тому",
+   "{} хвилини тому",
+   "{} хвилин тому"
+  ],
+  "pl": [
+   "{} minutę temu",
+   "{} minuty temu",
+   "{} minut temu"
+  ]
+ },
+ "{} секунду назад": {
+  "en": [
+   "{} second ago",
+   "{} seconds ago"
+  ],
+  "uk": [
+   "{} секунду тому",
+   "{} секунди тому",
+   "{} секунд тому"
+  ],
+  "pl": [
+   "{} sekundę temu",
+   "{} sekundy temu",
+   "{} sekund temu"
+  ]
+ },
+ "Введите название плейлиста": {
+  "en": "Enter a playlist name",
+  "uk": "Введіть назву плейліста",
+  "pl": "Wpisz nazwę playlisty"
+ },
+ "Сократите название до 100 знаков": {
+  "en": "Shorten the name to 100 characters",
+  "uk": "Скоротіть назву до 100 знаків",
+  "pl": "Skróć nazwę do 100 znaków"
+ },
+ "Сократите описание до 300 знаков": {
+  "en": "Shorten the description to 300 characters",
+  "uk": "Скоротіть опис до 300 знаків",
+  "pl": "Skróć opis do 300 znaków"
+ },
+ "Уберите из описания теги <b> и <i>": {
+  "en": "Remove the <b> and <i> tags from the description",
+  "uk": "Приберіть з опису теги <b> і <i>",
+  "pl": "Usuń z opisu znaczniki <b> i <i>"
+ },
+ "Выберите картинку JPG или PNG": {
+  "en": "Choose a JPG or PNG image",
+  "uk": "Виберіть картинку JPG або PNG",
+  "pl": "Wybierz obraz JPG lub PNG"
+ },
+ "Картинка больше 10 МБ, выберите файл поменьше": {
+  "en": "The image is larger than 10 MB, choose a smaller file",
+  "uk": "Картинка більша за 10 МБ, виберіть менший файл",
+  "pl": "Obraz jest większy niż 10 MB, wybierz mniejszy plik"
+ },
+ "Картинка меньше 300 на 300 точек, выберите побольше": {
+  "en": "The image is smaller than 300 by 300 pixels, choose a larger one",
+  "uk": "Картинка менша за 300 на 300 пікселів, виберіть більшу",
+  "pl": "Obraz jest mniejszy niż 300 na 300 pikseli, wybierz większy"
+ },
+ "Картинка больше 10 000 на 10 000 точек, выберите поменьше": {
+  "en": "The image is larger than 10,000 by 10,000 pixels, choose a smaller one",
+  "uk": "Картинка більша за 10 000 на 10 000 пікселів, виберіть меншу",
+  "pl": "Obraz jest większy niż 10 000 na 10 000 pikseli, wybierz mniejszy"
+ },
+ "Не удалось открыть файл": {
+  "en": "Couldn’t open the file",
+  "uk": "Не вдалося відкрити файл",
+  "pl": "Nie udało się otworzyć pliku"
+ },
+ "Не удалось открыть картинку, выберите другой файл JPG или PNG": {
+  "en": "Couldn’t open the image, choose another JPG or PNG file",
+  "uk": "Не вдалося відкрити картинку, виберіть інший файл JPG або PNG",
+  "pl": "Nie udało się otworzyć obrazu, wybierz inny plik JPG lub PNG"
+ },
+ "Картинки JPG и PNG": {
+  "en": "JPG and PNG images",
+  "uk": "Картинки JPG і PNG",
+  "pl": "Obrazy JPG i PNG"
+ },
+ "Перезапускаю Spotify в лёгком режиме…": {
+  "en": "Restarting Spotify in light mode…",
+  "uk": "Перезапускаю Spotify у легкому режимі…",
+  "pl": "Uruchamiam ponownie Spotify w trybie lekkim…"
+ },
+ "Запускаю Spotify в лёгком режиме…": {
+  "en": "Starting Spotify in light mode…",
+  "uk": "Запускаю Spotify у легкому режимі…",
+  "pl": "Uruchamiam Spotify w trybie lekkim…"
+ },
+ "Spotify три раза закрылся за 10 минут. Выйдите из Hyperion через значок в трее и запустите его снова.": {
+  "en": "Spotify closed three times in 10 minutes. Exit Hyperion from the tray icon and start it again.",
+  "uk": "Spotify тричі закрився за 10 хвилин. Вийдіть із Hyperion через значок у треї та запустіть його знову.",
+  "pl": "Spotify zamknął się trzy razy w ciągu 10 minut. Zamknij Hyperion z ikony w zasobniku i uruchom go ponownie."
+ },
+ "Не удалось запустить Spotify ({}): {}": {
+  "en": "Couldn’t start Spotify ({}): {}",
+  "uk": "Не вдалося запустити Spotify ({}): {}",
+  "pl": "Nie udało się uruchomić Spotify ({}): {}"
+ },
+ "Spotify закрылся, запускаю снова…": {
+  "en": "Spotify closed, starting it again…",
+  "uk": "Spotify закрився, запускаю знову…",
+  "pl": "Spotify się zamknął, uruchamiam ponownie…"
+ },
+ "Это не ссылка на плейлист Яндекс Музыки или YouTube Music.": {
+  "en": "This isn’t a link to a Yandex Music or YouTube Music playlist.",
+  "uk": "Це не посилання на плейліст Яндекс Музики чи YouTube Music.",
+  "pl": "To nie jest link do playlisty Yandex Music ani YouTube Music."
+ },
+ "В списке нет треков.": {
+  "en": "There are no tracks in the list.",
+  "uk": "У списку немає треків.",
+  "pl": "Na liście nie ma utworów."
+ },
+ "Введите логин и пароль VK ещё раз.": {
+  "en": "Enter your VK login and password again.",
+  "uk": "Введіть логін і пароль VK ще раз.",
+  "pl": "Wpisz login i hasło VK jeszcze raz."
+ },
+ "VK не отдал список музыки. Попробуйте позже.": {
+  "en": "VK didn’t return the music list. Try again later.",
+  "uk": "VK не віддав список музики. Спробуйте пізніше.",
+  "pl": "VK nie zwrócił listy muzyki. Spróbuj ponownie później."
+ },
+ "Из сервиса {}": {
+  "en": "From {}",
+  "uk": "Із сервісу {}",
+  "pl": "Z usługi {}"
+ },
+ "Другой исполнитель: {}": {
+  "en": "Different artist: {}",
+  "uk": "Інший виконавець: {}",
+  "pl": "Inny wykonawca: {}"
+ },
+ "Другая длительность: {} вместо {}": {
+  "en": "Different length: {} instead of {}",
+  "uk": "Інша тривалість: {} замість {}",
+  "pl": "Inny czas trwania: {} zamiast {}"
+ },
+ "Похожее название": {
+  "en": "Similar title",
+  "uk": "Схожа назва",
+  "pl": "Podobny tytuł"
+ },
+ "Нет связи с Яндекс Музыкой.": {
+  "en": "Can’t connect to Yandex Music.",
+  "uk": "Немає зв’язку з Яндекс Музикою.",
+  "pl": "Brak połączenia z Yandex Music."
+ },
+ "Яндекс Музыка недоступна в вашей стране. Включите VPN с выходом в России и попробуйте снова.": {
+  "en": "Yandex Music isn’t available in your country. Turn on a VPN with an exit in Russia and try again.",
+  "uk": "Яндекс Музика недоступна у вашій країні. Увімкніть VPN з виходом у Росії та спробуйте знову.",
+  "pl": "Yandex Music jest niedostępny w Twoim kraju. Włącz VPN z wyjściem w Rosji i spróbuj ponownie."
+ },
+ "Плейлист не найден. Проверьте ссылку: плейлист должен быть открыт.": {
+  "en": "Playlist not found. Check the link: the playlist must be public.",
+  "uk": "Плейліст не знайдено. Перевірте посилання: плейліст має бути публічним.",
+  "pl": "Nie znaleziono playlisty. Sprawdź link: playlista musi być publiczna."
+ },
+ "Яндекс Музыка не отдала плейлист. Проверьте ссылку.": {
+  "en": "Yandex Music didn’t return the playlist. Check the link.",
+  "uk": "Яндекс Музика не віддала плейліст. Перевірте посилання.",
+  "pl": "Yandex Music nie zwrócił playlisty. Sprawdź link."
+ },
+ "Это не ссылка на плейлист Яндекс Музыки. Откройте плейлист, нажмите «Поделиться» и скопируйте ссылку.": {
+  "en": "This isn’t a link to a Yandex Music playlist. Open the playlist, click “Share” and copy the link.",
+  "uk": "Це не посилання на плейліст Яндекс Музики. Відкрийте плейліст, натисніть «Поділитися» і скопіюйте посилання.",
+  "pl": "To nie jest link do playlisty Yandex Music. Otwórz playlistę, kliknij „Udostępnij” i skopiuj link."
+ },
+ "В ссылке нет плейлиста. Откройте плейлист в YouTube Music, нажмите «Поделиться» и скопируйте ссылку.": {
+  "en": "The link has no playlist. Open a playlist in YouTube Music, click “Share” and copy the link.",
+  "uk": "У посиланні немає плейліста. Відкрийте плейліст у YouTube Music, натисніть «Поділитися» і скопіюйте посилання.",
+  "pl": "W linku nie ma playlisty. Otwórz playlistę w YouTube Music, kliknij „Udostępnij” i skopiuj link."
+ },
+ "Понравившиеся треки YouTube открыть по ссылке нельзя, они видны только вам. Сохраните их в открытый плейлист и вставьте ссылку на него.": {
+  "en": "YouTube liked tracks can’t be opened by link, only you can see them. Save them to a public playlist and paste the link to it.",
+  "uk": "Вподобані треки YouTube не можна відкрити за посиланням, їх бачите лише ви. Збережіть їх у публічний плейліст і вставте посилання на нього.",
+  "pl": "Polubionych utworów YouTube nie można otworzyć z linku, widzisz je tylko Ty. Zapisz je w publicznej playliście i wklej link do niej."
+ },
+ "Нет связи с YouTube Music.": {
+  "en": "Can’t connect to YouTube Music.",
+  "uk": "Немає зв’язку з YouTube Music.",
+  "pl": "Brak połączenia z YouTube Music."
+ },
+ "Плейлист не найден. Проверьте ссылку: плейлист должен быть открыт или доступен по ссылке.": {
+  "en": "Playlist not found. Check the link: the playlist must be public or available by link.",
+  "uk": "Плейліст не знайдено. Перевірте посилання: плейліст має бути публічним або доступним за посиланням.",
+  "pl": "Nie znaleziono playlisty. Sprawdź link: playlista musi być publiczna lub dostępna z linku."
+ },
+ "YouTube Music не отдал плейлист. Попробуйте позже.": {
+  "en": "YouTube Music didn’t return the playlist. Try again later.",
+  "uk": "YouTube Music не віддав плейліст. Спробуйте пізніше.",
+  "pl": "YouTube Music nie zwrócił playlisty. Spróbuj ponownie później."
+ },
+ "YouTube Music ответил непонятно.": {
+  "en": "YouTube Music sent an unexpected response.",
+  "uk": "YouTube Music відповів незрозуміло.",
+  "pl": "YouTube Music zwrócił niezrozumiałą odpowiedź."
+ },
+ "Плейлист пустой или закрыт. Проверьте, что он открыт или доступен по ссылке.": {
+  "en": "The playlist is empty or private. Make sure it’s public or available by link.",
+  "uk": "Плейліст порожній або закритий. Переконайтеся, що він публічний або доступний за посиланням.",
+  "pl": "Playlista jest pusta lub prywatna. Sprawdź, czy jest publiczna lub dostępna z linku."
+ },
+ "Введите код из приложения для кодов или из сообщения от VK.": {
+  "en": "Enter the code from your authenticator app or from a message from VK.",
+  "uk": "Введіть код із застосунку для кодів або з повідомлення від VK.",
+  "pl": "Wpisz kod z aplikacji do kodów lub z wiadomości od VK."
+ },
+ "VK позвонит на номер {}. Введите последние 4 цифры номера, с которого звонят.": {
+  "en": "VK will call {}. Enter the last 4 digits of the number it calls from.",
+  "uk": "VK зателефонує на номер {}. Введіть останні 4 цифри номера, з якого дзвонять.",
+  "pl": "VK zadzwoni na numer {}. Wpisz ostatnie 4 cyfry numeru, z którego dzwonią."
+ },
+ "VK позвонит вам. Введите последние 4 цифры номера, с которого звонят.": {
+  "en": "VK will call you. Enter the last 4 digits of the number it calls from.",
+  "uk": "VK вам зателефонує. Введіть останні 4 цифри номера, з якого дзвонять.",
+  "pl": "VK do Ciebie zadzwoni. Wpisz ostatnie 4 cyfry numeru, z którego dzwonią."
+ },
+ "Введите код из SMS на номер {}.": {
+  "en": "Enter the code from the SMS sent to {}.",
+  "uk": "Введіть код із SMS на номер {}.",
+  "pl": "Wpisz kod z SMS-a wysłanego na numer {}."
+ },
+ "Введите код из SMS.": {
+  "en": "Enter the code from the SMS.",
+  "uk": "Введіть код із SMS.",
+  "pl": "Wpisz kod z SMS-a."
+ },
+ "Введите код, который прислал VK.": {
+  "en": "Enter the code VK sent you.",
+  "uk": "Введіть код, який надіслав VK.",
+  "pl": "Wpisz kod, który przysłał VK."
+ },
+ "Нет связи с VK.": {
+  "en": "Can’t connect to VK.",
+  "uk": "Немає зв’язку з VK.",
+  "pl": "Brak połączenia z VK."
+ },
+ "Код не подошёл. {}": {
+  "en": "The code didn’t work. {}",
+  "uk": "Код не підійшов. {}",
+  "pl": "Kod nie pasuje. {}"
+ },
+ "VK попросил пройти проверку «Я не робот», а её Hyperion показать не может. Попробуйте войти через час. Если включён VPN, выключите его.": {
+  "en": "VK asked for an “I’m not a robot” check, which Hyperion can’t show. Try logging in again in an hour. If a VPN is on, turn it off.",
+  "uk": "VK попросив пройти перевірку «Я не робот», а Hyperion не може її показати. Спробуйте ввійти за годину. Якщо ввімкнено VPN, вимкніть його.",
+  "pl": "VK poprosił o weryfikację „Nie jestem robotem”, a Hyperion nie może jej wyświetlić. Spróbuj zalogować się za godzinę. Jeśli VPN jest włączony, wyłącz go."
+ },
+ "VK временно не пускает в этот аккаунт по паролю. Попробуйте через несколько часов.": {
+  "en": "VK is temporarily not allowing password login to this account. Try again in a few hours.",
+  "uk": "VK тимчасово не пускає в цей обліковий запис за паролем. Спробуйте за кілька годин.",
+  "pl": "VK tymczasowo nie pozwala logować się na to konto hasłem. Spróbuj ponownie za kilka godzin."
+ },
+ "Неверный логин или пароль VK.": {
+  "en": "Incorrect VK login or password.",
+  "uk": "Неправильний логін або пароль VK.",
+  "pl": "Nieprawidłowy login lub hasło VK."
+ },
+ "Код не подошёл. Проверьте его и введите снова.": {
+  "en": "The code didn’t work. Check it and enter it again.",
+  "uk": "Код не підійшов. Перевірте його й введіть знову.",
+  "pl": "Kod nie pasuje. Sprawdź go i wpisz ponownie."
+ },
+ "VK не пустил. Попробуйте позже.": {
+  "en": "VK denied the login. Try again later.",
+  "uk": "VK не пустив. Спробуйте пізніше.",
+  "pl": "VK odmówił logowania. Spróbuj ponownie później."
+ },
+ "VK не пустил: {}": {
+  "en": "VK denied the login: {}",
+  "uk": "VK не пустив: {}",
+  "pl": "VK odmówił logowania: {}"
+ },
+ "VK не выдал код для входа. Попробуйте позже.": {
+  "en": "VK didn’t provide a login code. Try again later.",
+  "uk": "VK не видав код для входу. Спробуйте пізніше.",
+  "pl": "VK nie wydał kodu do logowania. Spróbuj ponownie później."
+ },
+ "Вход отклонён в приложении VK.": {
+  "en": "The login was declined in the VK app.",
+  "uk": "Вхід відхилено в застосунку VK.",
+  "pl": "Logowanie zostało odrzucone w aplikacji VK."
+ },
+ "VK просит завершить проверку в приложении VK. Завершите её и войдите снова.": {
+  "en": "VK asks you to finish a check in the VK app. Finish it and log in again.",
+  "uk": "VK просить завершити перевірку в застосунку VK. Завершіть її й увійдіть знову.",
+  "pl": "VK prosi o dokończenie weryfikacji w aplikacji VK. Dokończ ją i zaloguj się ponownie."
+ },
+ "Перенос не закончен: в плейлист «{}» добавлено {} из {}.": {
+  "en": "The move isn’t finished. Playlist “{}”: {} of {} added.",
+  "uk": "Перенесення не завершено: до плейліста «{}» додано {} із {}.",
+  "pl": "Przenoszenie nie zostało ukończone: do playlisty „{}” dodano {} z {}."
+ },
+ "Перенос не закончен: проверено {} из {}, нашлось {}.": {
+  "en": "The move isn’t finished: checked {} of {}, found {}.",
+  "uk": "Перенесення не завершено: перевірено {} із {}, знайдено {}.",
+  "pl": "Przenoszenie nie zostało ukończone: sprawdzono {} z {}, znaleziono {}."
+ },
+ "Ищу треки в Spotify: {} из {}.{}": {
+  "en": "Searching for tracks in Spotify: {} of {}.{}",
+  "uk": "Шукаю треки в Spotify: {} із {}.{}",
+  "pl": "Szukam utworów w Spotify: {} z {}.{}"
+ },
+ "Перенос музыки: {} из {}": {
+  "en": "Moving music: {} of {}",
+  "uk": "Перенесення музики: {} із {}",
+  "pl": "Przenoszenie muzyki: {} z {}"
+ },
+ "Добавляю треки в плейлист «{}»: {} из {}": {
+  "en": "Adding tracks to the playlist “{}”: {} of {}",
+  "uk": "Додаю треки до плейліста «{}»: {} із {}",
+  "pl": "Dodaję utwory do playlisty „{}”: {} z {}"
+ },
+ "Перенос музыки не закончен": {
+  "en": "The music move isn’t finished",
+  "uk": "Перенесення музики не завершено",
+  "pl": "Przenoszenie muzyki nie zostało ukończone"
+ },
+ "Создаю плейлист…": {
+  "en": "Creating the playlist…",
+  "uk": "Створюю плейліст…",
+  "pl": "Tworzę playlistę…"
+ },
+ " Осталось меньше минуты.": {
+  "en": " Less than a minute left.",
+  "uk": " Залишилося менше хвилини.",
+  "pl": " Zostało mniej niż minuta."
+ },
+ " Осталось около {} мин.": {
+  "en": " About {} min left.",
+  "uk": " Залишилося близько {} хв.",
+  "pl": " Zostało około {} min."
+ },
+ "Поиск остановлен. Нашлось {} из {}.": {
+  "en": "Search stopped. Found {} of {}.",
+  "uk": "Пошук зупинено. Знайдено {} із {}.",
+  "pl": "Wyszukiwanie zatrzymane. Znaleziono {} z {}."
+ },
+ "Нашлось {} из {}.": {
+  "en": "Found {} of {}.",
+  "uk": "Знайдено {} із {}.",
+  "pl": "Znaleziono {} z {}."
+ },
+ " {}: отметьте подходящие.": {
+  "en": " {}: select the ones that match.",
+  "uk": " {}: позначте відповідні.",
+  "pl": " {}: zaznacz pasujące."
+ },
+ "Не получилось показать код. Войдите по паролю.": {
+  "en": "Couldn’t show the code. Log in with a password.",
+  "uk": "Не вдалося показати код. Увійдіть за паролем.",
+  "pl": "Nie udało się wyświetlić kodu. Zaloguj się hasłem."
+ },
+ "Не получилось отправить код. Введите его ещё раз.": {
+  "en": "Couldn’t send the code. Enter it again.",
+  "uk": "Не вдалося надіслати код. Введіть його ще раз.",
+  "pl": "Nie udało się wysłać kodu. Wpisz go jeszcze raz."
+ },
+ "Не удалось создать плейлист. Попробуйте ещё раз.": {
+  "en": "Couldn’t create the playlist. Try again.",
+  "uk": "Не вдалося створити плейліст. Спробуйте ще раз.",
+  "pl": "Nie udało się utworzyć playlisty. Spróbuj ponownie."
+ },
+ "Плейлист «{}» создан, но треки в него добавить не получилось.": {
+  "en": "The playlist “{}” was created, but the tracks couldn’t be added.",
+  "uk": "Плейліст «{}» створено, але додати до нього треки не вдалося.",
+  "pl": "Playlista „{}” została utworzona, ale nie udało się dodać do niej utworów."
+ },
+ "Остановлено: {} в закрытом плейлисте «{}».": {
+  "en": "Stopped: {} in the private playlist “{}”.",
+  "uk": "Зупинено: {} у закритому плейлісті «{}».",
+  "pl": "Zatrzymano: {} w prywatnej playliście „{}”."
+ },
+ "Готово: {} в закрытом плейлисте «{}».": {
+  "en": "Done: {} in the private playlist “{}”.",
+  "uk": "Готово: {} у закритому плейлісті «{}».",
+  "pl": "Gotowe: {} w prywatnej playliście „{}”."
+ },
+ " Не удалось добавить: {}.": {
+  "en": " Couldn’t add: {}.",
+  "uk": " Не вдалося додати: {}.",
+  "pl": " Nie udało się dodać: {}."
+ },
+ "Не отмечен {} похожий": {
+  "en": [
+   "{} similar one not selected",
+   "{} similar ones not selected"
+  ],
+  "uk": [
+   "Не позначено {} схожий",
+   "Не позначено {} схожі",
+   "Не позначено {} схожих"
+  ],
+  "pl": [
+   "Nie zaznaczono {} podobnego",
+   "Nie zaznaczono {} podobnych",
+   "Nie zaznaczono {} podobnych"
+  ]
+ },
+ "«{}» не воспроизводится, включаю следующий": {
+  "en": "“{}” can’t be played, skipping to the next",
+  "uk": "«{}» не відтворюється, вмикаю наступний",
+  "pl": "„{}” nie może zostać odtworzony, włączam następny"
+ },
+ "Копия запущена не из установленной программы: обновления не проверяются.": {
+  "en": "This copy wasn’t started from the installed app: updates aren’t checked.",
+  "uk": "Копію запущено не зі встановленої програми: оновлення не перевіряються.",
+  "pl": "Ta kopia nie została uruchomiona z zainstalowanej aplikacji: aktualizacje nie są sprawdzane."
+ },
+ "Hyperion обновлён до {}": {
+  "en": "Hyperion updated to {}",
+  "uk": "Hyperion оновлено до {}",
+  "pl": "Hyperion zaktualizowano do {}"
+ },
+ "Версия {} не запустилась, оставлена {}.": {
+  "en": "Version {} didn’t start, kept {}.",
+  "uk": "Версія {} не запустилася, залишено {}.",
+  "pl": "Wersja {} nie uruchomiła się, pozostawiono {}."
+ },
+ "Проверить": {
+  "en": "Check",
+  "uk": "Перевірити",
+  "pl": "Sprawdź"
+ },
+ "Ставлю обновление…": {
+  "en": "Installing the update…",
+  "uk": "Встановлюю оновлення…",
+  "pl": "Instaluję aktualizację…"
+ },
+ "Обновить до версии {}": {
+  "en": "Update to version {}",
+  "uk": "Оновити до версії {}",
+  "pl": "Zaktualizuj do wersji {}"
+ },
+ "Готова версия {}. Поставить можно стрелкой рядом с кнопками «назад» и «вперёд».": {
+  "en": "Version {} is ready. You can install it with the arrow next to the “back” and “forward” buttons.",
+  "uk": "Версія {} готова. Встановити її можна стрілкою поруч із кнопками «назад» і «вперед».",
+  "pl": "Wersja {} jest gotowa. Możesz ją zainstalować strzałką obok przycisków „wstecz” i „dalej”."
+ },
+ "Что нового в {}:\n{}": {
+  "en": "What’s new in {}:\n{}",
+  "uk": "Що нового в {}:\n{}",
+  "pl": "Co nowego w {}:\n{}"
+ },
+ "выпусков пока нет": {
+  "en": "no releases yet",
+  "uk": "випусків поки немає",
+  "pl": "nie ma jeszcze wydań"
+ },
+ "файл обновления не прошёл проверку подписи": {
+  "en": "the update file failed the signature check",
+  "uk": "файл оновлення не пройшов перевірку підпису",
+  "pl": "plik aktualizacji nie przeszedł weryfikacji podpisu"
+ },
+ "нет связи с GitHub": {
+  "en": "can’t connect to GitHub",
+  "uk": "немає зв’язку з GitHub",
+  "pl": "brak połączenia z GitHub"
+ },
+ "GitHub не отдал файл": {
+  "en": "GitHub didn’t return the file",
+  "uk": "GitHub не віддав файл",
+  "pl": "GitHub nie zwrócił pliku"
+ },
+ "Проверяю обновления…": {
+  "en": "Checking for updates…",
+  "uk": "Перевіряю оновлення…",
+  "pl": "Sprawdzam aktualizacje…"
+ },
+ "Вышла версия {}. «Обновить» скачает её и сразу поставит.": {
+  "en": "Version {} is out. “Update” will download and install it right away.",
+  "uk": "Вийшла версія {}. «Оновити» завантажить її й одразу встановить.",
+  "pl": "Wyszła wersja {}. „Zaktualizuj” pobierze ją i od razu zainstaluje."
+ },
+ "Не удалось проверить: {}.": {
+  "en": "Couldn’t check: {}.",
+  "uk": "Не вдалося перевірити: {}.",
+  "pl": "Nie udało się sprawdzić: {}."
+ },
+ "Это последняя версия.": {
+  "en": "This is the latest version.",
+  "uk": "Це остання версія.",
+  "pl": "To najnowsza wersja."
+ },
+ "Скачиваю версию {}: {}%": {
+  "en": "Downloading version {}: {}%",
+  "uk": "Завантажую версію {}: {}%",
+  "pl": "Pobieram wersję {}: {}%"
+ },
+ "{}. Связь прервалась, пробую снова": {
+  "en": "{}. Connection lost, trying again",
+  "uk": "{}. Зв’язок перервався, пробую знову",
+  "pl": "{}. Połączenie zostało przerwane, próbuję ponownie"
+ },
+ "скачанный файл не совпал с манифестом": {
+  "en": "the downloaded file doesn’t match the manifest",
+  "uk": "завантажений файл не збігся з маніфестом",
+  "pl": "pobrany plik nie zgadza się z manifestem"
+ },
+ "Не удалось скачать версию {}: {}. «Обновить» продолжит скачивание.": {
+  "en": "Couldn’t download version {}: {}. “Update” will resume the download.",
+  "uk": "Не вдалося завантажити версію {}: {}. «Оновити» продовжить завантаження.",
+  "pl": "Nie udało się pobrać wersji {}: {}. „Zaktualizuj” wznowi pobieranie."
+ },
+ "Скачивание прервалось на {}%. Нажмите, чтобы продолжить": {
+  "en": "Download stopped at {}%. Click to continue",
+  "uk": "Завантаження перервалося на {}%. Натисніть, щоб продовжити",
+  "pl": "Pobieranie przerwano na {}%. Kliknij, aby kontynuować"
+ },
+ "Не удалось скачать обновление. Нажмите, чтобы попробовать снова": {
+  "en": "Couldn’t download the update. Click to try again",
+  "uk": "Не вдалося завантажити оновлення. Натисніть, щоб спробувати знову",
+  "pl": "Nie udało się pobrać aktualizacji. Kliknij, aby spróbować ponownie"
+ },
+ "Скачано {} из {} МБ ({}%)": {
+  "en": "Downloaded {} of {} MB ({}%)",
+  "uk": "Завантажено {} із {} МБ ({}%)",
+  "pl": "Pobrano {} z {} MB ({}%)"
+ },
+ ", осталось меньше минуты": {
+  "en": ", less than a minute left",
+  "uk": ", залишилося менше хвилини",
+  "pl": ", zostało mniej niż minuta"
+ },
+ ", осталось около {} мин": {
+  "en": ", about {} min left",
+  "uk": ", залишилося близько {} хв",
+  "pl": ", zostało około {} min"
+ },
+ "манифест: номер версии «{}»": {
+  "en": "manifest: version number “{}”",
+  "uk": "маніфест: номер версії «{}»",
+  "pl": "manifest: numer wersji „{}”"
+ },
+ "манифест: версия не совпала": {
+  "en": "manifest: version mismatch",
+  "uk": "маніфест: версія не збіглася",
+  "pl": "manifest: wersja się nie zgadza"
+ },
+ "обновление не скачано": {
+  "en": "the update wasn’t downloaded",
+  "uk": "оновлення не завантажено",
+  "pl": "aktualizacja nie została pobrana"
+ },
+ "эта версия уже стоит": {
+  "en": "this version is already installed",
+  "uk": "ця версія вже встановлена",
+  "pl": "ta wersja jest już zainstalowana"
+ },
+ "скачанный файл повреждён, скачаю заново": {
+  "en": "the downloaded file is corrupted, downloading again",
+  "uk": "завантажений файл пошкоджено, завантажу заново",
+  "pl": "pobrany plik jest uszkodzony, pobiorę ponownie"
+ },
+ "запуск установщика: {}": {
+  "en": "starting the installer: {}",
+  "uk": "запуск інсталятора: {}",
+  "pl": "uruchamianie instalatora: {}"
+ },
+ "Главная": {
+  "en": "Home",
+  "uk": "Головна",
+  "pl": "Strona główna"
+ },
+ "Микс": {
+  "en": "Mix",
+  "uk": "Мікс",
+  "pl": "Miks"
+ },
+ "Закрыть": {
+  "en": "Close",
+  "uk": "Закрити",
+  "pl": "Zamknij"
+ },
+ "Позже": {
+  "en": "Later",
+  "uk": "Пізніше",
+  "pl": "Później"
+ },
+ "Сохранить": {
+  "en": "Save",
+  "uk": "Зберегти",
+  "pl": "Zapisz"
+ },
+ "Открыть": {
+  "en": "Open",
+  "uk": "Відкрити",
+  "pl": "Otwórz"
+ },
+ "Вид": {
+  "en": "Appearance",
+  "uk": "Вигляд",
+  "pl": "Wygląd"
+ },
+ "Обновления": {
+  "en": "Updates",
+  "uk": "Оновлення",
+  "pl": "Aktualizacje"
+ },
+ "Нормально": {
+  "en": "Normal",
+  "uk": "Середня",
+  "pl": "Normalny"
+ },
+ "Обычное": {
+  "en": "Normal",
+  "uk": "Середня",
+  "pl": "Normalna"
+ },
+ "Автонастройка качества звука": {
+  "en": "Auto-adjust quality",
+  "uk": "Автоматичне регулювання якості",
+  "pl": "Automatyczne dostosowanie jakości"
+ },
+ "Далее": {
+  "en": "Next",
+  "uk": "Далі",
+  "pl": "Następny"
+ },
+ "Назад": {
+  "en": "Previous",
+  "uk": "Попередній",
+  "pl": "Poprzedni"
+ },
+ "Об исполнителе": {
+  "en": "About the artist",
+  "uk": "Про виконавця",
+  "pl": "O wykonawcy"
+ },
+ "Свернуть": {
+  "en": "Collapse",
+  "uk": "Згорнути",
+  "pl": "Zwiń"
+ },
+ "Добрый день": {
+  "en": "Good afternoon",
+  "uk": "Доброго дня",
+  "pl": "Dzień dobry"
+ },
+ "Закрытый": {
+  "en": "Private",
+  "uk": "Приватний",
+  "pl": "Prywatna"
+ },
+ "Открыть Hyperion": {
+  "en": "Open Hyperion",
+  "uk": "Відкрити Hyperion",
+  "pl": "Otwórz Hyperion"
+ },
+ "Открыть обычный Spotify": {
+  "en": "Open the usual Spotify",
+  "uk": "Відкрити звичайний Spotify",
+  "pl": "Otwórz zwykły Spotify"
+ },
+ "Выход": {
+  "en": "Quit",
+  "uk": "Вийти",
+  "pl": "Zakończ"
+ },
+ "Сохранено": {
+  "en": "Saved",
+  "uk": "Збережено",
+  "pl": "Zapisano"
+ },
+ "{} МБ": {
+  "en": "{} MB",
+  "uk": "{} МБ",
+  "pl": "{} MB"
+ },
+ "Не удалось загрузить": {
+  "en": "Couldn’t load",
+  "uk": "Не вдалося завантажити",
+  "pl": "Nie udało się wczytać"
+ },
+ "Доброй ночи": {
+  "en": "Good night",
+  "uk": "Доброї ночі",
+  "pl": "Dobranoc"
+ },
+ "Мини-плеер поверх окон": {
+  "en": "Miniplayer on top",
+  "uk": "Мініпрогравач поверх вікон",
+  "pl": "Miniodtwarzacz na wierzchu"
+ },
+ "Не удалось начать обновление: {}": {
+  "en": "Couldn’t start the update: {}",
+  "uk": "Не вдалося почати оновлення: {}",
+  "pl": "Nie udało się rozpocząć aktualizacji: {}"
+ },
+ "Ссылка скопирована": {
+  "en": "Link copied",
+  "uk": "Посилання скопійовано",
+  "pl": "Skopiowano łącze"
+ },
+ "Не удалось скопировать": {
+  "en": "Couldn’t copy",
+  "uk": "Не вдалося скопіювати",
+  "pl": "Nie udało się skopiować"
+ },
+ "Включить в случайном порядке": {
+  "en": "Play shuffled",
+  "uk": "Увімкнути у випадковому порядку",
+  "pl": "Odtwórz losowo"
+ },
+ "Выключить микс": {
+  "en": "Turn off mix",
+  "uk": "Вимкнути мікс",
+  "pl": "Wyłącz miks"
+ },
+ "Компьютер": {
+  "en": "Computer",
+  "uk": "Комп'ютер",
+  "pl": "Komputer"
+ },
+ "Телефон": {
+  "en": "Phone",
+  "uk": "Телефон",
+  "pl": "Telefon"
+ },
+ "Планшет": {
+  "en": "Tablet",
+  "uk": "Планшет",
+  "pl": "Tablet"
+ },
+ "Телевизор": {
+  "en": "TV",
+  "uk": "Телевізор",
+  "pl": "Telewizor"
+ },
+ "Игровая приставка": {
+  "en": "Game console",
+  "uk": "Ігрова приставка",
+  "pl": "Konsola do gier"
+ },
+ "Автомобиль": {
+  "en": "Car",
+  "uk": "Автомобіль",
+  "pl": "Samochód"
+ },
+ "Часы": {
+  "en": "Watch",
+  "uk": "Годинник",
+  "pl": "Zegarek"
+ },
+ "Колонка": {
+  "en": "Speaker",
+  "uk": "Колонка",
+  "pl": "Głośnik"
+ },
+ "Устройства": {
+  "en": "Devices",
+  "uk": "Пристрої",
+  "pl": "Urządzenia"
+ },
+ "Другие устройства": {
+  "en": "Other devices",
+  "uk": "Інші пристрої",
+  "pl": "Inne urządzenia"
+ },
+ "Другие устройства появятся здесь": {
+  "en": "Other devices will appear here",
+  "uk": "Інші пристрої з'являться тут",
+  "pl": "Inne urządzenia pojawią się tutaj"
+ },
+ "Откройте Spotify на телефоне, колонке или телевизоре в той же сети Wi-Fi.": {
+  "en": "Open Spotify on a phone, speaker or TV on the same Wi-Fi network.",
+  "uk": "Відкрийте Spotify на телефоні, колонці або телевізорі в тій самій мережі Wi-Fi.",
+  "pl": "Otwórz Spotify na telefonie, głośniku lub telewizorze w tej samej sieci Wi-Fi."
+ },
+ "Скрыть устройства": {
+  "en": "Hide devices",
+  "uk": "Сховати пристрої",
+  "pl": "Ukryj urządzenia"
+ },
+ "Играет на устройстве «{}»": {
+  "en": "Playing on {}",
+  "uk": "Грає на пристрої «{}»",
+  "pl": "Odtwarzanie na urządzeniu {}"
+ },
+ "Не удалось включить": {
+  "en": "Couldn't play",
+  "uk": "Не вдалося увімкнути",
+  "pl": "Nie udało się odtworzyć"
+ },
+ "Плейлист меньше влияет на рекомендации": {
+  "en": "This playlist now affects your recommendations less",
+  "uk": "Плейліст менше впливає на рекомендації",
+  "pl": "Ta playlista mniej wpływa na rekomendacje"
+ },
+ "Плейлист снова влияет на рекомендации": {
+  "en": "This playlist affects your recommendations again",
+  "uk": "Плейліст знову впливає на рекомендації",
+  "pl": "Ta playlista znów wpływa na rekomendacje"
+ },
+ "Не удалось изменить музыкальные предпочтения": {
+  "en": "Couldn't change your taste profile",
+  "uk": "Не вдалося змінити музичні вподобання",
+  "pl": "Nie udało się zmienić profilu gustu"
+ },
+ "Все эти треки уже есть в «{}»": {
+  "en": "All these tracks are already in {}",
+  "uk": "Усі ці треки вже є в «{}»",
+  "pl": "Wszystkie te utwory są już w {}"
+ },
+ "Добавлено в «{}»": {
+  "en": "Added to {}",
+  "uk": "Додано до «{}»",
+  "pl": "Dodano do {}"
+ },
+ "Не удалось переключить устройство": {
+  "en": "Couldn't switch device",
+  "uk": "Не вдалося перемкнути пристрій",
+  "pl": "Nie udało się przełączyć urządzenia"
+ },
+ "В очередь добавлен {} трек": {
+  "en": [
+   "{} track added to queue",
+   "{} tracks added to queue"
+  ],
+  "uk": [
+   "До черги додано {} трек",
+   "До черги додано {} треки",
+   "До черги додано {} треків"
+  ],
+  "pl": [
+   "Dodano {} utwór do kolejki",
+   "Dodano {} utwory do kolejki",
+   "Dodano {} utworów do kolejki"
+  ]
+ },
+ "Дополнения": {
+  "en": "Add-ons",
+  "uk": "Доповнення",
+  "pl": "Dodatki"
+ },
+ "Воспроизведение Выключать звук рекламы реклама без звука": {
+  "en": "Playback Mute ads advertising sound",
+  "uk": "Відтворення Вимикати звук реклами реклама без звуку",
+  "pl": "Odtwarzanie Wyciszaj reklamy reklama bez dźwięku"
+ },
+ "Выключать звук рекламы": {
+  "en": "Mute ads",
+  "uk": "Вимикати звук реклами",
+  "pl": "Wyciszaj reklamy"
+ },
+ "Для бесплатного аккаунта: пока играет реклама, звук Spotify выключен.": {
+  "en": "For a free account: Spotify is muted while an ad plays.",
+  "uk": "Для безкоштовного акаунта: поки грає реклама, звук Spotify вимкнено.",
+  "pl": "Dla darmowego konta: gdy leci reklama, Spotify jest wyciszony."
+ },
+ "Открыть папку": {
+  "en": "Open folder",
+  "uk": "Відкрити теку",
+  "pl": "Otwórz folder"
+ },
+ "Версия {}, автор {}": {
+  "en": "Version {}, by {}",
+  "uk": "Версія {}, автор {}",
+  "pl": "Wersja {}, autor {}"
+ },
+ "Версия {}": {
+  "en": "Version {}",
+  "uk": "Версія {}",
+  "pl": "Wersja {}"
+ },
+ "Показать файл": {
+  "en": "Show file",
+  "uk": "Показати файл",
+  "pl": "Pokaż plik"
+ },
+ "Добавить из файла": {
+  "en": "Add from file",
+  "uk": "Додати з файлу",
+  "pl": "Dodaj z pliku"
+ },
+ "Установленные": {
+  "en": "Installed",
+  "uk": "Встановлені",
+  "pl": "Zainstalowane"
+ },
+ "Отпустите, чтобы добавить дополнение": {
+  "en": "Drop to add the add-on",
+  "uk": "Відпустіть, щоб додати доповнення",
+  "pl": "Upuść, aby dodać dodatek"
+ },
+ "Заменить": {
+  "en": "Replace",
+  "uk": "Замінити",
+  "pl": "Zastąp"
+ },
+ "Дополнение добавится выключенным.": {
+  "en": "The add-on will be added turned off.",
+  "uk": "Доповнення додасться вимкненим.",
+  "pl": "Dodatek zostanie dodany jako wyłączony."
+ },
+ "Дополнение «{}» заменено": {
+  "en": "Add-on “{}” replaced",
+  "uk": "Доповнення «{}» замінено",
+  "pl": "Dodatek „{}” zastąpiony"
+ },
+ "Дополнение «{}» добавлено": {
+  "en": "Add-on “{}” added",
+  "uk": "Доповнення «{}» додано",
+  "pl": "Dodatek „{}” dodany"
+ },
+ "Не удалось добавить дополнение": {
+  "en": "Couldn't add the add-on",
+  "uk": "Не вдалося додати доповнення",
+  "pl": "Nie udało się dodać dodatku"
+ },
+ "Дополнение «{}» удалено": {
+  "en": "Add-on “{}” removed",
+  "uk": "Доповнення «{}» видалено",
+  "pl": "Dodatek „{}” usunięty"
+ },
+ "Не удалось удалить дополнение": {
+  "en": "Couldn't remove the add-on",
+  "uk": "Не вдалося видалити доповнення",
+  "pl": "Nie udało się usunąć dodatku"
+ },
+ "«{}» удалится из Hyperion вместе с файлом.": {
+  "en": "“{}” and its file will be removed from Hyperion.",
+  "uk": "«{}» видалиться з Hyperion разом із файлом.",
+  "pl": "„{}” zostanie usunięty z Hyperion razem z plikiem."
+ },
+ "Дополнения Hyperion": {
+  "en": "Hyperion add-ons",
+  "uk": "Доповнення Hyperion",
+  "pl": "Dodatki Hyperion"
+ },
+ "Добавить дополнение": {
+  "en": "Add add-on",
+  "uk": "Додати доповнення",
+  "pl": "Dodaj dodatek"
+ },
+ "Автор: {}": {
+  "en": "By {}",
+  "uk": "Автор: {}",
+  "pl": "Autor: {}"
+ },
+ "Из файла": {
+  "en": "From a file",
+  "uk": "З файлу",
+  "pl": "Z pliku"
+ },
+ "Файл изменился. Дополнение не будет работать, пока вы не разрешите его снова.": {
+  "en": "The file has changed. The add-on won't work until you allow it again.",
+  "uk": "Файл змінився. Доповнення не працюватиме, доки ви не дозволите його знову.",
+  "pl": "Plik się zmienił. Dodatek nie będzie działać, dopóki ponownie na niego nie zezwolisz."
+ },
+ "Файл попал в папку не через Hyperion. Дополнение не будет работать, пока вы его не разрешите.": {
+  "en": "This file wasn't added through Hyperion. The add-on won't work until you allow it.",
+  "uk": "Файл потрапив у папку не через Hyperion. Доповнення не працюватиме, доки ви його не дозволите.",
+  "pl": "Plik trafił do folderu nie przez Hyperion. Dodatek nie będzie działać, dopóki na niego nie zezwolisz."
+ },
+ "Файл повреждён. Удалите дополнение и добавьте его заново.": {
+  "en": "The file is damaged. Remove the add-on and add it again.",
+  "uk": "Файл пошкоджено. Видаліть доповнення й додайте його знову.",
+  "pl": "Plik jest uszkodzony. Usuń dodatek i dodaj go ponownie."
+ },
+ "Остановилось из-за ошибки. Чтобы запустить снова, выключите его и включите.": {
+  "en": "Stopped because of an error. To start it again, turn it off and on.",
+  "uk": "Зупинилося через помилку. Щоб запустити знову, вимкніть його й увімкніть.",
+  "pl": "Zatrzymany z powodu błędu. Aby uruchomić ponownie, wyłącz go i włącz."
+ },
+ "Остановлено: слишком нагружало процессор.": {
+  "en": "Stopped: it was using too much CPU.",
+  "uk": "Зупинено: занадто навантажувало процесор.",
+  "pl": "Zatrzymany: za bardzo obciążał procesor."
+ },
+ "Остановлено: заняло слишком много памяти.": {
+  "en": "Stopped: it was using too much memory.",
+  "uk": "Зупинено: зайняло забагато пам'яті.",
+  "pl": "Zatrzymany: zajął za dużo pamięci."
+ },
+ "Разрешить": {
+  "en": "Allow",
+  "uk": "Дозволити",
+  "pl": "Zezwól"
+ },
+ "Скачиваю…": {
+  "en": "Downloading…",
+  "uk": "Завантажую…",
+  "pl": "Pobieranie…"
+ },
+ "Установить": {
+  "en": "Install",
+  "uk": "Встановити",
+  "pl": "Zainstaluj"
+ },
+ "Перетащите дополнение сюда": {
+  "en": "Drag an add-on here",
+  "uk": "Перетягніть доповнення сюди",
+  "pl": "Przeciągnij dodatek tutaj"
+ },
+ "или нажмите, чтобы выбрать файл": {
+  "en": "or click to choose a file",
+  "uk": "або натисніть, щоб вибрати файл",
+  "pl": "albo kliknij, aby wybrać plik"
+ },
+ "Каталог": {
+  "en": "Catalog",
+  "uk": "Каталог",
+  "pl": "Katalog"
+ },
+ "Подходят только файлы .hyperion": {
+  "en": "Only .hyperion files work here",
+  "uk": "Підходять лише файли .hyperion",
+  "pl": "Pasują tylko pliki .hyperion"
+ },
+ "Удалить «{}»?": {
+  "en": "Remove “{}”?",
+  "uk": "Видалити «{}»?",
+  "pl": "Usunąć „{}”?"
+ },
+ "Не получилось установить": {
+  "en": "Couldn't install",
+  "uk": "Не вдалося встановити",
+  "pl": "Nie udało się zainstalować"
+ },
+ "Сейчас стоит версия {}": {
+  "en": "Version {} is installed now",
+  "uk": "Зараз встановлено версію {}",
+  "pl": "Teraz zainstalowana jest wersja {}"
+ },
+ "Дополнение сможет": {
+  "en": "The add-on will be able to",
+  "uk": "Доповнення зможе",
+  "pl": "Dodatek będzie mógł"
+ },
+ "Новые разрешения": {
+  "en": "New permissions",
+  "uk": "Нові дозволи",
+  "pl": "Nowe uprawnienia"
+ },
+ "Было разрешено раньше": {
+  "en": "Already allowed",
+  "uk": "Було дозволено раніше",
+  "pl": "Dozwolone wcześniej"
+ },
+ "У дополнений нет доступа к интернету, вашим файлам и паролю.": {
+  "en": "Add-ons can't access the internet, your files or your password.",
+  "uk": "Доповнення не мають доступу до інтернету, ваших файлів і пароля.",
+  "pl": "Dodatki nie mają dostępu do internetu, Twoich plików ani hasła."
+ },
+ "Дополнение не просит доступа к музыке и медиатеке. К интернету, вашим файлам и паролю у дополнений доступа нет.": {
+  "en": "This add-on doesn't ask for access to your music or library. Add-ons can't access the internet, your files or your password.",
+  "uk": "Доповнення не просить доступу до музики й медіатеки. До інтернету, ваших файлів і пароля доповнення доступу не мають.",
+  "pl": "Dodatek nie prosi o dostęp do muzyki ani biblioteki. Dodatki nie mają dostępu do internetu, Twoich plików ani hasła."
+ },
+ "Этого дополнения нет в каталоге. Ставьте, только если доверяете источнику.": {
+  "en": "This add-on isn't in the catalog. Install it only if you trust the source.",
+  "uk": "Цього доповнення немає в каталозі. Встановлюйте, лише якщо довіряєте джерелу.",
+  "pl": "Tego dodatku nie ma w katalogu. Zainstaluj go tylko, jeśli ufasz źródłu."
+ },
+ "Память {} МБ, процессор {}%": {
+  "en": "Memory {} MB, CPU {}%",
+  "uk": "Пам'ять {} МБ, процесор {}%",
+  "pl": "Pamięć {} MB, procesor {}%"
+ },
+ "Память {} МБ": {
+  "en": "Memory {} MB",
+  "uk": "Пам'ять {} МБ",
+  "pl": "Pamięć {} MB"
+ },
+ "Сообщите об этом автору.": {
+  "en": "Let the author know.",
+  "uk": "Повідомте про це автора.",
+  "pl": "Powiadom o tym autora."
+ },
+ "Файл не открывается. Возможно, его удалили или он занят другой программой.": {
+  "en": "The file won't open. It may have been deleted or is in use by another program.",
+  "uk": "Файл не відкривається. Можливо, його видалили або він зайнятий іншою програмою.",
+  "pl": "Plik się nie otwiera. Możliwe, że został usunięty lub używa go inny program."
+ },
+ "Файл повреждён, или это не дополнение Hyperion. Попробуйте скачать его ещё раз.": {
+  "en": "The file is damaged, or it isn't a Hyperion add-on. Try downloading it again.",
+  "uk": "Файл пошкоджено, або це не доповнення Hyperion. Спробуйте завантажити його ще раз.",
+  "pl": "Plik jest uszkodzony albo nie jest dodatkiem Hyperion. Spróbuj pobrać go ponownie."
+ },
+ "Файл слишком большой для дополнения.": {
+  "en": "The file is too big for an add-on.",
+  "uk": "Файл завеликий для доповнення.",
+  "pl": "Plik jest za duży jak na dodatek."
+ },
+ "В дополнении не указано название.": {
+  "en": "The add-on has no name.",
+  "uk": "У доповненні не вказано назву.",
+  "pl": "Dodatek nie ma nazwy."
+ },
+ "В дополнении нет описания.": {
+  "en": "The add-on has no description.",
+  "uk": "У доповненні немає опису.",
+  "pl": "Dodatek nie ma opisu."
+ },
+ "В дополнении не указана версия.": {
+  "en": "The add-on has no version number.",
+  "uk": "У доповненні не вказано версію.",
+  "pl": "Dodatek nie ma numeru wersji."
+ },
+ "В дополнении не указан автор.": {
+  "en": "The add-on doesn't name its author.",
+  "uk": "У доповненні не вказано автора.",
+  "pl": "Dodatek nie podaje autora."
+ },
+ "В дополнении нет кода.": {
+  "en": "The add-on has no code in it.",
+  "uk": "У доповненні немає коду.",
+  "pl": "W dodatku nie ma kodu."
+ },
+ "Картинка дополнения не подходит: нужен квадратный PNG.": {
+  "en": "The add-on's picture doesn't fit: it must be a square PNG.",
+  "uk": "Зображення доповнення не підходить: потрібен квадратний PNG.",
+  "pl": "Obrazek dodatku nie pasuje: musi to być kwadratowy PNG."
+ },
+ "Дополнение собрано с ошибкой.": {
+  "en": "The add-on was put together incorrectly.",
+  "uk": "Доповнення зібрано з помилкою.",
+  "pl": "Dodatek został złożony z błędem."
+ },
+ "Дополнение просит доступ, который дополнениям запрещён: ко входу в аккаунт, интернету или файлам. Лучше удалите этот файл.": {
+  "en": "The add-on asks for access that add-ons can't have: account login, the internet or files. It's best to delete this file.",
+  "uk": "Доповнення просить доступ, заборонений для доповнень: до входу в акаунт, інтернету або файлів. Краще видаліть цей файл.",
+  "pl": "Dodatek prosi o dostęp zabroniony dodatkom: do logowania na konto, internetu lub plików. Lepiej usuń ten plik."
+ },
+ "Дополнению нужен Hyperion версии {} или новее, а у вас {}. Обновите Hyperion и попробуйте снова.": {
+  "en": "The add-on needs Hyperion {} or newer, and you have {}. Update Hyperion and try again.",
+  "uk": "Доповненню потрібен Hyperion версії {} або новіший, а у вас {}. Оновіть Hyperion і спробуйте знову.",
+  "pl": "Dodatek wymaga Hyperion w wersji {} lub nowszej, a masz {}. Zaktualizuj Hyperion i spróbuj ponownie."
+ },
+ "Менять внутреннюю работу Spotify": {
+  "en": "Change how Spotify works inside",
+  "uk": "Змінювати внутрішню роботу Spotify",
+  "pl": "Zmieniać wewnętrzne działanie Spotify"
+ },
+ "Это может повлиять на ваш аккаунт. Службы: {}": {
+  "en": "This may affect your account. Services: {}",
+  "uk": "Це може вплинути на ваш акаунт. Служби: {}",
+  "pl": "To może wpłynąć na Twoje konto. Usługi: {}"
+ },
+ "Видеть, что играет, очередь и громкость": {
+  "en": "See what's playing, the queue and the volume",
+  "uk": "Бачити, що грає, чергу й гучність",
+  "pl": "Widzieć, co jest odtwarzane, kolejkę i głośność"
+ },
+ "Видеть, что играет, и управлять музыкой, очередью и громкостью": {
+  "en": "See what's playing and control music, the queue and the volume",
+  "uk": "Бачити, що грає, і керувати музикою, чергою та гучністю",
+  "pl": "Widzieć, co jest odtwarzane, i sterować muzyką, kolejką i głośnością"
+ },
+ "Видеть вашу медиатеку и плейлисты": {
+  "en": "See your library and playlists",
+  "uk": "Бачити вашу медіатеку й плейлисти",
+  "pl": "Widzieć twoją bibliotekę i playlisty"
+ },
+ "Видеть и менять вашу медиатеку и плейлисты": {
+  "en": "See and change your library and playlists",
+  "uk": "Бачити й змінювати вашу медіатеку та плейлисти",
+  "pl": "Widzieć i zmieniać twoją bibliotekę i playlisty"
+ },
+ "Видеть, что вы недавно слушали": {
+  "en": "See what you've played recently",
+  "uk": "Бачити, що ви нещодавно слухали",
+  "pl": "Widzieć, czego ostatnio słuchałeś"
+ },
+ "Это не дополнение. Подходят только файлы .hyperion.": {
+  "en": "This isn't an add-on. Only .hyperion files work here.",
+  "uk": "Це не доповнення. Підходять лише файли .hyperion.",
+  "pl": "To nie jest dodatek. Pasują tylko pliki .hyperion."
+ },
+ "Дополнение останется включённым.": {
+  "en": "The add-on will stay on.",
+  "uk": "Доповнення залишиться ввімкненим.",
+  "pl": "Dodatek pozostanie włączony."
+ },
+ "Дополнение останется выключенным.": {
+  "en": "The add-on will stay off.",
+  "uk": "Доповнення залишиться вимкненим.",
+  "pl": "Dodatek pozostanie wyłączony."
+ },
+ "Не удалось скачать дополнение": {
+  "en": "Couldn't download the add-on",
+  "uk": "Не вдалося завантажити доповнення",
+  "pl": "Nie udało się pobrać dodatku"
+ },
+ "Дополнение сразу включится.": {
+  "en": "The add-on will turn on right away.",
+  "uk": "Доповнення відразу ввімкнеться.",
+  "pl": "Dodatek od razu się włączy."
+ },
+ "Включить его можно будет переключателем.": {
+  "en": "You can turn it on with the switch.",
+  "uk": "Увімкнути його можна буде перемикачем.",
+  "pl": "Można go będzie włączyć przełącznikiem."
+ },
+ "Файл дополнения и всё, что оно сохранило, удалятся с этого компьютера.": {
+  "en": "The add-on's file and everything it has saved will be deleted from this computer.",
+  "uk": "Файл доповнення і все, що воно зберегло, буде видалено з цього комп'ютера.",
+  "pl": "Plik dodatku i wszystko, co zapisał, zostaną usunięte z tego komputera."
+ },
+ "Hyperion автор GitHub исходный код лицензия": {
+  "en": "Hyperion author GitHub source code license",
+  "uk": "Hyperion автор GitHub вихідний код ліцензія",
+  "pl": "Hyperion autor GitHub kod źródłowy licencja"
+ },
+ "Hyperion бесплатный, его исходный код открыт по лицензии GPLv3.": {
+  "en": "Hyperion is free, and its source code is open under the GPLv3 license.",
+  "uk": "Hyperion безкоштовний, його вихідний код відкритий за ліцензією GPLv3.",
+  "pl": "Hyperion jest darmowy, a jego kod źródłowy jest otwarty na licencji GPLv3."
+ },
+ "Открыть GitHub": {
+  "en": "Open GitHub",
+  "uk": "Відкрити GitHub",
+  "pl": "Otwórz GitHub"
+ },
+ "Проверено": {
+  "en": "Verified",
+  "uk": "Перевірено",
+  "pl": "Sprawdzone"
+ },
+ "Войдите в Spotify в открывшемся окне.": {
+  "en": "Log in to Spotify in the window that opened.",
+  "uk": "Увійдіть у Spotify у вікні, що відкрилося.",
+  "pl": "Zaloguj się do Spotify w otwartym oknie."
+ },
+ "Не работает с этой версией Spotify. Ждите обновления дополнения.": {
+  "en": "Doesn't work with this version of Spotify. Wait for the add-on to be updated.",
+  "uk": "Не працює з цією версією Spotify. Зачекайте на оновлення доповнення.",
+  "pl": "Nie działa z tą wersją Spotify. Poczekaj na aktualizację dodatku."
+ },
+ "Не работает с этой версией Spotify. Обновите дополнение.": {
+  "en": "Doesn't work with this version of Spotify. Update the add-on.",
+  "uk": "Не працює з цією версією Spotify. Оновіть доповнення.",
+  "pl": "Nie działa z tą wersją Spotify. Zaktualizuj dodatek."
+ },
+ "Подпись автора не подходит к этому файлу: похоже, его изменили. Скачайте дополнение у автора ещё раз.": {
+  "en": "The author's signature doesn't match this file: it looks like it was changed. Download the add-on from its author again.",
+  "uk": "Підпис автора не підходить до цього файлу: схоже, його змінили. Завантажте доповнення в автора ще раз.",
+  "pl": "Podpis autora nie pasuje do tego pliku: wygląda na to, że został zmieniony. Pobierz dodatek od autora jeszcze raz."
+ },
+ "Автор другой: это дополнение подписал не тот, кто сделал прежнее. Соглашайтесь, только если доверяете новому автору.": {
+  "en": "Different author: this add-on wasn't signed by whoever made the previous one. Agree only if you trust the new author.",
+  "uk": "Автор інший: це доповнення підписав не той, хто зробив попереднє. Погоджуйтеся, лише якщо довіряєте новому автору.",
+  "pl": "Inny autor: tego dodatku nie podpisała osoba, która zrobiła poprzedni. Zgódź się tylko, jeśli ufasz nowemu autorowi."
+ },
+ "Автор может быть другим: прежнее дополнение было подписано, а это нет. Соглашайтесь, только если доверяете источнику.": {
+  "en": "The author may be different: the previous add-on was signed and this one isn't. Agree only if you trust the source.",
+  "uk": "Автор може бути іншим: попереднє доповнення було підписане, а це ні. Погоджуйтеся, лише якщо довіряєте джерелу.",
+  "pl": "Autor może być inny: poprzedni dodatek był podpisany, a ten nie jest. Zgódź się tylko, jeśli ufasz źródłu."
+ },
+ "Вы не вошли в Spotify.": {
+  "en": "You're not logged in to Spotify.",
+  "uk": "Ви не ввійшли в Spotify.",
+  "pl": "Nie zalogowano do Spotify."
+ },
+ "Войти": {
+  "en": "Log in",
+  "uk": "Увійти",
+  "pl": "Zaloguj się"
+ },
+ "Искать в медиатеке": {
+  "uk": "Пошук у бібліотеці"
+ },
+ "Установлено": {
+  "en": "Installed",
+  "uk": "Установлено",
+  "pl": "Zainstalowano"
+ },
+ "Страница дополнения": {
+  "en": "Add-on page",
+  "uk": "Сторінка доповнення",
+  "pl": "Strona dodatku"
+ },
+ "Режим разработчика": {
+  "en": "Developer mode",
+  "uk": "Режим розробника",
+  "pl": "Tryb programisty"
+ },
+ "Поиск дополнений": {
+  "en": "Search add-ons",
+  "uk": "Пошук доповнень",
+  "pl": "Szukaj dodatków"
+ },
+ "Дополнений пока нет": {
+  "en": "No add-ons yet",
+  "uk": "Доповнень поки немає",
+  "pl": "Nie ma jeszcze dodatków"
+ },
+ "Выберите в каталоге или добавьте файл .hyperion.": {
+  "en": "Pick one from the catalog or add a .hyperion file.",
+  "uk": "Виберіть у каталозі або додайте файл .hyperion.",
+  "pl": "Wybierz coś z katalogu lub dodaj plik .hyperion."
+ },
+ "Открыть каталог": {
+  "en": "Open catalog",
+  "uk": "Відкрити каталог",
+  "pl": "Otwórz katalog"
+ },
+ "Открывает интернет дополнениям, которых нет в каталоге. Нужен тем, кто пишет дополнения.": {
+  "en": "Gives internet access to add-ons that aren’t in the catalog. For people who write add-ons.",
+  "uk": "Відкриває інтернет доповненням, яких немає в каталозі. Потрібен тим, хто пише доповнення.",
+  "pl": "Daje dostęp do internetu dodatkom spoza katalogu. Dla osób, które tworzą dodatki."
+ },
+ "Загружаю каталог…": {
+  "en": "Loading the catalog…",
+  "uk": "Завантажую каталог…",
+  "pl": "Ładuję katalog…"
+ },
+ "Каталог не загрузился": {
+  "en": "The catalog didn’t load",
+  "uk": "Каталог не завантажився",
+  "pl": "Nie udało się załadować katalogu"
+ },
+ "В каталоге пока пусто": {
+  "en": "The catalog is empty for now",
+  "uk": "У каталозі поки порожньо",
+  "pl": "Katalog jest na razie pusty"
+ },
+ "Проверьте интернет и откройте страницу снова.": {
+  "en": "Check your internet connection and open this page again.",
+  "uk": "Перевірте інтернет і відкрийте сторінку знову.",
+  "pl": "Sprawdź internet i otwórz stronę ponownie."
+ },
+ "Здесь появятся дополнения, которые проверил автор Hyperion.": {
+  "en": "Add-ons checked by the author of Hyperion will appear here.",
+  "uk": "Тут з’являться доповнення, які перевірив автор Hyperion.",
+  "pl": "Tutaj pojawią się dodatki sprawdzone przez autora Hyperion."
+ },
+ "Дополнение": {
+  "en": "Add-on",
+  "uk": "Доповнення",
+  "pl": "Dodatek"
+ },
+ "Эту страницу сделал автор дополнения. Не вводите здесь пароли.": {
+  "en": "This page was made by the author of the add-on. Don’t enter passwords here.",
+  "uk": "Цю сторінку зробив автор доповнення. Не вводьте тут паролі.",
+  "pl": "Tę stronę stworzył autor dodatku. Nie wpisuj tu haseł."
+ },
+ "Дополнение сейчас не работает": {
+  "en": "The add-on isn’t running",
+  "uk": "Доповнення зараз не працює",
+  "pl": "Dodatek teraz nie działa"
+ },
+ "Включите его на странице «Дополнения».": {
+  "en": "Turn it on from the Add-ons page.",
+  "uk": "Увімкніть його на сторінці «Доповнення».",
+  "pl": "Włącz go na stronie „Dodatki”."
+ },
+ "Открыть «Дополнения»": {
+  "en": "Open Add-ons",
+  "uk": "Відкрити «Доповнення»",
+  "pl": "Otwórz „Dodatki”"
+ },
+ "Включить режим разработчика?": {
+  "en": "Turn on developer mode?",
+  "uk": "Увімкнути режим розробника?",
+  "pl": "Włączyć tryb programisty?"
+ },
+ "У дополнений нет доступа к вашим файлам и паролю.": {
+  "en": "Add-ons can’t access your files or password.",
+  "uk": "Доповнення не мають доступу до ваших файлів і пароля.",
+  "pl": "Dodatki nie mają dostępu do Twoich plików i hasła."
+ },
+ "Включить": {
+  "en": "Turn on",
+  "uk": "Увімкнути",
+  "pl": "Włącz"
+ },
+ "Сейчас закрыто: интернет есть только у дополнений из каталога.": {
+  "en": "Blocked for now: only add-ons from the catalog can use the internet.",
+  "uk": "Зараз закрито: інтернет є лише в доповнень із каталогу.",
+  "pl": "Teraz zablokowane: z internetu mogą korzystać tylko dodatki z katalogu."
+ },
+ "Выходить в интернет: {}": {
+  "en": "Use the internet: {}",
+  "uk": "Виходити в інтернет: {}",
+  "pl": "Łączyć się z internetem: {}"
+ },
+ "Дополнение видит вашу медиатеку и выходит в интернет. Список вашей музыки может уйти на {}.": {
+  "en": "The add-on can see your library and use the internet. A list of your music may be sent to {}.",
+  "uk": "Доповнення бачить вашу медіатеку й виходить в інтернет. Список вашої музики може піти на {}.",
+  "pl": "Dodatek widzi Twoją bibliotekę i łączy się z internetem. Lista Twojej muzyki może trafić do {}."
+ },
+ "Дополнение видит, что вы слушаете, и выходит в интернет. Эти сведения могут уйти на {}.": {
+  "en": "The add-on can see what you listen to and use the internet. This information may be sent to {}.",
+  "uk": "Доповнення бачить, що ви слухаєте, і виходить в інтернет. Ці відомості можуть піти на {}.",
+  "pl": "Dodatek widzi, czego słuchasz, i łączy się z internetem. Te informacje mogą trafić do {}."
+ },
+ "Дополнения из файлов смогут выходить в интернет и отправлять туда всё, что им разрешено видеть, например список вашей музыки. Включайте, только если пишете дополнения сами или доверяете автору.": {
+  "en": "Add-ons installed from files will be able to use the internet and send anything they are allowed to see, such as a list of your music. Turn this on only if you write add-ons yourself or trust the author.",
+  "uk": "Доповнення з файлів зможуть виходити в інтернет і надсилати туди все, що їм дозволено бачити, наприклад список вашої музики. Вмикайте, лише якщо пишете доповнення самі або довіряєте автору.",
+  "pl": "Dodatki z plików będą mogły łączyć się z internetem i wysyłać wszystko, co mogą widzieć, na przykład listę Twojej muzyki. Włącz tylko wtedy, gdy sam tworzysz dodatki lub ufasz autorowi."
+ },
+ "{} скачивание": {
+  "en": [
+   "{} download",
+   "{} downloads"
+  ],
+  "uk": [
+   "{} завантаження",
+   "{} завантаження",
+   "{} завантажень"
+  ],
+  "pl": [
+   "{} pobranie",
+   "{} pobrania",
+   "{} pobrań"
+  ]
+ },
+ "Треки, на которых вы нажмёте пункт этого дополнения, и текст с его страницы могут уйти на {}.": {
+  "en": "Tracks you choose this add-on’s menu item for and text from its page may be sent to {}.",
+  "uk": "Треки, на яких ви натиснете пункт цього доповнення, і текст з його сторінки можуть піти на {}.",
+  "pl": "Utwory, na których użyjesz tego dodatku, i tekst z jego strony mogą trafić do {}."
+ },
+ "Это дополнение оказалось вредным и убрано из каталога. Удалите этот файл.": {
+  "en": "This add-on turned out to be harmful and was removed from the catalog. Delete this file.",
+  "uk": "Це доповнення виявилося шкідливим, і його прибрано з каталогу. Видаліть цей файл.",
+  "pl": "Ten dodatek okazał się szkodliwy i został usunięty z katalogu. Usuń ten plik."
+ },
+ "Дополнение оказалось вредным и убрано из каталога. Удалите его.": {
+  "en": "This add-on turned out to be harmful and was removed from the catalog. Delete it.",
+  "uk": "Доповнення виявилося шкідливим, і його прибрано з каталогу. Видаліть його.",
+  "pl": "Dodatek okazał się szkodliwy i został usunięty z katalogu. Usuń go."
+ },
+ "Не проверено": {
+  "en": "Not verified",
+  "uk": "Не перевірено",
+  "pl": "Niesprawdzony"
+ },
+ "Режим разработчика дополнения интернет": {
+  "en": "Developer mode add-ons internet",
+  "uk": "Режим розробника доповнення інтернет",
+  "pl": "Tryb programisty dodatki internet"
+ }
+}

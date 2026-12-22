@@ -1,0 +1,84 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+export component ScrollView {
+    in property <bool> enabled: true;
+    in property <length> bar-top: 0;
+    in property <length> bar-bottom: 0;
+    in property <length> bar-out: 0;
+    out property <length> visible-width <=> fl.width;
+    out property <length> visible-height <=> fl.height;
+    in-out property <length> content-width <=> fl.content-width;
+    in-out property <length> content-height <=> fl.content-height;
+    in-out property <length> content-x <=> fl.content-x;
+    in-out property <length> content-y <=> fl.content-y;
+    callback scrolled <=> fl.flicked;
+
+    min-height: 50px;
+    min-width: 50px;
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    preferred-height: 100%;
+    preferred-width: 100%;
+
+    property <length> range: fl.content-height - fl.height;
+    property <length> track: root.height - root.bar-top - root.bar-bottom - 4px;
+    property <length> thumb-h: root.range <= 0px ? 0px : max(28px, root.track * (fl.height / fl.content-height));
+    property <length> thumb-y: root.bar-top + (root.range <= 0px ? 0px : (root.track - root.thumb-h) * (-fl.content-y / root.range));
+    property <bool> shown: root.range > 0px && (area.has-hover || bar.has-hover || bar.pressed);
+
+    area := TouchArea {
+        width: root.width;
+        height: root.height;
+        fl := Flickable {
+            width: root.width;
+            height: root.height;
+            mouse-drag-pan-enabled: false;
+            @children
+        }
+    }
+
+    Rectangle {
+        x: root.width - 9px + root.bar-out;
+        y: root.thumb-y;
+        width: 6px;
+        height: root.thumb-h;
+        border-radius: 3px;
+        background: bar.pressed ? #ffffffa8 : bar.has-hover ? #ffffff80 : #ffffff4a;
+        animate background { duration: 120ms; easing: ease-out; }
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: 250ms; }
+    }
+
+    bar := TouchArea {
+        x: root.width - 12px + root.bar-out;
+        y: root.bar-top;
+        width: 12px;
+        height: root.track;
+        enabled: root.enabled && root.range > 0px;
+        property <length> grab-y;
+        property <length> grab-pos;
+        function to(pos: length) {
+            fl.content-y = -max(0px, min(root.range, pos));
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                if self.mouse-y < root.thumb-y - root.bar-top || self.mouse-y > root.thumb-y - root.bar-top + root.thumb-h {
+                    self.to((self.mouse-y - root.thumb-h / 2) * (root.range / max(1px, root.track - root.thumb-h)));
+                }
+                self.grab-y = self.mouse-y;
+                self.grab-pos = -fl.content-y;
+            }
+        }
+        moved => {
+            if self.pressed {
+                self.to(self.grab-pos + (self.mouse-y - self.grab-y) * (root.range / max(1px, root.track - root.thumb-h)));
+            }
+        }
+    }
+}
+
+export component ListView inherits ScrollView {
+    @children
+}

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: hyperion
+    attributes:
+      label: Hyperion version
+      description: The small number in the bottom right corner of the window.
+    validations:
+      required: true
+  - type: input
+    id: spotify
+    attributes:
+      label: Spotify version
+      description: "In the regular Spotify window: menu, Help, About Spotify."
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 25H2
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Attach the file `%LOCALAPPDATA%\Hyperion\hyperion.log`. Paste this path into the address bar of File Explorer to open it.
+        Everything you post here is public. Read the file first and delete personal data: your Windows and Spotify user names, links to playlists and tracks.
+    validations:
+      required: true

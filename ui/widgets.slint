@@ -1,0 +1,960 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { VisStore } from "vis.slint";
+import { Act, AddonAct, Ic, Store, Frame } from "store.slint";
+
+export component Reveal inherits Rectangle {
+    in property <bool> on: true;
+    in property <length> dx;
+    in property <length> dy;
+    in property <duration> time: Ui.t-enter;
+    in property <duration> wait: 20ms;
+    in property <bool> hold;
+    property <bool> kicked;
+    property <bool> shown: root.on && root.kicked;
+    Timer {
+        interval: root.wait;
+        running: !root.kicked;
+        triggered => {
+            if !root.hold {
+                root.kicked = true;
+            }
+        }
+    }
+    body := Rectangle {
+        x: root.shown ? 0 : root.dx;
+        y: root.shown ? 0 : root.dy;
+        width: 100%;
+        height: 100%;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: root.shown ? root.time : root.time * 0.6; easing: root.shown ? Ui.e-in : Ui.e-out; }
+        animate x, y { duration: root.shown ? root.time * 1.2 : root.time * 0.6; easing: root.shown ? Ui.e-move : Ui.e-out; }
+        @children
+    }
+}
+
+export component Leave inherits Rectangle {
+    in property <length> dx;
+    in property <length> dy;
+    in property <duration> time: Ui.t-out;
+    property <bool> gone;
+    Timer {
+        interval: 20ms;
+        running: !root.gone;
+        triggered => {
+            root.gone = true;
+        }
+    }
+    Rectangle {
+        x: root.gone ? root.dx : 0;
+        y: root.gone ? root.dy : 0;
+        width: 100%;
+        height: 100%;
+        opacity: root.gone ? 0 : 1;
+        animate opacity, x, y { duration: root.time; easing: Ui.e-out; }
+        @children
+    }
+}
+
+export component PopPanel inherits Rectangle {
+    in property <length> lift: -4px;
+    preferred-height: lay.preferred-height;
+    min-height: lay.min-height;
+    property <bool> kicked;
+    Timer {
+        interval: 20ms;
+        running: !root.kicked;
+        triggered => {
+            root.kicked = true;
+        }
+    }
+    body := Rectangle {
+        y: root.kicked ? 0 : root.lift;
+        width: 100%;
+        height: 100%;
+        background: Theme.pop;
+        border-radius: Ui.r-menu;
+        drop-shadow-blur: 16px;
+        drop-shadow-color: Theme.shadow;
+        opacity: root.kicked ? 1 : 0;
+        animate opacity, y { duration: Ui.t-pop; easing: Ui.e-in; }
+        lay := VerticalLayout {
+            @children
+        }
+    }
+}
+
+export component Tip inherits Rectangle {
+    in property <string> text;
+    in property <bool> hover;
+    in property <bool> pressed;
+    in property <bool> end;
+    in property <bool> start;
+    in property <bool> below;
+    property <bool> on;
+    property <bool> done;
+    changed hover => {
+        if !self.hover {
+            root.on = false;
+            root.done = false;
+        }
+    }
+    changed pressed => {
+        if self.pressed {
+            root.on = false;
+            root.done = true;
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: root.hover && !root.pressed && !root.on && !root.done && root.text != "";
+        triggered => {
+            root.on = true;
+        }
+    }
+    Rectangle {
+        width: tt.preferred-width + 2 * Ui.s3;
+        height: tt.preferred-height + 2 * Ui.s2;
+        x: root.start ? 0 : root.end ? root.width - self.width : (root.width - self.width) / 2;
+        y: root.below ? root.height + Ui.s2 : -self.height - Ui.s2;
+        background: Theme.pop;
+        border-radius: Ui.r-menu;
+        drop-shadow-blur: Ui.s3;
+        drop-shadow-color: Theme.shadow;
+        opacity: root.on ? 1 : 0;
+        visible: self.opacity > 0;
+        animate opacity { duration: root.on ? Ui.t-pop : Ui.t-out; easing: root.on ? Ui.e-in : Ui.e-out; }
+        tt := Text {
+            text: root.text;
+            font-size: Ui.fs-cap;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component WinButton inherits Rectangle {
+    in property <string> d;
+    in property <bool> danger;
+    in property <bool> hover-ext;
+    in property <bool> down-ext;
+    callback clicked();
+    width: Frame.btn-w;
+    height: Frame.btn-h;
+    property <bool> hot: ta.has-hover || root.hover-ext;
+    property <bool> down: ta.pressed || root.down-ext;
+    background: root.danger ? (root.down ? #c42b1cd0 : root.hot ? #c42b1c : #c42b1c00) : (root.down ? #ffffff0e : root.hot ? #ffffff16 : #ffffff00);
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    Path {
+        width: 10px;
+        height: 10px;
+        commands: root.d;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        fit: fill;
+        stroke: root.danger && root.hot ? #ffffff : root.hot ? Theme.ink : Theme.mute;
+        animate stroke { duration: Ui.t-hover; easing: ease-out; }
+        stroke-width: 1px;
+        fill: transparent;
+    }
+    ta := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Icon {
+    in property <string> d;
+    in property <length> size: 18px;
+    in property <brush> color: Theme.mute;
+    in property <float> weight: 2;
+    in property <bool> filled;
+    in property <bool> solid;
+    in property <string> cut;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        commands: root.d;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fit: fill;
+        fill: root.filled || root.solid ? root.color : transparent;
+        stroke: root.filled ? transparent : root.color;
+        stroke-width: root.size * root.weight / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    if root.cut != "": Path {
+        width: 100%;
+        height: 100%;
+        commands: root.cut;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fit: fill;
+        fill: Theme.panel;
+    }
+}
+
+export component Glyph inherits Image {
+    in property <length> size: Ui.icon-small;
+    in property <brush> tint: Theme.mute;
+    width: root.size;
+    height: root.size;
+    colorize: root.tint;
+}
+
+export component Sign inherits Rectangle {
+    in property <string> d;
+    in property <image> pic;
+    in property <length> size: Ui.icon;
+    in property <brush> tint: Theme.mute;
+    width: root.size;
+    height: root.size;
+    if root.d != "": Icon {
+        d: root.d;
+        size: root.size;
+        color: root.tint;
+    }
+    if root.d == "": Glyph {
+        source: root.pic;
+        size: root.size;
+        tint: root.tint;
+    }
+}
+
+export component NoteLine inherits HorizontalLayout {
+    in property <image> pic;
+    in property <string> text;
+    in property <brush> tint: Theme.mute;
+    in property <brush> color: Theme.ink;
+    in property <length> font-size: Ui.fs-body;
+    spacing: Ui.s3;
+    VerticalLayout {
+        alignment: start;
+        padding-top: Ui.icon-dy;
+        Glyph {
+            source: root.pic;
+            tint: root.tint;
+        }
+    }
+    Text {
+        text: root.text;
+        font-size: root.font-size;
+        color: root.color;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+export component ActMenu inherits Rectangle {
+    in property <[Act]> acts;
+    in property <bool> enabled: true;
+    in property <length> menu-w: Ui.ctx-w;
+    in property <int> rows;
+    in property <int> seps;
+    in property <bool> hover;
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    callback pick(string);
+    in property <string> uri;
+    in property <string> title;
+    in property <string> by;
+    property <[AddonAct]> more: root.uri.starts-with("spotify:track:") ? Store.addon-track-acts : root.uri.starts-with("spotify:playlist:") ? Store.addon-list-acts : [];
+    out property <length> menu-h: root.rows * Ui.menu-row-h + root.seps * (2 * Ui.s2 + 1px) + 2 * Ui.s2 + (root.more.length > 0 ? root.more.length * Ui.menu-addon-h + 2 * Ui.s2 + 1px : 0px);
+    out property <length> at-x;
+    out property <bool> at-end;
+    out property <length> at-top;
+    out property <length> at-bottom;
+    out property <bool> at-up: root.absolute-position.y + root.at-bottom + root.menu-h > Frame.win-h;
+    public function open(x: length, end: bool, top: length, bottom: length) {
+        root.at-x = x;
+        root.at-end = end;
+        root.at-top = top;
+        root.at-bottom = bottom;
+        pop.show();
+    }
+    property <int> clicks: Frame.click-seq;
+    changed clicks => {
+        if Frame.click-right && root.enabled && root.hover && abs(root.absolute-position.x + root.mouse-x - Frame.click-x) < 2px && abs(root.absolute-position.y + root.mouse-y - Frame.click-y) < 2px {
+            root.open(root.mouse-x, false, root.mouse-y, root.mouse-y);
+        }
+    }
+    pop := PopupWindow {
+        x: root.at-end ? root.at-x - root.menu-w : root.at-x;
+        y: root.at-up ? root.at-top - root.menu-h : root.at-bottom;
+        width: root.menu-w;
+        close-policy: close-on-click-outside;
+        PopPanel {
+            lift: root.at-up ? Ui.s2 : -Ui.s2;
+            VerticalLayout {
+                padding: Ui.s2;
+                for a in root.acts: VerticalLayout {
+                    if !a.hide && a.sep: Rectangle {
+                        height: 2 * Ui.s2 + 1px;
+                        Rectangle {
+                            x: Ui.s4;
+                            width: parent.width - 2 * Ui.s4;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                    }
+                    if !a.hide: Rectangle {
+                        height: Ui.menu-row-h;
+                        border-radius: Ui.r-menu - Ui.s2;
+                        background: ita.has-hover ? Theme.wash-chip : #ffffff00;
+                        animate background { duration: Ui.t-hover; easing: ease-out; }
+                        opacity: a.off ? Ui.disabled : 1;
+                        Text {
+                            x: Ui.s4;
+                            width: parent.width - 2 * Ui.s4;
+                            text: a.text;
+                            font-size: Ui.fs-title;
+                            color: Theme.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        ita := TouchArea {
+                            enabled: !a.off;
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.pick(a.id);
+                                pop.close();
+                            }
+                        }
+                    }
+                }
+                if root.more.length > 0: Rectangle {
+                    height: 2 * Ui.s2 + 1px;
+                    Rectangle {
+                        x: Ui.s4;
+                        width: parent.width - 2 * Ui.s4;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+                for a in root.more: Rectangle {
+                    height: Ui.menu-addon-h;
+                    border-radius: Ui.r-menu - Ui.s2;
+                    background: mta.has-hover ? Theme.wash-chip : #ffffff00;
+                    animate background { duration: Ui.t-hover; easing: ease-out; }
+                    VerticalLayout {
+                        x: Ui.s4;
+                        width: parent.width - 2 * Ui.s4 - Ui.icon - Ui.s3;
+                        height: 100%;
+                        alignment: center;
+                        spacing: Ui.gap-line;
+                        Text {
+                            text: a.text;
+                            font-size: Ui.fs-title;
+                            color: Theme.ink;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: a.by;
+                            font-size: Ui.fs-cap;
+                            color: Theme.mute;
+                            overflow: elide;
+                        }
+                    }
+                    Icon {
+                        x: parent.width - self.width - Ui.s4;
+                        y: (parent.height - self.height) / 2;
+                        d: Ic.puzzle;
+                        size: Ui.icon;
+                        color: Theme.mute;
+                    }
+                    mta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Store.addon-menu(a.id, root.uri, root.title, root.by);
+                            pop.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> d;
+    in property <length> size: 20px;
+    in property <bool> active;
+    in property <bool> filled;
+    in property <bool> enabled: true;
+    in property <brush> tint: Theme.mute;
+    in property <string> tip;
+    in property <bool> tip-end;
+    in property <bool> tip-below;
+    in property <length> box: root.size + 16px;
+    callback clicked();
+    width: root.box;
+    height: root.box;
+    border-radius: self.height / 2;
+    background: ta.pressed && root.enabled ? Theme.wash-press : ta.has-hover && root.enabled ? Theme.wash-hover : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    Icon {
+        d: root.d;
+        size: ta.pressed && root.enabled ? root.size * 0.86 : root.size;
+        filled: root.filled;
+        color: !root.enabled ? Theme.dim : root.active ? Theme.accent : ta.has-hover ? Theme.ink : root.tint;
+        animate size { duration: Ui.t-press; easing: ease-out; }
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if root.enabled {
+                root.clicked();
+            }
+        }
+    }
+    Tip {
+        text: root.tip;
+        hover: ta.has-hover;
+        pressed: ta.pressed;
+        end: root.tip-end;
+        below: root.tip-below;
+    }
+}
+
+export component Twice inherits Rectangle {
+    callback single();
+    callback double();
+    width: 0px;
+    height: 0px;
+    public function tap() {
+        if wait.running {
+            wait.running = false;
+            root.double();
+        } else {
+            wait.running = true;
+        }
+    }
+    wait := Timer {
+        interval: Ui.t-double;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.single();
+        }
+    }
+}
+
+export component LikeButton inherits Rectangle {
+    in property <bool> liked;
+    in property <bool> enabled: true;
+    in property <length> glyph: 19px;
+    in property <string> tip;
+    in property <bool> tip-end;
+    in property <bool> tip-below;
+    in property <bool> arm-click;
+    callback clicked();
+    callback double-clicked();
+    width: root.glyph + 15px;
+    height: self.width;
+    property <bool> armed;
+    if root.liked: Rectangle {
+        property <bool> big: !root.armed;
+        width: self.big ? (root.glyph > 24px ? root.glyph * 20 / 24 : root.glyph - 1px) : 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: ta.has-hover ? Theme.accent2 : Theme.accent;
+        animate width { duration: 300ms; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
+        animate background { duration: Ui.t-hover; easing: ease-out; }
+        Timer {
+            interval: 20ms;
+            running: !parent.big;
+            triggered => {
+                parent.big = true;
+                root.armed = false;
+            }
+        }
+        Icon {
+            d: Ic.check;
+            size: parent.width;
+            weight: 2.6;
+            color: Theme.on-light;
+        }
+    }
+    if !root.liked: Icon {
+        d: Ic.plus-circle;
+        size: ta.pressed && root.enabled ? root.glyph * 0.86 : root.glyph;
+        weight: root.glyph > 24px ? 1.6 : 1.7;
+        color: !root.enabled ? Theme.dim : ta.has-hover ? Theme.ink : Theme.mute;
+        animate size { duration: Ui.t-press; easing: ease-out; }
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if root.enabled {
+                if root.arm-click {
+                    root.armed = !root.liked;
+                    disarm.running = true;
+                }
+                root.clicked();
+            }
+        }
+        double-clicked => {
+            if root.enabled {
+                root.armed = !root.liked;
+                disarm.running = true;
+                root.double-clicked();
+            }
+        }
+    }
+    disarm := Timer {
+        interval: 1500ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.armed = false;
+        }
+    }
+    Tip {
+        text: root.enabled ? root.tip : "";
+        hover: ta.has-hover;
+        pressed: ta.pressed;
+        end: root.tip-end;
+        below: root.tip-below;
+    }
+}
+
+export component SpotifyButton inherits Rectangle {
+    callback clicked();
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background: ta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    Icon {
+        d: Ic.spotify;
+        filled: true;
+        size: ta.pressed ? 19px : 22px;
+        color: ta.has-hover ? #3be477 : Theme.spotify;
+        animate size { duration: Ui.t-press; easing: ease-out; }
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    Tip {
+        text: @tr("Открыть обычное окно Spotify");
+        hover: ta.has-hover;
+        pressed: ta.pressed;
+        end: true;
+    }
+}
+
+export component PlayButton inherits Rectangle {
+    in property <bool> playing;
+    in property <length> size: 48px;
+    in property <string> tip;
+    in property <bool> tip-below;
+    in property <bool> tip-start;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    property <length> d: ta.pressed ? root.size * 0.96 : ta.has-hover ? root.size * 1.06 : root.size;
+    Rectangle {
+        width: root.d;
+        height: root.d;
+        border-radius: self.width / 2;
+        property <color> soft: VisStore.accent.mix(VisStore.accent2, 0.42);
+        background: ta.pressed ? self.soft.darker(0.12) : ta.has-hover ? self.soft.brighter(0.08) : self.soft;
+        drop-shadow-blur: ta.has-hover ? 16px : 10px;
+        drop-shadow-color: #00000070;
+        animate width, height { duration: Ui.t-press; easing: ease-out; }
+        animate background { duration: Ui.t-color; easing: ease-in-out; }
+        if root.playing: Path {
+            width: root.d * 0.40;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            commands: "M6,5H10V19H6ZM14,5H18V19H14Z";
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: #02101a;
+        }
+        if !root.playing: Path {
+            height: root.d * 0.40;
+            width: self.height * 19 / 24;
+            x: (parent.width - self.width) / 2 + self.width * 0.1;
+            y: (parent.height - self.height) / 2;
+            commands: "M2,1.8C2,0.5 3.4,-0.2 4.5,0.5L20.1,10.4C21.1,11 21.1,13 20.1,13.6L4.5,23.5C3.4,24.2 2,23.5 2,22.2Z";
+            viewbox-x: 2;
+            viewbox-y: 0;
+            viewbox-width: 19;
+            viewbox-height: 24;
+            fit: fill;
+            fill: #02101a;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    Tip {
+        text: root.tip;
+        hover: ta.has-hover;
+        pressed: ta.pressed;
+        below: root.tip-below;
+        start: root.tip-start;
+    }
+}
+
+export component NowBars inherits Rectangle {
+    in property <bool> live: true;
+    width: Ui.icon-small;
+    height: Ui.icon-small;
+    property <float> t: root.live ? Store.eq-t : 0;
+    property <length> gap: (self.width - 3 * Ui.eq-bar) / 2;
+    pure function level(a: angle, b: angle) -> float {
+        return 0.22 + 0.78 * (0.5 + 0.5 * sin(a)) * (0.55 + 0.45 * (0.5 + 0.5 * sin(b)));
+    }
+    Rectangle {
+        x: 0;
+        y: parent.height - self.height;
+        width: Ui.eq-bar;
+        height: parent.height * (root.live ? root.level(root.t * 610deg + 20deg, root.t * 230deg + 70deg) : 0.45);
+        border-radius: Ui.eq-bar / 2;
+        background: Theme.accent;
+    }
+    Rectangle {
+        x: Ui.eq-bar + root.gap;
+        y: parent.height - self.height;
+        width: Ui.eq-bar;
+        height: parent.height * (root.live ? root.level(root.t * 770deg + 200deg, root.t * 170deg + 10deg) : 0.8);
+        border-radius: Ui.eq-bar / 2;
+        background: Theme.accent;
+    }
+    Rectangle {
+        x: 2 * (Ui.eq-bar + root.gap);
+        y: parent.height - self.height;
+        width: Ui.eq-bar;
+        height: parent.height * (root.live ? root.level(root.t * 530deg + 110deg, root.t * 290deg + 160deg) : 0.6);
+        border-radius: Ui.eq-bar / 2;
+        background: Theme.accent;
+    }
+}
+
+export component Cover inherits Rectangle {
+    in property <image> img;
+    in property <bool> has;
+    in property <bool> round;
+    in property <string> key;
+    in property <string> d: Ic.music;
+    border-radius: root.round ? self.width / 2 : Ui.r-cover;
+    background: Theme.panel2;
+    clip: true;
+    init => {
+        if !root.has && root.key != "" {
+            Store.want(root.key);
+        }
+    }
+    changed key => {
+        if root.key != "" {
+            Store.want(root.key);
+        }
+    }
+    if !root.has: Icon {
+        d: root.d;
+        size: min(root.width, root.height) * 0.38;
+        weight: 1.6;
+        color: Theme.dim;
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.img;
+        image-fit: cover;
+        opacity: root.has ? 1 : 0;
+        animate opacity { duration: Ui.t-enter; easing: Ui.e-in; }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <bool> live;
+    callback changed(float);
+    property <bool> dragging;
+    property <float> drag-v;
+    property <float> shown: root.dragging ? root.drag-v : root.value;
+    height: 16px;
+    Rectangle {
+        y: (parent.height - Ui.bar-h) / 2;
+        height: Ui.bar-h;
+        border-radius: Ui.bar-h / 2;
+        background: Theme.bar-bg;
+        Rectangle {
+            x: 0;
+            width: parent.width * max(0, min(1, root.shown));
+            border-radius: Ui.bar-h / 2;
+            background: ta.has-hover || root.dragging ? Theme.accent : Theme.ink;
+            animate background { duration: Ui.t-hover; easing: ease-out; }
+        }
+    }
+    if ta.has-hover || root.dragging: Rectangle {
+        x: parent.width * max(0, min(1, root.shown)) - 6px;
+        y: (parent.height - 12px) / 2;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: Theme.ink;
+        drop-shadow-blur: 4px;
+        drop-shadow-color: #00000080;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.dragging = true;
+                root.drag-v = max(0, min(1, self.mouse-x / self.width));
+            }
+            if e.kind == PointerEventKind.up && root.dragging {
+                root.dragging = false;
+                root.changed(root.drag-v);
+            }
+        }
+        moved => {
+            if root.dragging {
+                root.drag-v = max(0, min(1, self.mouse-x / self.width));
+                if root.live {
+                    root.changed(root.drag-v);
+                }
+            }
+        }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <length> pad: Ui.s4;
+    in property <bool> signed;
+    in property <string> icon;
+    in property <image> pic;
+    property <length> lead: root.signed ? Ui.icon-small + Ui.s3 : 0px;
+    out property <length> text-w: t.preferred-width;
+    callback clicked();
+    height: Ui.ctl-h;
+    width: t.preferred-width + root.lead + 2 * root.pad;
+    border-radius: self.height / 2;
+    background: root.on ? Theme.ink : ta.pressed ? Theme.wash-chip-press : ta.has-hover ? Theme.wash-chip-hover : Theme.wash-chip;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    if root.signed: Sign {
+        x: root.pad;
+        d: root.icon;
+        pic: root.pic;
+        size: Ui.icon-small;
+        tint: root.on ? Theme.on-light : Theme.mute;
+        animate tint { duration: Ui.t-hover; easing: ease-out; }
+    }
+    t := Text {
+        x: root.pad + root.lead;
+        text: root.text;
+        font-size: Ui.fs-body;
+        font-weight: 600;
+        color: root.on ? Theme.on-light : Theme.ink;
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Bleed inherits Rectangle {
+    height: inner.preferred-height;
+    inner := VerticalLayout {
+        x: -Ui.hover-out;
+        width: root.width + 2 * Ui.hover-out;
+        @children
+    }
+}
+
+export component CoverPick inherits Rectangle {
+    callback pick();
+    property <bool> hot: pta.has-hover;
+    border-radius: Ui.r-cover;
+    background: root.hot ? Theme.scrim : Theme.scrim.transparentize(1);
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    VerticalLayout {
+        alignment: center;
+        spacing: Ui.s3;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                d: Ic.pencil;
+                size: Ui.icon-hero;
+                weight: 1.6;
+                color: root.hot ? Theme.ink : Theme.ink.transparentize(1);
+                animate color { duration: Ui.t-hover; easing: ease-out; }
+            }
+        }
+        Text {
+            text: @tr("Выбрать фото");
+            font-size: Ui.fs-title;
+            font-weight: 600;
+            color: root.hot ? Theme.ink : Theme.ink.transparentize(1);
+            animate color { duration: Ui.t-hover; easing: ease-out; }
+            horizontal-alignment: center;
+        }
+    }
+    pta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.pick();
+        }
+    }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <string> d;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    in property <string> tip;
+    callback clicked();
+    height: Ui.ctl-h;
+    width: prow.preferred-width + 2 * Ui.s4;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.on ? Theme.accent : pta.has-hover ? Theme.ink : Theme.outline;
+    background: root.on ? Theme.accent.with-alpha(pta.has-hover ? 0.22 : 0.14) : pta.pressed ? Theme.wash-press : pta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate border-color, background { duration: Ui.t-hover; easing: ease-out; }
+    prow := HorizontalLayout {
+        x: Ui.s4;
+        spacing: Ui.s3;
+        if root.d != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                d: root.d;
+                size: Ui.icon-small;
+                color: root.on ? Theme.accent : Theme.ink;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: Ui.fs-body;
+            font-weight: 700;
+            color: root.on ? Theme.accent : Theme.ink;
+            vertical-alignment: center;
+        }
+    }
+    pta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    Tip {
+        text: root.enabled ? root.tip : "";
+        hover: pta.has-hover;
+        pressed: pta.pressed;
+    }
+}
+
+export component Button2 inherits Rectangle {
+    in property <string> text;
+    in property <image> pic;
+    in property <bool> enabled: true;
+    property <length> lead: root.pic.width > 0 ? Ui.icon-small + Ui.s3 : 0px;
+    callback clicked();
+    opacity: root.enabled ? 1 : Ui.disabled;
+    height: Ui.ctl-h;
+    width: t.preferred-width + root.lead + 2 * Ui.s5;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.ink : Theme.outline;
+    background: ta.pressed ? Theme.wash-press : ta.has-hover ? Theme.wash-hover : #ffffff00;
+    animate border-color, background { duration: Ui.t-hover; easing: ease-out; }
+    if root.pic.width > 0: Glyph {
+        x: Ui.s5;
+        source: root.pic;
+        tint: Theme.ink;
+    }
+    t := Text {
+        x: Ui.s5 + root.lead;
+        text: root.text;
+        font-size: Ui.fs-body;
+        font-weight: 700;
+        color: Theme.ink;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component TopBar inherits Rectangle {
+    in property <bool> on;
+    in property <brush> tint: Theme.panel;
+    in property <brush> wash: transparent;
+    y: 0;
+    height: Frame.row-h;
+    background: root.tint;
+    opacity: root.on ? 1 : 0;
+    animate opacity { duration: 150ms; }
+    Rectangle {
+        background: root.wash;
+    }
+}
+
+export component MeItem inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: Ui.menu-row-h;
+    border-radius: Ui.r-menu - Ui.s2;
+    background: mta.has-hover ? Theme.wash-chip : transparent;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    opacity: root.enabled ? 1 : Ui.disabled;
+    Icon {
+        x: Ui.s4;
+        d: root.icon;
+        size: Ui.icon;
+        color: mta.has-hover ? Theme.ink : Theme.mute;
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    Text {
+        x: Ui.s4 + Ui.icon + Ui.gap-cover;
+        text: root.text;
+        font-size: Ui.fs-title;
+        color: Theme.ink;
+        vertical-alignment: center;
+    }
+    mta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

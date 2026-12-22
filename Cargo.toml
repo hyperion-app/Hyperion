@@ -1,0 +1,121 @@
+[package]
+name = "hyperion"
+version = "0.1.56"
+edition = "2021"
+description = "Hyperion: лёгкое окно поверх официального ядра Spotify"
+
+[[bin]]
+name = "Hyperion"
+path = "src/main.rs"
+
+[dependencies]
+hyperion-shared = { path = "shared", features = ["addon"] }
+rquickjs = { version = "0.15", default-features = false, features = ["std", "allocator"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "renderer-femtovg", "raw-window-handle-06", "unstable-fontique-012", "unstable-winit-030"] }
+raw-window-handle = "0.6"
+tray-icon = "0.21"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+png = "0.18"
+zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }
+image-webp = "0.2"
+tiny-skia = "0.12"
+qrcode = { version = "0.14", default-features = false }
+windows = { version = "0.58", features = [
+  "implement",
+  "Win32_Security",
+  "Win32_Media_Audio",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_System_Registry",
+  "Win32_System_ProcessStatus",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_JobObjects",
+  "Foundation",
+  "Foundation_Collections",
+  "Media",
+  "Media_Control",
+  "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_Networking_WinHttp",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_SystemInformation",
+  "Win32_System_Time",
+  "Win32_System_WinRT",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_Globalization",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Kernel",
+  "Win32_System_WindowsProgramming",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
+  "Win32_Media_MediaFoundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+] }
+
+windows-core = "0.58"
+
+[dev-dependencies]
+base64 = "0.22"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[features]
+prof = []
+
+[workspace]
+members = ["shared", "setup", "release"]
+default-members = ["."]
+exclude = ["vendor"]
+
+[patch.crates-io]
+i-slint-renderer-software = { path = "vendor/i-slint-renderer-software" }
+femtovg = { path = "vendor/femtovg" }
+i-slint-renderer-femtovg = { path = "vendor/i-slint-renderer-femtovg" }
+
+[profile.release]
+opt-level = "s"
+lto = false
+codegen-units = 16
+incremental = true
+panic = "abort"
+strip = true
+
+[profile.release.package.femtovg]
+opt-level = 3
+[profile.release.package.i-slint-renderer-femtovg]
+opt-level = 3
+[profile.release.package.i-slint-core]
+opt-level = 3
+[profile.release.package.lyon_path]
+opt-level = 3
+[profile.release.package.lyon_geom]
+opt-level = 3
+[profile.release.package.lyon_extra]
+opt-level = 3
+[profile.release.package.hyperion]
+opt-level = 3
+strip = true
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
+incremental = false
+
+[profile.prof]
+inherits = "dist"
+strip = false
+debug = "line-tables-only"

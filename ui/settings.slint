@@ -1,0 +1,936 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Ic, Pic, Store, Imp, Frame } from "store.slint";
+import { PopPanel, Icon, Sign, IconButton, Bar, Chip, Button2, TopBar } from "widgets.slint";
+import { ImpButton } from "import.slint";
+
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <bool> enabled: true;
+    opacity: root.enabled ? 1 : Ui.disabled;
+    callback toggled(bool);
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.on ? Theme.accent : Theme.wash-chip-press;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    Rectangle {
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.on ? Theme.on-light : #ffffff;
+        animate x { duration: Ui.t-pop; easing: Ui.e-move; }
+        animate background { duration: Ui.t-hover; easing: ease-out; }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.toggled(!root.on);
+        }
+    }
+}
+
+export component Select inherits Rectangle {
+    in property <[string]> options;
+    in property <int> value;
+    in property <int> first: 0;
+    in property <bool> enabled: true;
+    in property <bool> fit;
+    in property <[image]> pics;
+    in property <int> mono: -1;
+    in property <length> max-w: 10000px;
+    property <length> lead: root.pics.length > 0 ? Ui.icon + Ui.s3 : 0px;
+    property <length> around: root.lead + Ui.s4 + Ui.s3 + 14px + Ui.s4 + Ui.s3;
+    callback picked(int);
+    height: Ui.ctl-h;
+    width: min(root.max-w, max(root.fit ? 0px : 150px, root.around + t.preferred-width));
+    border-radius: Ui.r-row;
+    background: !root.enabled ? Theme.wash-field : ta.pressed ? #ffffff26 : ta.has-hover ? Theme.wash-press : Theme.wash-field;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    opacity: root.enabled ? 1 : Ui.disabled;
+    if root.pics.length > 0: Image {
+        x: Ui.s4;
+        width: Ui.icon;
+        height: Ui.icon;
+        source: root.pics[root.value - root.first];
+        colorize: root.value - root.first == root.mono ? Theme.mute : transparent;
+    }
+    t := Text {
+        x: Ui.s4 + root.lead;
+        width: min(self.preferred-width, root.width - root.around);
+        text: root.options[root.value - root.first];
+        font-size: Ui.fs-body;
+        color: Theme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Icon {
+        x: parent.width - Ui.icon-small - Ui.s4;
+        y: (parent.height - Ui.icon-small) / 2;
+        filled: true;
+        d: "M7,9.5L12,14.5L17,9.5H7Z";
+        size: Ui.icon-small;
+        color: Theme.mute;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            pop.show();
+        }
+    }
+    pop := PopupWindow {
+        x: root.width - max(root.width, 180px);
+        y: root.height + 4px;
+        width: max(root.width, 180px);
+        PopPanel {
+            VerticalLayout {
+                padding: Ui.s2;
+                for o[i] in root.options: Rectangle {
+                    height: Ui.menu-row-h;
+                    border-radius: Ui.r-menu - Ui.s2;
+                    background: ota.has-hover ? Theme.wash-chip : #ffffff00;
+                    animate background { duration: Ui.t-hover; easing: ease-out; }
+                    if root.pics.length > 0: Image {
+                        x: Ui.s4;
+                        width: Ui.icon;
+                        height: Ui.icon;
+                        source: root.pics[i];
+                        colorize: i == root.mono ? Theme.mute : transparent;
+                    }
+                    Text {
+                        x: Ui.s4 + (root.pics.length > 0 ? Ui.icon + Ui.gap-cover : 0px);
+                        width: parent.width - self.x - Ui.s4;
+                        overflow: elide;
+                        text: o;
+                        font-size: Ui.fs-title;
+                        color: i + root.first == root.value ? Theme.accent : Theme.ink;
+                        vertical-alignment: center;
+                    }
+                    ota := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.picked(i + root.first);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingRow inherits HorizontalLayout {
+    in property <string> icon;
+    in property <image> pic;
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> bare;
+    spacing: Ui.s5;
+    padding-top: Ui.s4;
+    padding-bottom: Ui.s4;
+    if !root.bare: VerticalLayout {
+        alignment: center;
+        Sign {
+            d: root.icon;
+            pic: root.pic;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: Ui.gap-line;
+        Text {
+            text: root.title;
+            font-size: Ui.fs-title;
+            color: Theme.ink;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+export component SetSection inherits VerticalLayout {
+    in property <string> icon;
+    in property <image> pic;
+    in property <string> title;
+    in property <bool> bare;
+    out property <bool> any: body.preferred-height > 0px;
+    padding-top: root.any ? Ui.gap-block : 0px;
+    spacing: root.any ? Ui.s3 : 0px;
+    if root.any && root.title != "": HorizontalLayout {
+        spacing: Ui.s3;
+        if !root.bare: VerticalLayout {
+            alignment: center;
+            Sign {
+                d: root.icon;
+                pic: root.pic;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.title;
+            font-size: Ui.fs-panel;
+            font-weight: 700;
+            color: Theme.ink;
+        }
+    }
+    card := Rectangle {
+        visible: root.any;
+        height: root.any ? self.preferred-height : 0px;
+        border-radius: Ui.r-panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.panel2.with-alpha(0.55);
+        VerticalLayout {
+            padding-left: Ui.s5;
+            padding-right: Ui.s5;
+            padding-top: Ui.s2;
+            padding-bottom: Ui.s2;
+            body := VerticalLayout {
+                spacing: 0px;
+                @children
+            }
+        }
+    }
+}
+
+export component SetSearch inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: @tr("Поиск настроек");
+    callback edited();
+    property <length> tx: Ui.s4 + Ui.icon-small + Ui.s3;
+    property <length> clear-w: Ui.icon-small + 16px;
+    height: Ui.field-h;
+    border-radius: Ui.r-row;
+    background: si.has-focus ? Theme.wash-field-focus : sa.has-hover ? Theme.wash-field-hover : Theme.wash-field;
+    border-width: si.has-focus ? 2px : 1px;
+    border-color: si.has-focus ? Theme.ink : sa.has-hover ? Theme.outline-soft : transparent;
+    animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+    property <int> clicks: Frame.click-seq;
+    changed clicks => {
+        if si.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+            si.clear-focus();
+        }
+    }
+    sa := TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            si.focus();
+        }
+    }
+    Icon {
+        x: Ui.s4;
+        y: (parent.height - self.height) / 2;
+        d: Ic.search;
+        size: Ui.icon-small;
+        color: si.has-focus ? Theme.ink : Theme.mute;
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    si := TextInput {
+        x: root.tx;
+        width: root.width - root.tx - root.clear-w - Ui.s1;
+        height: root.height;
+        text <=> root.text;
+        font-size: Ui.fs-body;
+        color: Theme.ink;
+        vertical-alignment: center;
+        single-line: true;
+        edited => {
+            root.edited();
+        }
+    }
+    if root.text == "": Text {
+        x: root.tx;
+        height: root.height;
+        text: root.placeholder;
+        font-size: Ui.fs-body;
+        color: Theme.dim;
+        vertical-alignment: center;
+    }
+    if root.text != "": IconButton {
+        x: root.width - self.width - Ui.s1;
+        y: (root.height - self.height) / 2;
+        d: Ic.close;
+        size: Ui.icon-small;
+        tip: @tr("Очистить");
+        tip-below: true;
+        clicked => {
+            root.text = "";
+            root.edited();
+            si.focus();
+        }
+    }
+}
+
+export component SetImport inherits Rectangle {
+    in property <length> cw;
+    property <bool> hot: ta.has-hover;
+    property <length> mark: 40px;
+    property <length> marks-w: 3 * root.mark + 2 * Ui.s3;
+    property <string> btn-text: Imp.busy ? @tr("Открыть") : @tr("Перенести");
+    bm := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: root.btn-text;
+        font-size: Ui.fs-body;
+        font-weight: 700;
+    }
+    property <length> free: root.cw - 2 * Ui.s5 - (bm.preferred-width + 2 * Ui.s6) - Ui.s5;
+    property <bool> marks: root.free - root.marks-w - Ui.s5 >= Ui.set-text-min;
+    property <bool> stack: root.free < Ui.set-text-min;
+    border-radius: Ui.r-panel;
+    border-width: 1px;
+    border-color: root.hot ? Theme.outline-soft : Theme.line;
+    background: ta.pressed ? Theme.wash-chip-hover : root.hot ? Theme.wash-chip : Theme.wash-field;
+    animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Imp.open();
+        }
+    }
+    HorizontalLayout {
+        padding: Ui.s5;
+        spacing: Ui.s5;
+        if root.marks: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: Ui.s3;
+                for m in [
+                    { logo: @image-url("../assets/services/yandexmusic.svg"), tint: Theme.svc-yandex },
+                    { logo: @image-url("../assets/services/youtubemusic.svg"), tint: Theme.svc-youtube },
+                    { logo: @image-url("../assets/services/vk.svg"), tint: Theme.svc-vk },
+                ]: Rectangle {
+                    width: root.mark;
+                    height: root.mark;
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: root.mark * 2;
+                        height: root.mark * 2;
+                        background: @radial-gradient(circle, m.tint.with-alpha(0.45) 0%, m.tint.with-alpha(0.12) 45%, m.tint.with-alpha(0) 70%);
+                        opacity: root.hot ? 1 : 0.5;
+                        animate opacity { duration: Ui.t-hover; easing: ease-out; }
+                    }
+                    Image {
+                        width: root.mark;
+                        height: root.mark;
+                        source: m.logo;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Ui.gap-line;
+            Text {
+                text: @tr("Перенос музыки");
+                font-size: Ui.fs-lead;
+                font-weight: 700;
+                color: Theme.ink;
+            }
+            Text {
+                text: Imp.busy ? Imp.status : @tr("Плейлист из Яндекс Музыки, YouTube Music или VK Музыки станет закрытым плейлистом в Spotify.");
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                wrap: word-wrap;
+            }
+            if root.stack: HorizontalLayout {
+                padding-top: Ui.s4 - Ui.gap-line;
+                alignment: start;
+                ImpButton {
+                    text: root.btn-text;
+                    clicked => {
+                        Imp.open();
+                    }
+                }
+            }
+        }
+        if !root.stack: VerticalLayout {
+            alignment: center;
+            ImpButton {
+                text: root.btn-text;
+                clicked => {
+                    Imp.open();
+                }
+            }
+        }
+    }
+}
+
+export component SettingsView inherits Rectangle {
+    in-out property <string> query;
+    property <string> qn: root.norm(root.query);
+    pure function norm(s: string) -> string {
+        return s.to-lowercase().replace-all(" ", "").replace-all("ё", "е");
+    }
+    pure function hit(words: string) -> bool {
+        return root.qn == "" || root.norm(words).replace-all(root.qn, "") != root.norm(words);
+    }
+    changed query => {
+        sv.content-y = 0;
+        root.jump = -1;
+    }
+    property <string> w-import: @tr("Перенос музыки импорт Яндекс Музыка YouTube Music VK Музыка ВКонтакте плейлист");
+    property <string> w-fade: @tr("Воспроизведение Плавный переход между треками кроссфейд crossfade");
+    property <string> w-account: @tr("Spotify Аккаунт и остальные настройки обычное окно выйти войти сменить язык");
+    property <bool> found: root.hit(root.w-import) || s0.any || s1.any || s2.any || s3.any || s5.any;
+
+    property <[string]> names: [@tr("Звук"), @tr("Воспроизведение"), @tr("Вид"), @tr("Запуск и память"), "Spotify", @tr("Обновления")];
+    nm := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: root.names[0] + root.names[1] + root.names[2] + root.names[3] + root.names[4] + root.names[5];
+        font-size: Ui.fs-body;
+        font-weight: 600;
+    }
+    property <length> nav-w: root.width - 2 * Ui.page-x;
+    tm := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: @tr("Настройки");
+        font-size: Ui.fs-page;
+        font-weight: 800;
+    }
+    property <bool> find-under: tm.preferred-width + Ui.s5 + Ui.find-w > root.nav-w;
+    property <length> nav-need: nm.preferred-width + 5 * Ui.gap-ctl;
+    property <bool> nav-on: root.qn == "" && root.nav-need + 12 * Ui.s3 <= root.nav-w;
+    property <length> nav-signs: 6 * (Ui.icon-small + Ui.s3);
+    property <bool> nav-signed: root.nav-need + root.nav-signs + 12 * Ui.s3 <= root.nav-w;
+    property <length> chip-pad: root.nav-need + (root.nav-signed ? root.nav-signs : 0px) + 12 * Ui.s4 <= root.nav-w ? Ui.s4 : Ui.s3;
+    property <[string]> signs: [Ic.headphones, Ic.play-circle, Ic.window, Ic.rocket, "", Ic.refresh];
+    property <length> dock-y: Frame.row-h + Ui.s3;
+    property <length> dock-h: root.dock-y + Ui.ctl-h + Ui.s3;
+    property <length> land: root.dock-h + Ui.s3;
+    property <length> nav-flow-y: nav-slot.y + Ui.gap-block + sv.content-y;
+    property <bool> docked: root.nav-on && root.nav-flow-y <= root.dock-y;
+    property <length> range: max(0px, sv.content-height - sv.visible-height);
+    pure function top-of(i: int) -> length {
+        return Ui.gap-block + (i == 0 ? s0.y : i == 1 ? s1.y : i == 2 ? s2.y : i == 3 ? s3.y : i == 4 ? s4.y : s5.y);
+    }
+    property <length> at: -sv.content-y + root.land + 1px;
+    property <int> spy: root.range > 0px && -sv.content-y >= root.range - 1px ? 5 : root.top-of(5) <= root.at ? 5 : root.top-of(4) <= root.at ? 4 : root.top-of(3) <= root.at ? 3 : root.top-of(2) <= root.at ? 2 : root.top-of(1) <= root.at ? 1 : root.top-of(0) <= root.at ? 0 : -1;
+    property <int> jump: -1;
+    property <length> jump-y;
+    property <int> cur: root.jump >= 0 && abs(sv.content-y - root.jump-y) < 1px ? root.jump : root.spy;
+    function go(i: int) {
+        root.jump-y = -clamp(root.top-of(i) - root.land, 0px, root.range);
+        sv.content-y = root.jump-y;
+        root.jump = i;
+    }
+
+    sv := ScrollView {
+        bar-top: root.nav-on ? max(Frame.bar-top, root.dock-h) : Frame.bar-top;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-top: Ui.page-top;
+            padding-bottom: Ui.page-bottom + Frame.page-tail;
+            spacing: 0px;
+            HorizontalLayout {
+                spacing: Ui.s5;
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Настройки");
+                    font-size: Ui.fs-page;
+                    font-weight: 800;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    if !root.find-under: SetSearch {
+                        width: Ui.find-w;
+                        text <=> root.query;
+                    }
+                }
+            }
+            if root.find-under: VerticalLayout {
+                padding-top: Ui.s5;
+                SetSearch {
+                    text <=> root.query;
+                }
+            }
+            if root.hit(root.w-import): VerticalLayout {
+                padding-top: Ui.gap-block;
+                SetImport {
+                    cw: root.nav-w;
+                }
+            }
+            nav-slot := Rectangle {
+                height: root.nav-on ? Ui.gap-block + Ui.ctl-h : 0px;
+            }
+            if root.qn != "" && !root.found && !root.hit(root.w-account): VerticalLayout {
+                padding-top: Ui.gap-block;
+                Text {
+                    text: @tr("Ничего не нашлось");
+                    font-size: Ui.fs-title;
+                    color: Theme.mute;
+                }
+            }
+            s0 := SetSection {
+                icon: Ic.headphones;
+                title: @tr("Звук");
+                if !Store.s-ready && root.qn == "": HorizontalLayout {
+                    padding-top: Ui.s4;
+                    padding-bottom: Ui.s4;
+                    Text {
+                        text: @tr("Загружаю настройки Spotify…");
+                        font-size: Ui.fs-title;
+                        color: Theme.mute;
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Качество стриминга битрейт")): SettingRow {
+                    icon: Ic.audio-lines;
+                    title: @tr("Качество стриминга");
+                    VerticalLayout {
+                        alignment: center;
+                        Select {
+                            fit: root.find-under;
+                            options: Store.s-quality-max >= 5 ? [@tr("Авто"), @tr("Низкое"), @tr("Обычное"), @tr("Высокое"), @tr("Очень высокое"), @tr("Сжатие без потерь")] : Store.s-quality-max >= 4 ? [@tr("Авто"), @tr("Низкое"), @tr("Обычное"), @tr("Высокое"), @tr("Очень высокое")] : [@tr("Авто"), @tr("Низкое"), @tr("Обычное"), @tr("Высокое")];
+                            value: Store.s-quality;
+                            picked(v) => {
+                                Store.s-quality = v;
+                                Store.set-setting("quality", v);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Качество при скачивании загрузки офлайн")): SettingRow {
+                    icon: Ic.download-tray;
+                    title: @tr("Качество при скачивании");
+                    hint: @tr("Чем выше качество, тем больше места занимает трек.");
+                    VerticalLayout {
+                        alignment: center;
+                        Select {
+                            fit: root.find-under;
+                            options: Store.s-quality-max >= 5 ? [@tr("Низкое"), @tr("Обычное"), @tr("Высокое"), @tr("Очень высокое"), @tr("Сжатие без потерь")] : Store.s-quality-max >= 4 ? [@tr("Низкое"), @tr("Обычное"), @tr("Высокое"), @tr("Очень высокое")] : [@tr("Низкое"), @tr("Обычное"), @tr("Высокое")];
+                            first: 1;
+                            value: max(1, Store.s-download);
+                            picked(v) => {
+                                Store.s-download = v;
+                                Store.set-setting("download", v);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Автонастройка качества звука медленный интернет")): SettingRow {
+                    icon: Ic.wifi;
+                    title: @tr("Автонастройка качества звука");
+                    hint: @tr("При медленном интернете качество снижается, чтобы музыка не прерывалась.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-downgrade;
+                            toggled(v) => {
+                                Store.s-downgrade = v;
+                                Store.set-setting("downgrade", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Нормализация громкости")): SettingRow {
+                    icon: Ic.sliders;
+                    title: @tr("Нормализация громкости");
+                    hint: @tr("Одна громкость для всех треков.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-normalize;
+                            toggled(v) => {
+                                Store.s-normalize = v;
+                                Store.set-setting("normalize", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Уровень громкости тихо громко")): SettingRow {
+                    icon: Ic.volume;
+                    title: @tr("Уровень громкости");
+                    hint: Store.s-normalize ? "" : @tr("Работает, когда включена нормализация.");
+                    VerticalLayout {
+                        alignment: center;
+                        Select {
+                            fit: root.find-under;
+                            options: [@tr("Тихо"), @tr("Нормально"), @tr("Громко")];
+                            value: Store.s-loudness;
+                            enabled: Store.s-normalize;
+                            picked(v) => {
+                                Store.s-loudness = v;
+                                Store.set-setting("loudness", v);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Звук Монозвук моно стерео динамик наушники")): SettingRow {
+                    icon: Ic.speaker;
+                    title: @tr("Монозвук");
+                    hint: @tr("Одинаковый звук в левом и правом динамике.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-mono;
+                            toggled(v) => {
+                                Store.s-mono = v;
+                                Store.set-setting("mono", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+            }
+            s1 := SetSection {
+                icon: Ic.play-circle;
+                title: @tr("Воспроизведение");
+                if Store.s-ready && root.hit(root.w-fade): SettingRow {
+                    icon: Ic.blend;
+                    title: @tr("Плавный переход между треками");
+                    hint: Store.s-crossfade ? @tr("Длительность: {} с", Store.s-crossfade-sec) : "";
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-crossfade;
+                            toggled(v) => {
+                                Store.s-crossfade = v;
+                                Store.set-setting("crossfade", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && Store.s-crossfade && root.hit(root.w-fade): HorizontalLayout {
+                    padding-left: Ui.icon + Ui.gap-icon;
+                    padding-bottom: Ui.s4;
+                    spacing: Ui.s4;
+                    Text {
+                        text: @tr("1 с");
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        vertical-alignment: center;
+                    }
+                    Bar {
+                        horizontal-stretch: 1;
+                        value: (Store.s-crossfade-sec - 1) / 11;
+                        changed(v) => {
+                            Store.s-crossfade-sec = round(v * 11) + 1;
+                            Store.set-setting("crossfade-sec", Store.s-crossfade-sec);
+                        }
+                    }
+                    Text {
+                        text: @tr("12 с");
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        vertical-alignment: center;
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Воспроизведение Без пауз тишина gapless")): SettingRow {
+                    icon: Ic.link;
+                    title: @tr("Без пауз");
+                    hint: @tr("Треки идут друг за другом без тишины между ними.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-gapless;
+                            toggled(v) => {
+                                Store.s-gapless = v;
+                                Store.set-setting("gapless", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Воспроизведение Автомикс automix плавные переходы")): SettingRow {
+                    icon: Ic.wand;
+                    title: @tr("Автомикс");
+                    hint: @tr("Плавные переходы между треками в некоторых плейлистах.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-automix;
+                            toggled(v) => {
+                                Store.s-automix = v;
+                                Store.set-setting("automix", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Воспроизведение Музыка нон-стоп автовоспроизведение autoplay похожая")): SettingRow {
+                    icon: Ic.infinity;
+                    title: @tr("Музыка нон-стоп");
+                    hint: @tr("Когда музыка закончится, включится похожая.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-autoplay;
+                            toggled(v) => {
+                                Store.s-autoplay = v;
+                                Store.set-setting("autoplay", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Воспроизведение Разрешить контент для взрослых explicit 18+ мат")): SettingRow {
+                    icon: Ic.explicit;
+                    title: @tr("Разрешить контент для взрослых (E)");
+                    hint: Store.s-explicit-locked ? @tr("Владелец семейной подписки закрыл такой контент.") : @tr("Если выключить, такие треки будут пропускаться.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-explicit;
+                            opacity: Store.s-explicit-locked ? Ui.disabled : 1;
+                            toggled(v) => {
+                                if !Store.s-explicit-locked {
+                                    Store.s-explicit = v;
+                                    Store.set-setting("explicit", v ? 1 : 0);
+                                }
+                            }
+                        }
+                    }
+                }
+                if Store.s-ready && root.hit(@tr("Воспроизведение Приватный режим сеанс скрыть подписчики")): SettingRow {
+                    icon: Ic.eye-off;
+                    title: @tr("Приватный режим");
+                    hint: @tr("Подписчики не видят, что вы слушаете.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.s-private;
+                            toggled(v) => {
+                                Store.s-private = v;
+                                Store.set-setting("private", v ? 1 : 0);
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Воспроизведение Выключать звук рекламы реклама без звука")): SettingRow {
+                    icon: Ic.volume-x;
+                    title: @tr("Выключать звук рекламы");
+                    hint: @tr("Для бесплатного аккаунта: пока играет реклама, звук Spotify выключен.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.mute-ads;
+                            toggled(v) => {
+                                Store.set-mute-ads(v);
+                            }
+                        }
+                    }
+                }
+            }
+            s2 := SetSection {
+                icon: Ic.window;
+                title: @tr("Вид");
+                if root.hit(@tr("Вид Язык интерфейса") + " language мова język"): SettingRow {
+                    icon: Ic.globe;
+                    title: @tr("Язык");
+                    VerticalLayout {
+                        alignment: center;
+                        Select {
+                            options: [@tr("Как в системе"), "Русский", "English", "Українська", "Polski"];
+                            pics: [Pic.monitor, Pic.flag-ru, Pic.flag-en, Pic.flag-uk, Pic.flag-pl];
+                            mono: 0;
+                            value: Store.lang;
+                            picked(i) => {
+                                Store.set-lang(i);
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Вид Цвета под трек тема цвет оформление голубой обложка")): SettingRow {
+                    icon: Ic.palette;
+                    title: @tr("Цвета под трек");
+                    hint: @tr("Окно и визуализатор окрашиваются в цвета обложки того, что играет. Если выключить, всё останется голубым.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Theme.follow;
+                            toggled(v) => {
+                                Store.set-theme-follow(v);
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Вид Видео на фоне Canvas визуализатор Сейчас играет")): SettingRow {
+                    icon: Ic.now-view;
+                    title: @tr("Видео на фоне (Canvas)");
+                    hint: @tr("Короткое видео трека на фоне панели «Сейчас играет», если оно есть у трека. Если выключить, на фоне будет размытая обложка.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.canvas-on;
+                            toggled(v) => {
+                                Store.set-canvas(v);
+                            }
+                        }
+                    }
+                }
+            }
+            s3 := SetSection {
+                icon: Ic.rocket;
+                title: @tr("Запуск и память");
+                if root.hit(@tr("Запуск Запускать Hyperion при входе в Windows автозапуск трей")): SettingRow {
+                    icon: Ic.power;
+                    title: @tr("Запускать Hyperion при входе в Windows");
+                    hint: @tr("Hyperion запустится свёрнутым в трей. Автозапуск Spotify на это время отключается и вернётся, если выключить.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.autostart;
+                            toggled(v) => {
+                                Store.set-autostart(v);
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Память Занято памяти оперативная RAM")): SettingRow {
+                    icon: Ic.memory;
+                    title: @tr("Занято памяти: {}", Store.mem-total);
+                    hint: @tr("Spotify: {}, Hyperion: {}", Store.mem-spotify, Store.mem-hyperion);
+                }
+                if root.hit(@tr("Память Кэш обложек кеш диск место очистить видео Canvas")): SettingRow {
+                    icon: Ic.picture;
+                    title: @tr("Кэш обложек: {}", Store.cache-size);
+                    hint: @tr("Скачанные обложки хранятся, пока вы их не очистите, и повторно не скачиваются. Видео Canvas занимают не больше 150 МБ, старые удаляются сами.");
+                    VerticalLayout {
+                        alignment: center;
+                        Button2 {
+                            text: @tr("Очистить");
+                            clicked => {
+                                Store.clear-cache();
+                            }
+                        }
+                    }
+                }
+            }
+            s4 := SetSection {
+                pic: Pic.spotify;
+                title: "Spotify";
+                if root.hit(root.w-account) || (root.qn != "" && !root.found): SettingRow {
+                    icon: Ic.user;
+                    title: @tr("Аккаунт и остальные настройки");
+                    hint: @tr("Откроются в обычном окне Spotify вместо окна Hyperion. Вернуться можно значком Hyperion в верхней строке Spotify.");
+                    VerticalLayout {
+                        alignment: center;
+                        Button2 {
+                            text: @tr("Открыть");
+                            clicked => {
+                                Store.official();
+                            }
+                        }
+                    }
+                }
+            }
+            s5 := SetSection {
+                icon: Ic.refresh;
+                title: @tr("Обновления");
+                if root.hit(@tr("Обновления версия Hyperion обновить")): SettingRow {
+                    pic: Pic.mark;
+                    title: "Hyperion " + Store.version;
+                    hint: Store.upd-hint;
+                    if Store.upd-button != "": VerticalLayout {
+                        alignment: center;
+                        Button2 {
+                            text: Store.upd-button;
+                            clicked => {
+                                Store.upd-click();
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Hyperion автор GitHub исходный код лицензия")): SettingRow {
+                    icon: Ic.code;
+                    title: @tr("Автор: {}", "TerraMiner");
+                    hint: @tr("Hyperion бесплатный, его исходный код открыт по лицензии GPLv3.");
+                    VerticalLayout {
+                        alignment: center;
+                        Button2 {
+                            pic: Pic.github;
+                            text: @tr("Открыть GitHub");
+                            clicked => {
+                                Store.open-project();
+                            }
+                        }
+                    }
+                }
+                if root.hit(@tr("Режим разработчика дополнения интернет")): SettingRow {
+                    icon: Ic.puzzle;
+                    title: @tr("Режим разработчика");
+                    hint: @tr("Открывает интернет дополнениям, которых нет в каталоге. Нужен тем, кто пишет дополнения.");
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on: Store.addon-dev;
+                            toggled(v) => {
+                                Store.set-addon-dev(v);
+                            }
+                        }
+                    }
+                }
+                if Store.upd-notes != "" && root.hit(@tr("Обновления версия Hyperion обновить")): HorizontalLayout {
+                    padding-left: Ui.icon + Ui.gap-icon;
+                    padding-bottom: Ui.s4;
+                    Text {
+                        text: Store.upd-notes;
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+    if root.nav-on: Rectangle {
+        y: 0;
+        height: root.dock-h;
+        background: Theme.panel;
+        opacity: root.docked ? 1 : 0;
+        animate opacity { duration: Ui.t-hover; easing: ease-out; }
+    }
+    TopBar {
+        on: sv.content-y < -1px;
+    }
+    if root.nav-on: TouchArea {
+        y: root.docked ? 0px : root.nav-flow-y;
+        height: root.docked ? root.dock-h : Ui.ctl-h;
+        scroll-event(e) => {
+            sv.content-y = clamp(sv.content-y + e.delta-y, -root.range, 0px);
+            accept
+        }
+    }
+    if root.nav-on: HorizontalLayout {
+        x: Ui.page-x;
+        y: max(root.dock-y, root.nav-flow-y);
+        width: root.nav-w;
+        height: Ui.ctl-h;
+        spacing: Ui.gap-ctl;
+        alignment: start;
+        for n[i] in root.names: Chip {
+            text: n;
+            signed: root.nav-signed;
+            icon: root.signs[i];
+            pic: Pic.spotify;
+            pad: root.chip-pad;
+            on: i == root.cur;
+            clicked => {
+                root.go(i);
+            }
+        }
+    }
+}

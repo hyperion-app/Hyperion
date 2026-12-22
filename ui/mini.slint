@@ -1,0 +1,633 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { VisStore, VisIc, Orb } from "vis.slint";
+
+export global Pip {
+    in property <bool> playing;
+    in property <float> frac;
+    in property <string> pos;
+    in property <string> dur;
+    in property <bool> shuffle;
+    in property <int> repeat;
+    in property <float> volume: 0.5;
+    callback toggle();
+    callback next();
+    callback prev();
+    callback seek(float);
+    callback set-volume(float);
+    callback shuffle-toggle();
+    callback repeat-toggle();
+    callback restore();
+    callback close();
+    callback drag-start();
+    callback drag-move();
+    callback drag-end();
+    callback np-size(length);
+}
+
+global PipIc {
+    out property <string> shuffle: "M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4";
+    out property <string> repeat: "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3";
+    out property <string> repeat1: "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3M11 10h1v4";
+    out property <string> volume: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728";
+    out property <string> volume-low: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6";
+    out property <string> volume-x: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM22 9L16 15M16 9L22 15";
+    out property <string> next: "M16,18H18V6H16M6,18L14.5,12L6,6V18Z";
+    out property <string> prev: "M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z";
+}
+
+component PipIcon {
+    in property <string> d;
+    in property <length> size: Ui.icon;
+    in property <brush> color: Theme.mute;
+    in property <bool> filled;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        commands: root.d;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fit: fill;
+        fill: root.filled ? root.color : transparent;
+        stroke: root.filled ? transparent : root.color;
+        stroke-width: root.size * Ui.stroke / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+component PipBtn inherits Rectangle {
+    in property <string> d;
+    in property <length> size: Ui.icon;
+    in property <bool> active;
+    in property <bool> filled;
+    in property <brush> tint: Theme.mute;
+    in property <string> tip;
+    in property <bool> tip-above;
+    in property <bool> tip-start;
+    in property <bool> tip-end;
+    out property <bool> hover: ta.has-hover;
+    callback clicked();
+    property <bool> tip-on;
+    property <bool> tip-done;
+    width: root.size + Ui.s5;
+    height: root.size + Ui.s5;
+    border-radius: self.height / 2;
+    background: ta.pressed ? Theme.wash-chip-press : ta.has-hover ? Theme.wash-chip : transparent;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    changed hover => {
+        if !self.hover {
+            root.tip-on = false;
+            root.tip-done = false;
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: ta.has-hover && !ta.pressed && !root.tip-on && !root.tip-done && root.tip != "";
+        triggered => {
+            root.tip-on = true;
+        }
+    }
+    PipIcon {
+        d: root.d;
+        size: ta.pressed ? root.size * 0.86 : root.size;
+        filled: root.filled;
+        color: root.active ? Theme.accent : ta.has-hover ? Theme.ink : root.tint;
+        animate size { duration: Ui.t-press; easing: ease-out; }
+        animate color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.tip-on = false;
+            root.tip-done = true;
+            root.clicked();
+        }
+    }
+    Rectangle {
+        width: tt.preferred-width + 2 * Ui.s3;
+        height: tt.preferred-height + 2 * Ui.s2;
+        x: root.tip-start ? 0 : root.tip-end ? root.width - self.width : (root.width - self.width) / 2;
+        y: root.tip-above ? -self.height - Ui.s2 : root.height + Ui.s2;
+        background: Theme.pop;
+        border-radius: Ui.r-menu;
+        drop-shadow-blur: Ui.s3;
+        drop-shadow-color: Theme.shadow;
+        opacity: root.tip-on ? 1 : 0;
+        visible: self.opacity > 0;
+        animate opacity { duration: root.tip-on ? Ui.t-pop : Ui.t-out; easing: root.tip-on ? Ui.e-in : Ui.e-out; }
+        tt := Text {
+            text: root.tip;
+            font-size: Ui.fs-cap;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component PipPlay inherits Rectangle {
+    in property <bool> playing;
+    in property <length> size: 36px;
+    out property <bool> hover: ta.has-hover;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    property <length> d: ta.pressed ? root.size * 0.96 : ta.has-hover ? root.size * 1.06 : root.size;
+    Rectangle {
+        width: root.d;
+        height: root.d;
+        border-radius: self.width / 2;
+        property <color> soft: VisStore.accent.mix(VisStore.accent2, 0.42);
+        background: ta.pressed ? self.soft.darker(0.12) : ta.has-hover ? self.soft.brighter(0.08) : self.soft;
+        drop-shadow-blur: Ui.s3;
+        drop-shadow-color: Theme.shadow;
+        animate width, height { duration: Ui.t-press; easing: ease-out; }
+        animate background { duration: Ui.t-color; easing: ease-in-out; }
+        if root.playing: Path {
+            width: root.d * 0.40;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            commands: "M6,5H10V19H6ZM14,5H18V19H14Z";
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: Theme.on-light;
+        }
+        if !root.playing: Path {
+            height: root.d * 0.40;
+            width: self.height * 19 / 24;
+            x: (parent.width - self.width) / 2 + self.width * 0.1;
+            y: (parent.height - self.height) / 2;
+            commands: "M2,1.8C2,0.5 3.4,-0.2 4.5,0.5L20.1,10.4C21.1,11 21.1,13 20.1,13.6L4.5,23.5C3.4,24.2 2,23.5 2,22.2Z";
+            viewbox-x: 2;
+            viewbox-y: 0;
+            viewbox-width: 19;
+            viewbox-height: 24;
+            fit: fill;
+            fill: Theme.on-light;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component PipBar inherits Rectangle {
+    in property <float> value;
+    in property <bool> live;
+    out property <bool> hover: ta.has-hover || root.dragging;
+    callback changed(float);
+    property <bool> dragging;
+    property <float> drag-v;
+    property <float> shown: root.dragging ? root.drag-v : root.value;
+    height: 16px;
+    Rectangle {
+        y: (parent.height - 4px) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.wash-chip-hover;
+        Rectangle {
+            x: 0;
+            width: parent.width * max(0, min(1, root.shown));
+            border-radius: 2px;
+            background: root.hover ? Theme.accent : Theme.ink;
+            animate background { duration: Ui.t-hover; easing: ease-out; }
+        }
+    }
+    if root.hover: Rectangle {
+        x: parent.width * max(0, min(1, root.shown)) - 6px;
+        y: (parent.height - 12px) / 2;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: Theme.ink;
+        drop-shadow-blur: Ui.s2;
+        drop-shadow-color: Theme.shadow;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.dragging = true;
+                root.drag-v = max(0, min(1, self.mouse-x / self.width));
+            }
+            if e.kind == PointerEventKind.up && root.dragging {
+                root.dragging = false;
+                root.changed(root.drag-v);
+            }
+        }
+        moved => {
+            if root.dragging {
+                root.drag-v = max(0, min(1, self.mouse-x / self.width));
+                if root.live {
+                    root.changed(root.drag-v);
+                }
+            }
+        }
+    }
+}
+
+export component MiniWindow inherits Window {
+    title: @tr("Мини-плеер Hyperion");
+    always-on-top: true;
+    preferred-width: Ui.pip-w;
+    preferred-height: Ui.pip-h;
+    min-width: Ui.pip-min;
+    min-height: Ui.pip-min;
+    max-width: Ui.pip-max;
+    max-height: Ui.pip-max;
+    background: Theme.panel;
+    default-font-family: "Segoe UI";
+    default-font-size: 14px;
+    forward-focus: fs;
+
+    property <bool> wide: root.width - root.height >= Ui.pip-wide;
+    property <length> u: root.wide ? root.height * 1.3 : root.width;
+    property <int> lvl: root.u < Ui.pip-step1 ? 0 : root.u < Ui.pip-step2 ? 1 : root.u < Ui.pip-step3 ? 2 : 3;
+    property <length> pad: root.lvl < 2 ? Ui.s4 : Ui.s5;
+    property <length> fs-t: root.lvl == 0 ? Ui.fs-title : root.lvl == 1 ? Ui.fs-lead : root.lvl == 2 ? Ui.fs-panel : Ui.fs-section;
+    property <length> fs-a: root.lvl == 0 ? Ui.fs-sub : root.lvl == 1 ? Ui.fs-body : root.lvl == 2 ? Ui.fs-title : Ui.fs-lead;
+    property <length> fs-time: root.lvl < 3 ? Ui.fs-cap : Ui.fs-sub;
+    property <length> ic: root.lvl == 0 ? Ui.icon-small : Ui.icon;
+    property <length> ic-skip: root.lvl == 0 ? Ui.icon : Ui.icon-nav;
+    property <length> btn: root.ic + Ui.s5;
+    property <length> play: root.lvl < 2 ? Ui.play-s : Ui.play-m;
+    property <length> th: tl.preferred-height + Ui.gap-line + al.preferred-height;
+    property <length> ch: 16px + Ui.s2 + max(root.play, root.ic-skip + Ui.s5);
+    property <length> text-rest: root.wide ? (root.height - root.th) / 2 : root.height - root.pad - root.th;
+    property <length> text-hot: root.wide ? Ui.s3 + root.btn + Ui.s3 : root.height - root.pad - root.ch - Ui.s3 - root.th;
+    property <length> area-h: root.wide ? root.height - 2 * root.pad : root.text-rest - Ui.s3 - root.pad;
+    property <length> a: root.wide ? root.area-h : min(root.width - 2 * root.pad, root.area-h);
+    property <length> disc-cx: root.wide ? root.pad + root.a / 2 : root.width / 2;
+    property <length> disc-cy: root.wide ? root.height / 2 : root.pad + root.area-h / 2;
+    property <length> scene: floor(root.a * (root.wide ? 1.12 : 1.25) / 1px) * 1px;
+    property <length> cover-d: floor(root.scene * 0.38 / 1px) * 1px;
+    property <length> np-side: floor(root.a * 0.9 / 1px) * 1px;
+    property <length> col-x: root.wide ? root.pad + root.a + Ui.s5 : root.pad;
+    property <length> col-w: root.wide ? root.width - root.col-x - root.pad : root.width - 2 * root.pad;
+    property <bool> few: root.wide && root.col-w < 230px;
+
+    property <bool> hot: bg.has-hover || rb.hover || vb.hover || vbar.hover || xb.hover || pbar.hover || b1.hover || b2.hover || b3.hover || b4.hover || b5.hover;
+    property <float> show: root.hot ? 1 : 0;
+    animate show { delay: root.hot ? 0 : Ui.linger; duration: root.hot ? Ui.t-pop : Ui.t-enter; easing: root.hot ? Ui.e-in : Ui.e-out; }
+    property <length> ctl-y: root.height - root.pad - root.ch;
+    property <bool> room: root.wide || root.text-hot >= root.disc-cy + (VisStore.bars ? root.cover-d : root.np-side) / 2 + Ui.s2;
+    property <length> text-y: root.room ? root.text-rest + (root.text-hot - root.text-rest) * root.show : root.text-rest;
+    property <length> veil-y: (root.room ? root.text-y : root.text-rest + (root.ctl-y - root.text-rest) * root.show) - Ui.s6;
+
+    property <string> title-now: VisStore.title;
+    property <bool> t-fresh;
+    changed title-now => {
+        root.t-fresh = true;
+        tf-t.running = false;
+        tf-t.running = true;
+    }
+    tf-t := Timer {
+        interval: 20ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.t-fresh = false;
+        }
+    }
+    property <float> t-in: root.t-fresh ? 0 : 1;
+    animate t-in { duration: root.t-fresh ? 0ms : Ui.t-morph; easing: Ui.e-in; }
+
+    function report() {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+        VisStore.cover-size(root.cover-d, root.scene);
+        Pip.np-size(root.np-side);
+    }
+    Timer {
+        interval: 30ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            root.report();
+        }
+    }
+    changed width => {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+    }
+    changed height => {
+        VisStore.bg-size(root.width / 1px, root.height / 1px);
+    }
+    changed cover-d => {
+        VisStore.cover-size(root.cover-d, root.scene);
+    }
+    changed np-side => {
+        Pip.np-size(root.np-side);
+    }
+
+    Image {
+        source: VisStore.bg-a;
+        width: root.width;
+        height: root.height;
+        image-fit: fill;
+        opacity: VisStore.bg-front ? 0 : 1;
+        animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.bg-b;
+        width: root.width;
+        height: root.height;
+        image-fit: fill;
+        opacity: VisStore.bg-front ? 1 : 0;
+        animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.canvas-a;
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        opacity: VisStore.canvas-a-on ? 1 : 0;
+        animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
+    }
+    Image {
+        source: VisStore.canvas-b;
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        opacity: VisStore.canvas-b-on ? 1 : 0;
+        animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
+    }
+    for dd in [{ img: VisStore.disc-a, on: !VisStore.disc-front }, { img: VisStore.disc-b, on: VisStore.disc-front }]: Image {
+        source: dd.img;
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        x: (root.width - self.width) / 2;
+        y: root.height * 0.45 - self.height / 2;
+        transform-rotation: VisStore.drift * 5deg;
+        opacity: dd.on && !VisStore.canvas-a-on && !VisStore.canvas-b-on ? 0.6 : 0;
+        animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
+    }
+    Rectangle {
+        background: VisStore.accent.with-alpha(0.07 * VisStore.breath);
+    }
+
+    property <bool> dragging;
+    bg := TouchArea {
+        pointer-event(e) => {
+            if e.button == PointerEventButton.left && e.kind == PointerEventKind.down {
+                root.dragging = true;
+                Pip.drag-start();
+            }
+            if e.button == PointerEventButton.left && e.kind == PointerEventKind.up && root.dragging {
+                root.dragging = false;
+                Pip.drag-end();
+            }
+        }
+        moved => {
+            if root.dragging {
+                Pip.drag-move();
+            }
+        }
+    }
+
+    if VisStore.bars: Orb {
+        x: root.disc-cx - self.width / 2;
+        y: root.disc-cy - self.height / 2;
+        width: root.scene;
+        height: root.scene;
+    }
+    if !VisStore.bars: Rectangle {
+        width: root.np-side;
+        height: root.np-side;
+        x: root.disc-cx - self.width / 2;
+        y: root.disc-cy - self.height / 2;
+        border-radius: Ui.r-card;
+        clip: true;
+        background: VisStore.np-has-cover ? transparent : Theme.panel2;
+        drop-shadow-blur: Ui.s6;
+        drop-shadow-color: Theme.shadow;
+        opacity: VisStore.canvas-a-on || VisStore.canvas-b-on ? 0 : 1;
+        animate opacity { duration: Ui.t-cross; easing: Ui.e-move; }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: VisStore.np-cover;
+            opacity: VisStore.np-has-cover ? 1 : 0;
+            animate opacity { duration: Ui.t-enter; easing: Ui.e-in; }
+        }
+    }
+
+    Rectangle {
+        x: root.wide ? root.col-x - Ui.s6 : 0;
+        y: root.wide ? 0 : root.veil-y;
+        width: root.width - self.x;
+        height: root.height - self.y;
+        background: root.wide
+            ? @linear-gradient(90deg, Theme.scrim-base.with-alpha(0) 0%, Theme.scrim-base.with-alpha(0.7) 30%, Theme.scrim-base.with-alpha(0.78) 100%)
+            : @linear-gradient(180deg, Theme.scrim-base.with-alpha(0) 0%, Theme.scrim-base.with-alpha(0.63) 35%, Theme.scrim-base.with-alpha(0.85) 100%);
+        opacity: 0.45 + 0.55 * root.show;
+    }
+    Rectangle {
+        height: Ui.s3 + root.btn + Ui.s5;
+        y: 0;
+        background: @linear-gradient(180deg, Theme.scrim-base.with-alpha(0.66) 0%, Theme.scrim-base.with-alpha(0) 100%);
+        opacity: root.show;
+        visible: root.show > 0;
+    }
+
+    VerticalLayout {
+        x: root.col-x;
+        y: root.text-y;
+        width: root.col-w;
+        height: root.th;
+        spacing: Ui.gap-line;
+        opacity: root.t-in * (root.room ? 1 : 1 - root.show);
+        tl := Text {
+            text: VisStore.title;
+            font-size: root.fs-t;
+            font-weight: 800;
+            color: Theme.ink;
+            horizontal-alignment: root.wide ? left : center;
+            overflow: elide;
+        }
+        al := Text {
+            text: VisStore.artist;
+            font-size: root.fs-a;
+            color: Theme.mute;
+            horizontal-alignment: root.wide ? left : center;
+            overflow: elide;
+        }
+    }
+
+    Rectangle {
+        y: root.height - Ui.s1;
+        height: Ui.s1;
+        background: Theme.line;
+        opacity: 1 - root.show;
+        visible: self.opacity > 0;
+        Rectangle {
+            x: 0;
+            width: parent.width * max(0, min(1, Pip.frac));
+            background: Theme.accent;
+        }
+    }
+
+    Rectangle {
+        x: root.col-x;
+        y: root.ctl-y;
+        width: root.col-w;
+        height: root.ch;
+        opacity: root.show;
+        visible: root.show > 0;
+        HorizontalLayout {
+            y: 0;
+            height: 16px;
+            spacing: Ui.s3;
+            Text {
+                width: Ui.time-w;
+                text: Pip.pos;
+                font-size: root.fs-time;
+                color: Theme.mute;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            pbar := PipBar {
+                horizontal-stretch: 1;
+                value: Pip.frac;
+                changed(v) => {
+                    Pip.seek(v);
+                }
+            }
+            Text {
+                width: Ui.time-w;
+                text: Pip.dur;
+                font-size: root.fs-time;
+                color: Theme.mute;
+                vertical-alignment: center;
+            }
+        }
+        HorizontalLayout {
+            y: 16px + Ui.s2;
+            height: max(root.play, root.ic-skip + Ui.s5);
+            alignment: center;
+            spacing: root.lvl == 0 ? Ui.s2 : Ui.s3;
+            b1 := PipBtn {
+                visible: !root.few;
+                width: root.few ? 0 : self.size + Ui.s5;
+                d: PipIc.shuffle;
+                size: root.ic;
+                active: Pip.shuffle;
+                clicked => {
+                    Pip.shuffle-toggle();
+                }
+            }
+            b2 := PipBtn {
+                d: PipIc.prev;
+                size: root.ic-skip;
+                filled: true;
+                tint: Theme.ink;
+                clicked => {
+                    Pip.prev();
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                b3 := PipPlay {
+                    size: root.play;
+                    playing: Pip.playing;
+                    clicked => {
+                        Pip.toggle();
+                    }
+                }
+            }
+            b4 := PipBtn {
+                d: PipIc.next;
+                size: root.ic-skip;
+                filled: true;
+                tint: Theme.ink;
+                clicked => {
+                    Pip.next();
+                }
+            }
+            b5 := PipBtn {
+                visible: !root.few;
+                width: root.few ? 0 : self.size + Ui.s5;
+                d: Pip.repeat == 2 ? PipIc.repeat1 : PipIc.repeat;
+                size: root.ic;
+                active: Pip.repeat > 0;
+                clicked => {
+                    Pip.repeat-toggle();
+                }
+            }
+        }
+    }
+
+    rb := PipBtn {
+        x: Ui.s3;
+        y: Ui.s3;
+        d: VisIc.unpip;
+        size: root.ic;
+        tint: Theme.ink;
+        tip: @tr("Вернуть в Hyperion");
+        tip-start: true;
+        opacity: root.show;
+        visible: root.show > 0;
+        clicked => {
+            Pip.restore();
+        }
+    }
+    xb := PipBtn {
+        x: root.width - Ui.s3 - self.width;
+        y: Ui.s3;
+        d: VisIc.close;
+        size: root.ic;
+        tint: Theme.ink;
+        tip: @tr("Закрыть");
+        tip-end: true;
+        opacity: root.show;
+        visible: root.show > 0;
+        clicked => {
+            Pip.close();
+        }
+    }
+    vbar := PipBar {
+        width: root.lvl == 0 ? Ui.vol-w-s : Ui.vol-w;
+        x: xb.x - Ui.s2 - self.width;
+        y: Ui.s3 + (root.btn - self.height) / 2;
+        value: Pip.volume;
+        live: true;
+        opacity: root.show;
+        visible: root.show > 0;
+        changed(v) => {
+            Pip.set-volume(v);
+        }
+    }
+    vb := PipBtn {
+        x: vbar.x - Ui.s1 - self.width;
+        y: Ui.s3;
+        d: Pip.volume < 0.01 ? PipIc.volume-x : Pip.volume < 0.5 ? PipIc.volume-low : PipIc.volume;
+        size: root.ic;
+        tint: Theme.ink;
+        tip: Pip.volume < 0.01 ? @tr("Включить звук") : @tr("Выключить звук");
+        opacity: root.show;
+        visible: root.show > 0;
+        clicked => {
+            Pip.set-volume(Pip.volume < 0.01 ? 0.5 : 0);
+        }
+    }
+
+    fs := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Pip.close();
+                return accept;
+            }
+            reject
+        }
+    }
+}

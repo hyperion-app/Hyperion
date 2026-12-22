@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "no-repeats",
+  "name": "No repeats",
+  "description": "Skips tracks that have already played today. A track you pick yourself always plays.",
+  "translations": {
+    "ru": {
+      "name": "Без повторов",
+      "description": "Пропускает треки, которые уже звучали сегодня. Трек, который вы включили сами, играет всегда."
+    },
+    "uk": {
+      "name": "Без повторів",
+      "description": "Пропускає треки, які вже звучали сьогодні. Трек, який ви ввімкнули самі, грає завжди."
+    },
+    "pl": {
+      "name": "Bez powtórek",
+      "description": "Pomija utwory, które już dziś grały. Utwór, który włączysz samodzielnie, zawsze zagra."
+    }
+  },
+  "version": "1.0",
+  "author": "TerraMiner",
+  "license": "GPL-3.0-or-later",
+  "icon": "icon.png",
+  "default_locale": "en",
+  "permissions": [
+    "player"
+  ],
+  "min_hyperion": "0.1.52"
+}

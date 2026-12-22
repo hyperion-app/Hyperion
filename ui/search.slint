@@ -1,0 +1,223 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui } from "theme.slint";
+import { ScrollView } from "scroll.slint";
+import { Ic, Store, Frame } from "store.slint";
+import { Icon, IconButton, Bleed, Button2 } from "widgets.slint";
+import { Grid, ShelfRow } from "shelves.slint";
+import { TrackRow } from "track.slint";
+
+export component SearchView inherits Rectangle {
+    background: @linear-gradient(180deg, Store.p-color.transparentize(0.55) 0%, Store.p-color.transparentize(1) 34%);
+    animate background { duration: Ui.t-color; }
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: Ui.page-top;
+        width: min(Ui.search-w, root.width - 2 * Ui.page-x);
+        height: Ui.search-h;
+        border-radius: self.height / 2;
+        background: le.has-focus ? Theme.wash-field-focus : sfa.has-hover ? Theme.wash-field-hover : Theme.wash-field;
+        border-width: le.has-focus ? 2px : 1px;
+        border-color: le.has-focus ? Theme.ink : sfa.has-hover ? Theme.outline-soft : Theme.outline-soft.transparentize(1);
+        animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+        property <int> clicks: Frame.click-seq;
+        changed clicks => {
+            if le.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+                le.clear-focus();
+            }
+        }
+        sfa := TouchArea {
+            mouse-cursor: text;
+            clicked => {
+                le.focus();
+            }
+            Icon {
+                x: Ui.s5;
+                y: (parent.height - self.height) / 2;
+                d: Ic.search;
+                size: Ui.icon-nav;
+                color: le.has-focus ? Theme.ink : Theme.mute;
+                animate color { duration: Ui.t-hover; easing: ease-out; }
+            }
+            property <length> tx: Ui.s5 + Ui.icon-nav + Ui.s4;
+            property <length> clear-w: Ui.icon + 16px;
+            le := TextInput {
+                x: parent.tx;
+                width: parent.width - self.x - parent.clear-w - Ui.s3 - Ui.s2;
+                height: parent.height;
+                text <=> Store.query;
+                font-size: Ui.fs-lead;
+                color: Theme.ink;
+                vertical-alignment: center;
+                single-line: true;
+                accepted => {
+                    st.running = false;
+                    Store.search(self.text);
+                }
+                edited => {
+                    st.running = false;
+                    st.running = true;
+                }
+            }
+            if Store.query == "": Text {
+                x: parent.tx;
+                height: parent.height;
+                text: @tr("Что хотите послушать?");
+                font-size: Ui.fs-lead;
+                color: Theme.dim;
+                vertical-alignment: center;
+            }
+            if Store.query != "": IconButton {
+                x: parent.width - self.width - Ui.s3;
+                y: (parent.height - self.height) / 2;
+                d: Ic.close;
+                size: Ui.icon;
+                tip: @tr("Очистить");
+                tip-below: true;
+                clicked => {
+                    st.running = false;
+                    Store.query = "";
+                    le.focus();
+                }
+        }
+        }
+    }
+    st := Timer {
+        interval: 450ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if Store.query != "" {
+                Store.search(Store.query);
+            }
+        }
+    }
+    sv := ScrollView {
+        x: 0;
+        y: Ui.page-top + Ui.search-h + Ui.gap-block;
+        width: root.width;
+        height: root.height - self.y;
+        bar-bottom: Frame.page-tail;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: Ui.page-x;
+            padding-right: Ui.page-x;
+            padding-bottom: Ui.page-bottom + Frame.page-tail;
+            if Store.query == "": VerticalLayout {
+                spacing: Ui.gap-title;
+                hr := Rectangle {
+                    height: hl.preferred-height;
+                    property <length> rw;
+                    init => {
+                        self.rw = self.width;
+                    }
+                    changed width => {
+                        self.rw = self.width;
+                    }
+                    property <length> bw: Store.recent.length > 0 ? bm.preferred-width + 2 * Ui.s5 + Ui.s4 : 0;
+                    property <bool> big: h22.preferred-width + self.bw <= self.rw;
+                    property <bool> wide: self.big || h18.preferred-width + self.bw <= self.rw;
+                    h22 := Text {
+                        visible: false;
+                        text: @tr("Недавние запросы");
+                        font-size: Ui.fs-section;
+                        font-weight: 700;
+                    }
+                    h18 := Text {
+                        visible: false;
+                        text: @tr("Недавние запросы");
+                        font-size: Ui.fs-panel;
+                        font-weight: 700;
+                    }
+                    bm := Text {
+                        visible: false;
+                        text: @tr("Очистить всё");
+                        font-size: Ui.fs-body;
+                        font-weight: 700;
+                    }
+                    hl := HorizontalLayout {
+                        spacing: Ui.s4;
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: @tr("Недавние запросы");
+                            font-size: hr.big ? Ui.fs-section : Ui.fs-panel;
+                            font-weight: 700;
+                            color: Theme.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if Store.recent.length > 0 && hr.wide: VerticalLayout {
+                            alignment: center;
+                            Button2 {
+                                text: @tr("Очистить всё");
+                                clicked => {
+                                    Store.recent-clear();
+                                }
+                            }
+                        }
+                        if Store.recent.length > 0 && !hr.wide: VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                d: Ic.trash;
+                                size: Ui.icon;
+                                tip: @tr("Очистить всё");
+                                tip-end: true;
+                                clicked => {
+                                    Store.recent-clear();
+                                }
+                            }
+                        }
+                    }
+                }
+                if Store.recent.length > 0: Grid {
+                    items: Store.recent;
+                    recent: true;
+                }
+                if Store.recent.length == 0: Text {
+                    text: @tr("Здесь будет то, что вы откроете из поиска");
+                    font-size: Ui.fs-title;
+                    color: Theme.mute;
+                    wrap: word-wrap;
+                }
+            }
+            if Store.query != "": VerticalLayout {
+                spacing: Ui.gap-block;
+                if Store.search-tracks.length > 0: VerticalLayout {
+                    spacing: Ui.gap-title;
+                    Text {
+                        text: @tr("Треки");
+                        font-size: Ui.fs-section;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    Bleed {
+                        for r[i] in Store.search-tracks: TrackRow {
+                            item: r;
+                            show-album: false;
+                            activate => {
+                                Store.play(r.uri);
+                            }
+                        }
+                    }
+                }
+                for s in Store.search-shelves: ShelfRow {
+                    shelf: s;
+                    wrap: true;
+                    top: 0;
+                }
+                if Store.searching: Text {
+                    text: @tr("Ищу…");
+                    font-size: Ui.fs-title;
+                    color: Theme.mute;
+                }
+            }
+        }
+    }
+    init => {
+        le.focus();
+    }
+}

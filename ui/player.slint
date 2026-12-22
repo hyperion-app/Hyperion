@@ -1,0 +1,329 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText, LinkList } from "theme.slint";
+import { VisStore } from "vis.slint";
+import { Ic, Store } from "store.slint";
+import { Tip, Icon, IconButton, Twice, LikeButton, SpotifyButton, PlayButton, Cover, Bar } from "widgets.slint";
+import { SavePanel } from "track.slint";
+
+export component PlayerBar inherits Rectangle {
+    in property <bool> ver: true;
+    height: Ui.player-h;
+    background: transparent;
+    property <length> content-h: root.height - Ui.s2;
+    property <length> right-need: 5 * (Ui.icon + 16px) + 100px + 34px + 6 * Ui.s2;
+    property <length> side: max(root.right-need + 2 * Ui.s4, (self.width - 640px) / 2);
+    states [
+        fresh when Store.p-fresh: {
+            info.opacity: 0;
+            info.x: 0px;
+            out {
+                animate info.opacity { duration: Ui.t-morph; easing: Ui.e-in; }
+                animate info.x { duration: Ui.t-morph; easing: Ui.e-move; }
+            }
+        }
+    ]
+    info := HorizontalLayout {
+        x: Ui.s4;
+        y: 0;
+        width: root.side - 2 * Ui.s4;
+        height: root.content-h;
+        spacing: Ui.gap-cover;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            pcw := Rectangle {
+                width: Ui.cover-player;
+                height: Ui.cover-player;
+                property <bool> can: VisStore.mode != "mini";
+                Cover {
+                    img: Store.p-cover;
+                    has: Store.p-has-cover;
+                    pca := TouchArea {
+                        enabled: pcw.can;
+                        mouse-cursor: pcw.can ? pointer : default;
+                        clicked => {
+                            Store.open-vis();
+                        }
+                    }
+                    Rectangle {
+                        border-radius: parent.border-radius;
+                        background: pca.has-hover ? Theme.scrim-hover : transparent;
+                        animate background { duration: Ui.t-hover; easing: ease-out; }
+                        Icon {
+                            d: Ic.now-view;
+                            size: Ui.icon;
+                            color: Theme.ink;
+                            opacity: pca.has-hover ? 1 : 0;
+                            animate opacity { duration: Ui.t-hover; easing: ease-out; }
+                        }
+                    }
+                }
+                Tip {
+                    text: parent.can ? (VisStore.mode != "" ? @tr("Скрыть «Сейчас играет»") : @tr("Сейчас играет: Canvas и визуализатор")) : "";
+                    hover: pca.has-hover;
+                    pressed: pca.pressed;
+                    start: true;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Ui.gap-line;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            max-width: max(pt.preferred-width, pa.preferred-width);
+            pt := LinkText {
+                text: Store.p-title;
+                font-size: Ui.fs-title;
+                font-weight: 600;
+                base: Theme.ink;
+                link: VisStore.album-uri != "";
+                go => {
+                    Store.open(VisStore.album-uri);
+                }
+            }
+            pa := LinkList {
+                items: VisStore.artist-links;
+                text: Store.p-artist;
+                size: Ui.fs-sub;
+                go(u) => {
+                    Store.open(u);
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            lkw := Rectangle {
+                width: lk.width;
+                height: lk.height;
+                lk := LikeButton {
+                    liked: Store.p-liked || Store.p-saved;
+                    tip: @tr("Сохранить в «Любимые треки» или плейлист");
+                    enabled: Store.p-like-known && Store.p-uri != "";
+                    opacity: Store.p-like-known ? 1 : 0;
+                    animate opacity { duration: Store.p-like-known ? Ui.t-enter : 0ms; easing: Ui.e-in; }
+                    clicked => {
+                        tw.tap();
+                    }
+                }
+                tw := Twice {
+                    single => {
+                        Store.save-open(Store.p-uri);
+                        pick.show();
+                    }
+                    double => {
+                        Store.like();
+                    }
+                }
+                pick := PopupWindow {
+                    x: -Ui.s4;
+                    y: -self.height - Ui.s3;
+                    width: Ui.side-w;
+                    height: min(470px, 140px + Store.save-items.length * Ui.row-h);
+                    close-policy: close-on-click-outside;
+                    SavePanel {
+                        lift: 4px;
+                        done => {
+                            pick.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        x: root.side;
+        y: 0;
+        width: root.width - 2 * root.side;
+        height: root.content-h;
+        alignment: center;
+        spacing: Ui.s2;
+        HorizontalLayout {
+            alignment: center;
+            spacing: Ui.s3;
+            IconButton {
+                d: Ic.shuffle;
+                size: Ui.icon;
+                box: 22px + 16px;
+                active: Store.p-shuffle;
+                tip: Store.p-shuffle ? @tr("Не перемешивать") : @tr("Перемешать");
+                clicked => {
+                    Store.shuffle();
+                }
+            }
+            IconButton {
+                d: Ic.prev;
+                size: 22px;
+                filled: true;
+                tint: Theme.ink;
+                tip: @tr("Назад");
+                clicked => {
+                    Store.prev();
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                PlayButton {
+                    size: 38px;
+                    playing: Store.p-playing;
+                    tip: Store.p-playing ? @tr("Пауза") : @tr("Играть");
+                    clicked => {
+                        Store.toggle();
+                    }
+                }
+            }
+            IconButton {
+                d: Ic.next;
+                size: 22px;
+                filled: true;
+                tint: Theme.ink;
+                tip: @tr("Далее");
+                clicked => {
+                    Store.next();
+                }
+            }
+            IconButton {
+                d: Store.p-repeat == 2 ? Ic.repeat1 : Ic.repeat;
+                size: Ui.icon;
+                box: 22px + 16px;
+                active: Store.p-repeat > 0;
+                tip: Store.p-repeat == 0 ? @tr("Повторять") : Store.p-repeat == 1 ? @tr("Повторять трек") : @tr("Не повторять");
+                clicked => {
+                    Store.repeat();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: Ui.s3;
+            Text {
+                width: 40px;
+                text: Store.p-pos;
+                font-size: Ui.fs-cap;
+                color: Theme.mute;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Bar {
+                horizontal-stretch: 1;
+                value: Store.p-frac;
+                changed(v) => {
+                    Store.seek(v);
+                }
+            }
+            Text {
+                width: 40px;
+                text: Store.p-dur;
+                font-size: Ui.fs-cap;
+                color: Theme.mute;
+                vertical-alignment: center;
+            }
+        }
+    }
+    HorizontalLayout {
+        x: root.width - root.side + Ui.s4;
+        y: 0;
+        width: root.side - 2 * Ui.s4;
+        height: root.content-h;
+        alignment: end;
+        spacing: Ui.s2;
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                d: Ic.now-view;
+                size: Ui.icon;
+                tip: VisStore.mode != "" ? @tr("Скрыть «Сейчас играет»") : @tr("Сейчас играет: Canvas и визуализатор");
+                active: VisStore.mode != "";
+                clicked => {
+                    Store.open-vis();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                d: Ic.user;
+                size: Ui.icon;
+                tip: Store.artist-open ? @tr("Скрыть «Об исполнителе»") : @tr("Об исполнителе");
+                active: Store.artist-open;
+                clicked => {
+                    Store.toggle-artist();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                d: Ic.queue;
+                size: Ui.icon;
+                tip: Store.queue-open ? @tr("Скрыть очередь") : @tr("Очередь");
+                active: Store.queue-open;
+                clicked => {
+                    Store.toggle-queue();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                d: Ic.devices;
+                size: Ui.icon;
+                tip: Store.devices-open ? @tr("Скрыть устройства") : Store.p-remote != "" ? @tr("Играет на устройстве «{}»", Store.p-remote) : @tr("Устройства");
+                active: Store.devices-open || Store.p-remote != "";
+                clicked => {
+                    Store.toggle-devices();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                d: Store.p-volume < 0.01 ? Ic.volume-x : Store.p-volume < 0.5 ? Ic.volume-low : Ic.volume;
+                size: Ui.icon;
+                tip: Store.p-volume < 0.01 ? @tr("Включить звук") : @tr("Выключить звук");
+                clicked => {
+                    Store.volume(Store.p-volume < 0.01 ? 0.5 : 0);
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Bar {
+                width: 100px;
+                value: Store.p-volume;
+                live: true;
+                changed(v) => {
+                    Store.volume(v);
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            SpotifyButton {
+                clicked => {
+                    Store.official();
+                }
+            }
+        }
+    }
+    if root.ver: Rectangle {
+        width: vt.preferred-width;
+        height: vt.preferred-height;
+        x: min(root.width - Ui.s4 - 17px - self.width / 2, root.width - Ui.s4 - self.width);
+        y: root.height - self.height;
+        vt := Text {
+            text: Store.version + (Store.ver-dev ? " dev" : "");
+            font-size: Ui.fs-cap;
+            color: Theme.dim;
+        }
+        vta := TouchArea { }
+        Tip {
+            text: Store.upd-ready && Store.upd-new != "" ? @tr("Версия Hyperion\nЕсть версия {}", Store.upd-new) : @tr("Версия Hyperion");
+            hover: vta.has-hover;
+            pressed: vta.pressed;
+            end: true;
+        }
+    }
+}

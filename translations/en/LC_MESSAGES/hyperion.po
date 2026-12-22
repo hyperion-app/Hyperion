@@ -1,0 +1,1777 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Версия {}, автор {}"
+msgstr "Version {}, by {}"
+
+msgid "Проверено"
+msgstr "Verified"
+
+msgid "Не проверено"
+msgstr "Not verified"
+
+msgid "Файл изменился. Дополнение не будет работать, пока вы не разрешите его снова."
+msgstr "The file has changed. The add-on won't work until you allow it again."
+
+msgid "Файл попал в папку не через Hyperion. Дополнение не будет работать, пока вы его не разрешите."
+msgstr "This file wasn't added through Hyperion. The add-on won't work until you allow it."
+
+msgid "Файл повреждён. Удалите дополнение и добавьте его заново."
+msgstr "The file is damaged. Remove the add-on and add it again."
+
+msgid "Дополнение оказалось вредным и убрано из каталога. Удалите его."
+msgstr "This add-on turned out to be harmful and was removed from the catalog. Delete it."
+
+msgid "Остановилось из-за ошибки. Чтобы запустить снова, выключите его и включите."
+msgstr "Stopped because of an error. To start it again, turn it off and on."
+
+msgid "Остановлено: слишком нагружало процессор."
+msgstr "Stopped: it was using too much CPU."
+
+msgid "Остановлено: заняло слишком много памяти."
+msgstr "Stopped: it was using too much memory."
+
+msgid "Не работает с этой версией Spotify. Обновите дополнение."
+msgstr "Doesn't work with this version of Spotify. Update the add-on."
+
+msgid "Не работает с этой версией Spotify. Ждите обновления дополнения."
+msgstr "Doesn't work with this version of Spotify. Wait for the add-on to be updated."
+
+msgid "Установлено"
+msgstr "Installed"
+
+msgid "Разрешить"
+msgstr "Allow"
+
+msgid "Скачиваю…"
+msgstr "Downloading…"
+
+msgid "Установить"
+msgstr "Install"
+
+msgid "Страница дополнения"
+msgstr "Add-on page"
+
+msgid "Обновить до версии {}"
+msgstr "Update to version {}"
+
+msgid "Показать файл"
+msgstr "Show file"
+
+msgid "Удалить"
+msgstr "Remove"
+
+msgid "Перетащите дополнение сюда"
+msgstr "Drag an add-on here"
+
+msgid "или нажмите, чтобы выбрать файл"
+msgstr "or click to choose a file"
+
+msgid "Дополнения"
+msgstr "Add-ons"
+
+msgid "Открыть папку"
+msgstr "Open folder"
+
+msgid "Режим разработчика"
+msgstr "Developer mode"
+
+msgid "Установленные"
+msgstr "Installed"
+
+msgid "Каталог"
+msgstr "Catalog"
+
+msgid "Поиск дополнений"
+msgstr "Search add-ons"
+
+msgid "Дополнений пока нет"
+msgstr "No add-ons yet"
+
+msgid "Выберите в каталоге или добавьте файл .hyperion."
+msgstr "Pick one from the catalog or add a .hyperion file."
+
+msgid "Открыть каталог"
+msgstr "Open catalog"
+
+msgid "Загружаю каталог…"
+msgstr "Loading the catalog…"
+
+msgid "Каталог не загрузился"
+msgstr "The catalog didn’t load"
+
+msgid "Ничего не нашлось"
+msgstr "Nothing found"
+
+msgid "В каталоге пока пусто"
+msgstr "The catalog is empty for now"
+
+msgid "Проверьте интернет и откройте страницу снова."
+msgstr "Check your internet connection and open this page again."
+
+msgid "Здесь появятся дополнения, которые проверил автор Hyperion."
+msgstr "Add-ons checked by the author of Hyperion will appear here."
+
+msgid "Отпустите, чтобы добавить дополнение"
+msgstr "Drop to add the add-on"
+
+msgid "Подходят только файлы .hyperion"
+msgstr "Only .hyperion files work here"
+
+msgid "Дополнение"
+msgstr "Add-on"
+
+msgid "Эту страницу сделал автор дополнения. Не вводите здесь пароли."
+msgstr "This page was made by the author of the add-on. Don’t enter passwords here."
+
+msgid "Дополнение сейчас не работает"
+msgstr "The add-on isn’t running"
+
+msgid "Включите его на странице «Дополнения»."
+msgstr "Turn it on from the Add-ons page."
+
+msgid "Открыть «Дополнения»"
+msgstr "Open Add-ons"
+
+msgid "Главная"
+msgstr "Home"
+
+msgid "Поиск"
+msgstr "Search"
+
+msgid "Моя медиатека"
+msgstr "Your Library"
+
+msgid "Плейлисты"
+msgstr "Playlists"
+
+msgid "Альбомы"
+msgstr "Albums"
+
+msgid "Исполнители"
+msgstr "Artists"
+
+msgid "Искать в медиатеке"
+msgstr "Search in Your Library"
+
+msgid "Недавно добавленные"
+msgstr "Recently Added"
+
+msgid "По алфавиту"
+msgstr "Alphabetical"
+
+msgid "По автору"
+msgstr "Creator"
+
+msgid "Недавние"
+msgstr "Recents"
+
+msgid "Сортировать"
+msgstr "Sort"
+
+msgid "Профиль"
+msgstr "Profile"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Войти"
+msgstr "Log in"
+
+msgid "Не перемешивать"
+msgstr "Disable shuffle"
+
+msgid "Перемешать"
+msgstr "Shuffle"
+
+msgid "Включить в случайном порядке"
+msgstr "Play shuffled"
+
+msgid "Выключить микс"
+msgstr "Turn off mix"
+
+msgid "Включить микс"
+msgstr "Turn on mix"
+
+msgid "Убрать из медиатеки"
+msgstr "Remove from Your Library"
+
+msgid "Добавить в медиатеку"
+msgstr "Save to Your Library"
+
+msgid "Удалить скачанное"
+msgstr "Remove download"
+
+msgid "Скачать"
+msgstr "Download"
+
+msgid "Другие действия"
+msgstr "More options"
+
+msgid "Добавить в очередь"
+msgstr "Add to queue"
+
+msgid "Убрать из профиля"
+msgstr "Remove from profile"
+
+msgid "Показать в профиле"
+msgstr "Show on profile"
+
+msgid "Сделать закрытым"
+msgstr "Make private"
+
+msgid "Сделать открытым"
+msgstr "Make public"
+
+msgid "Изменить сведения"
+msgstr "Edit details"
+
+msgid "Включить в музыкальные предпочтения"
+msgstr "Include in your taste profile"
+
+msgid "Исключить из музыкальных предпочтений"
+msgstr "Exclude from your taste profile"
+
+msgid "Добавить в другой плейлист"
+msgstr "Add to other playlist"
+
+msgid "Добавить в плейлист"
+msgstr "Add to Playlist"
+
+msgid "Скопировать ссылку"
+msgstr "Copy Link"
+
+msgid "Вы подписаны"
+msgstr "Following"
+
+msgid "Подписаться"
+msgstr "Follow"
+
+msgid "Поиск по списку"
+msgstr "Search in list"
+
+msgid "Название"
+msgstr "Title"
+
+msgid "Исполнитель"
+msgstr "Artist"
+
+msgid "Альбом"
+msgstr "Album"
+
+msgid "Длительность"
+msgstr "Duration"
+
+msgid "Свой порядок"
+msgstr "Custom order"
+
+msgid "Сортировка: {}"
+msgstr "Sort: {}"
+
+msgid "Добавить"
+msgstr "Add"
+
+msgid "Рекомендации"
+msgstr "Recommended"
+
+msgid "Похоже на треки из этого плейлиста"
+msgstr "Based on what's in this playlist"
+
+msgid "Обновить"
+msgstr "Refresh"
+
+msgid "Тональность"
+msgstr "Key"
+
+msgid "Кто добавил"
+msgstr "Added by"
+
+msgid "Дата добавления"
+msgstr "Date Added"
+
+msgid "Прослушивания"
+msgstr "Plays"
+
+msgid "Обновить сейчас?"
+msgstr "Update now?"
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Идёт перенос музыки. Hyperion перезапустится, и перенос продолжится с того же места."
+msgstr "Music is being moved. Hyperion will restart and pick up where it left off."
+
+msgid "Позже"
+msgstr "Later"
+
+msgid "Чтобы не потерять изменения, нажмите «Сохранить»"
+msgstr "To keep your changes, click “Save”"
+
+msgid "Описание"
+msgstr "Description"
+
+msgid "Сохранить"
+msgstr "Save"
+
+msgid "Включить режим разработчика?"
+msgstr "Turn on developer mode?"
+
+msgid "Удалить «{}»?"
+msgstr "Remove “{}”?"
+
+msgid "Не получилось установить"
+msgstr "Couldn't install"
+
+msgid "Сейчас стоит версия {}"
+msgstr "Version {} is installed now"
+
+msgid "Дополнение сможет"
+msgstr "The add-on will be able to"
+
+msgid "Новые разрешения"
+msgstr "New permissions"
+
+msgid "Было разрешено раньше"
+msgstr "Already allowed"
+
+msgid "У дополнений нет доступа к вашим файлам и паролю."
+msgstr "Add-ons can’t access your files or password."
+
+msgid "У дополнений нет доступа к интернету, вашим файлам и паролю."
+msgstr "Add-ons can't access the internet, your files or your password."
+
+msgid "Дополнение не просит доступа к музыке и медиатеке. К интернету, вашим файлам и паролю у дополнений доступа нет."
+msgstr "This add-on doesn't ask for access to your music or library. Add-ons can't access the internet, your files or your password."
+
+msgid "Этого дополнения нет в каталоге. Ставьте, только если доверяете источнику."
+msgstr "This add-on isn't in the catalog. Install it only if you trust the source."
+
+msgid "Отмена"
+msgstr "Cancel"
+
+msgid "Включить"
+msgstr "Turn on"
+
+msgid "Заменить"
+msgstr "Replace"
+
+msgid "Нет в Spotify"
+msgstr "Not on Spotify"
+
+msgid "Не переносится"
+msgstr "Won’t be moved"
+
+msgid "Не искали"
+msgstr "Not searched"
+
+msgid "Отметьте, если это тот же трек"
+msgstr "Select it if it’s the same track"
+
+msgid "Не искать этот трек"
+msgstr "Don’t search for this track"
+
+msgid "Искать этот трек"
+msgstr "Search for this track"
+
+msgid "Не переносить"
+msgstr "Don’t move"
+
+msgid "Перенести"
+msgstr "Move"
+
+msgid "Перенос музыки"
+msgstr "Move music"
+
+msgid "Откуда перенести треки?"
+msgstr "Where do you want to move tracks from?"
+
+msgid "Яндекс Музыка"
+msgstr "Yandex Music"
+
+msgid "Плейлист или «Мне нравится» по ссылке"
+msgstr "A playlist or “Liked” by link"
+
+msgid "Открытый плейлист по ссылке"
+msgstr "A public playlist by link"
+
+msgid "VK Музыка"
+msgstr "VK Music"
+
+msgid "«Моя музыка» после входа в VK"
+msgstr "“My Music” after logging in to VK"
+
+msgid "Код отсканирован. Подтвердите вход в приложении VK на телефоне."
+msgstr "Code scanned. Confirm the login in the VK app on your phone."
+
+msgid "Введите код из шести цифр, который VK показал на телефоне."
+msgstr "Enter the six-digit code VK showed on your phone."
+
+msgid "Откройте камеру в приложении VK на телефоне, наведите её на код и подтвердите вход."
+msgstr "Open the camera in the VK app on your phone, point it at the code and confirm the login."
+
+msgid "Где камера: вкладка «Сервисы», три точки вверху справа, «Вход через QR-код»."
+msgstr "To find the camera: “Services” tab, three dots at the top right, “Log in with QR code”."
+
+msgid "Получаю код…"
+msgstr "Getting the code…"
+
+msgid "Код устарел"
+msgstr "Code expired"
+
+msgid "Код из шести цифр"
+msgstr "Six-digit code"
+
+msgid "Подтвердить"
+msgstr "Confirm"
+
+msgid "Новый код"
+msgstr "New code"
+
+msgid "Другой сервис"
+msgstr "Another service"
+
+msgid "Войти по паролю"
+msgstr "Log in with password"
+
+msgid "VK просит ввести символы с картинки."
+msgstr "VK is asking for the characters from the image."
+
+msgid "VK просит подтвердить вход на своём сайте. Откройте страницу VK, подтвердите вход и нажмите «Войти снова»."
+msgstr "VK asks you to confirm the login on its website. Open the VK page, confirm the login and click “Log in again”."
+
+msgid "Войдите в VK, чтобы перенести «Мою музыку». Логин и пароль уходят только в VK, Hyperion их не сохраняет."
+msgstr "Log in to VK to move “My Music”. Your login and password go only to VK; Hyperion doesn’t save them."
+
+msgid "Откройте плейлист или «Мне нравится» в Яндекс Музыке, нажмите «Поделиться» и скопируйте ссылку."
+msgstr "Open a playlist or “Liked” in Yandex Music, click “Share” and copy the link."
+
+msgid "Откройте плейлист в YouTube Music, нажмите «Поделиться» и скопируйте ссылку. Плейлист должен быть открытым или доступным по ссылке."
+msgstr "Open a playlist in YouTube Music, click “Share” and copy the link. The playlist must be public or available by link."
+
+msgid "Ссылка на плейлист"
+msgstr "Playlist link"
+
+msgid "Телефон или почта"
+msgstr "Phone or email"
+
+msgid "Пароль"
+msgstr "Password"
+
+msgid "Код"
+msgstr "Code"
+
+msgid "Символы с картинки"
+msgstr "Characters from image"
+
+msgid "Открыть страницу VK"
+msgstr "Open VK page"
+
+msgid "Продолжить"
+msgstr "Continue"
+
+msgid "Войти снова"
+msgstr "Log in again"
+
+msgid "Войти по QR-коду"
+msgstr "Log in with QR code"
+
+msgid "Вхожу в VK и загружаю список треков…"
+msgstr "Logging in to VK and loading the track list…"
+
+msgid "Загружаю список треков…"
+msgstr "Loading the track list…"
+
+msgid "Начать заново"
+msgstr "Start over"
+
+msgid "Создать плейлист ({})"
+msgstr "Create playlist ({})"
+
+msgid "Остановить"
+msgstr "Stop"
+
+msgid "Открыть плейлист"
+msgstr "Open playlist"
+
+msgid "Перенести ещё"
+msgstr "Move more"
+
+msgid "Заново"
+msgstr "Again"
+
+msgid "Играть"
+msgstr "Play"
+
+msgid "Убрать из загрузок"
+msgstr "Remove from Downloads"
+
+msgid "Скачать для офлайна"
+msgstr "Download for offline"
+
+msgid "Мини-плеер Hyperion"
+msgstr "Hyperion Miniplayer"
+
+msgid "Вернуть в Hyperion"
+msgstr "Back to Hyperion"
+
+msgid "Включить звук"
+msgstr "Unmute"
+
+msgid "Выключить звук"
+msgstr "Mute"
+
+msgid "Очередь"
+msgstr "Queue"
+
+msgid "Сейчас играет"
+msgstr "Now playing"
+
+msgid "Далее"
+msgstr "Next"
+
+msgid "Компьютер"
+msgstr "Computer"
+
+msgid "Телефон"
+msgstr "Phone"
+
+msgid "Планшет"
+msgstr "Tablet"
+
+msgid "Телевизор"
+msgstr "TV"
+
+msgid "Игровая приставка"
+msgstr "Game console"
+
+msgid "Автомобиль"
+msgstr "Car"
+
+msgid "Часы"
+msgstr "Watch"
+
+msgid "Колонка"
+msgstr "Speaker"
+
+msgid "Этот компьютер"
+msgstr "This computer"
+
+msgid "Устройства"
+msgstr "Devices"
+
+msgid "Текущее устройство"
+msgstr "Current device"
+
+msgid "Другие устройства"
+msgstr "Other devices"
+
+msgid "Другие устройства появятся здесь"
+msgstr "Other devices will appear here"
+
+msgid "Откройте Spotify на телефоне, колонке или телевизоре в той же сети Wi-Fi."
+msgstr "Open Spotify on a phone, speaker or TV on the same Wi-Fi network."
+
+msgid "Об исполнителе"
+msgstr "About the artist"
+
+msgid "Появится, когда заиграет музыка"
+msgstr "Appears when music starts playing"
+
+msgid "Здесь появится исполнитель того, что играет."
+msgstr "The artist of what’s playing will show up here."
+
+msgid "Свернуть"
+msgstr "Collapse"
+
+msgid "Скрыть «Сейчас играет»"
+msgstr "Hide “Now playing”"
+
+msgid "Сейчас играет: Canvas и визуализатор"
+msgstr "Now playing: Canvas and visualizer"
+
+msgid "Сохранить в «Любимые треки» или плейлист"
+msgstr "Save to Liked Songs or a playlist"
+
+msgid "Назад"
+msgstr "Previous"
+
+msgid "Пауза"
+msgstr "Pause"
+
+msgid "Повторять"
+msgstr "Enable repeat"
+
+msgid "Повторять трек"
+msgstr "Repeat track"
+
+msgid "Не повторять"
+msgstr "Disable repeat"
+
+msgid "Скрыть «Об исполнителе»"
+msgstr "Hide “About the artist”"
+
+msgid "Скрыть очередь"
+msgstr "Hide queue"
+
+msgid "Скрыть устройства"
+msgstr "Hide devices"
+
+msgid "Играет на устройстве «{}»"
+msgstr "Playing on {}"
+
+msgid "Версия Hyperion\nЕсть версия {}"
+msgstr "Hyperion version\nVersion {} is available"
+
+msgid "Версия Hyperion"
+msgstr "Hyperion version"
+
+msgid "Что хотите послушать?"
+msgstr "What do you want to play?"
+
+msgid "Очистить"
+msgstr "Clear"
+
+msgid "Недавние запросы"
+msgstr "Recent searches"
+
+msgid "Очистить всё"
+msgstr "Clear all"
+
+msgid "Здесь будет то, что вы откроете из поиска"
+msgstr "What you open from search will show up here"
+
+msgid "Треки"
+msgstr "Songs"
+
+msgid "Ищу…"
+msgstr "Searching…"
+
+msgid "Поиск настроек"
+msgstr "Search settings"
+
+msgid "Открыть"
+msgstr "Open"
+
+msgid "Плейлист из Яндекс Музыки, YouTube Music или VK Музыки станет закрытым плейлистом в Spotify."
+msgstr "A playlist from Yandex Music, YouTube Music or VK Music will become a private playlist in Spotify."
+
+msgid "Перенос музыки импорт Яндекс Музыка YouTube Music VK Музыка ВКонтакте плейлист"
+msgstr "Move music import Yandex Music YouTube Music VK Music VKontakte playlist"
+
+msgid "Воспроизведение Плавный переход между треками кроссфейд crossfade"
+msgstr "Playback Crossfade between tracks fade transition crossfade"
+
+msgid "Spotify Аккаунт и остальные настройки обычное окно выйти войти сменить язык"
+msgstr "Spotify Account and other settings regular window log out log in switch language"
+
+msgid "Звук"
+msgstr "Audio"
+
+msgid "Воспроизведение"
+msgstr "Playback"
+
+msgid "Вид"
+msgstr "Appearance"
+
+msgid "Запуск и память"
+msgstr "Startup and memory"
+
+msgid "Обновления"
+msgstr "Updates"
+
+msgid "Загружаю настройки Spotify…"
+msgstr "Loading Spotify settings…"
+
+msgid "Звук Качество стриминга битрейт"
+msgstr "Audio Streaming quality bitrate"
+
+msgid "Качество стриминга"
+msgstr "Streaming quality"
+
+msgid "Авто"
+msgstr "Automatic"
+
+msgid "Низкое"
+msgstr "Low"
+
+msgid "Обычное"
+msgstr "Normal"
+
+msgid "Высокое"
+msgstr "High"
+
+msgid "Очень высокое"
+msgstr "Very High"
+
+msgid "Сжатие без потерь"
+msgstr "Lossless"
+
+msgid "Звук Качество при скачивании загрузки офлайн"
+msgstr "Audio Download quality downloads offline"
+
+msgid "Качество при скачивании"
+msgstr "Download quality"
+
+msgid "Чем выше качество, тем больше места занимает трек."
+msgstr "The higher the quality, the more space a track takes up."
+
+msgid "Звук Автонастройка качества звука медленный интернет"
+msgstr "Audio Auto-adjust quality slow internet"
+
+msgid "Автонастройка качества звука"
+msgstr "Auto-adjust quality"
+
+msgid "При медленном интернете качество снижается, чтобы музыка не прерывалась."
+msgstr "On a slow connection the quality is lowered so the music doesn’t cut out."
+
+msgid "Звук Нормализация громкости"
+msgstr "Audio Volume normalisation"
+
+msgid "Нормализация громкости"
+msgstr "Volume normalisation"
+
+msgid "Одна громкость для всех треков."
+msgstr "The same volume for all tracks."
+
+msgid "Звук Уровень громкости тихо громко"
+msgstr "Audio Volume level quiet loud"
+
+msgid "Уровень громкости"
+msgstr "Volume level"
+
+msgid "Работает, когда включена нормализация."
+msgstr "Works when normalisation is on."
+
+msgid "Тихо"
+msgstr "Quiet"
+
+msgid "Нормально"
+msgstr "Normal"
+
+msgid "Громко"
+msgstr "Loud"
+
+msgid "Звук Монозвук моно стерео динамик наушники"
+msgstr "Audio Mono audio mono stereo speaker headphones"
+
+msgid "Монозвук"
+msgstr "Mono audio"
+
+msgid "Одинаковый звук в левом и правом динамике."
+msgstr "The same sound in the left and right speakers."
+
+msgid "Плавный переход между треками"
+msgstr "Crossfade"
+
+msgid "Длительность: {} с"
+msgstr "Duration: {} s"
+
+msgid "1 с"
+msgstr "1 s"
+
+msgid "12 с"
+msgstr "12 s"
+
+msgid "Воспроизведение Без пауз тишина gapless"
+msgstr "Playback Gapless playback silence gapless"
+
+msgid "Без пауз"
+msgstr "Gapless playback"
+
+msgid "Треки идут друг за другом без тишины между ними."
+msgstr "Tracks play one after another with no silence between them."
+
+msgid "Воспроизведение Автомикс automix плавные переходы"
+msgstr "Playback Automix automix smooth transitions"
+
+msgid "Автомикс"
+msgstr "Automix"
+
+msgid "Плавные переходы между треками в некоторых плейлистах."
+msgstr "Smooth transitions between tracks in some playlists."
+
+msgid "Воспроизведение Музыка нон-стоп автовоспроизведение autoplay похожая"
+msgstr "Playback Autoplay autoplay similar music nonstop"
+
+msgid "Музыка нон-стоп"
+msgstr "Autoplay"
+
+msgid "Когда музыка закончится, включится похожая."
+msgstr "When your music ends, similar music will play."
+
+msgid "Воспроизведение Разрешить контент для взрослых explicit 18+ мат"
+msgstr "Playback Allow explicit content explicit 18+ profanity"
+
+msgid "Разрешить контент для взрослых (E)"
+msgstr "Allow explicit content"
+
+msgid "Владелец семейной подписки закрыл такой контент."
+msgstr "The family plan manager has blocked this kind of content."
+
+msgid "Если выключить, такие треки будут пропускаться."
+msgstr "If turned off, such tracks will be skipped."
+
+msgid "Воспроизведение Приватный режим сеанс скрыть подписчики"
+msgstr "Playback Private session hide followers"
+
+msgid "Приватный режим"
+msgstr "Private session"
+
+msgid "Подписчики не видят, что вы слушаете."
+msgstr "Your followers can’t see what you’re listening to."
+
+msgid "Воспроизведение Выключать звук рекламы реклама без звука"
+msgstr "Playback Mute ads advertising sound"
+
+msgid "Выключать звук рекламы"
+msgstr "Mute ads"
+
+msgid "Для бесплатного аккаунта: пока играет реклама, звук Spotify выключен."
+msgstr "For a free account: Spotify is muted while an ad plays."
+
+msgid "Вид Язык интерфейса"
+msgstr "Display Interface language"
+
+msgid "Язык"
+msgstr "Language"
+
+msgid "Как в системе"
+msgstr "Same as system"
+
+msgid "Вид Цвета под трек тема цвет оформление голубой обложка"
+msgstr "Display Track colors theme color appearance blue cover"
+
+msgid "Цвета под трек"
+msgstr "Track colors"
+
+msgid "Окно и визуализатор окрашиваются в цвета обложки того, что играет. Если выключить, всё останется голубым."
+msgstr "The window and the visualizer take on the colors of the cover of what’s playing. If turned off, everything stays blue."
+
+msgid "Вид Видео на фоне Canvas визуализатор Сейчас играет"
+msgstr "Display Background video Canvas visualizer Now playing"
+
+msgid "Видео на фоне (Canvas)"
+msgstr "Background video (Canvas)"
+
+msgid "Короткое видео трека на фоне панели «Сейчас играет», если оно есть у трека. Если выключить, на фоне будет размытая обложка."
+msgstr "A short video of the track in the background of the “Now playing” panel, if the track has one. If turned off, a blurred cover is shown instead."
+
+msgid "Запуск Запускать Hyperion при входе в Windows автозапуск трей"
+msgstr "Startup Start Hyperion when Windows starts autostart tray"
+
+msgid "Запускать Hyperion при входе в Windows"
+msgstr "Start Hyperion when Windows starts"
+
+msgid "Hyperion запустится свёрнутым в трей. Автозапуск Spotify на это время отключается и вернётся, если выключить."
+msgstr "Hyperion will start minimized to the tray. Spotify’s own autostart is turned off meanwhile and comes back if you turn this off."
+
+msgid "Память Занято памяти оперативная RAM"
+msgstr "Memory Memory used RAM"
+
+msgid "Занято памяти: {}"
+msgstr "Memory used: {}"
+
+msgid "Spotify: {}, Hyperion: {}"
+msgstr "Spotify: {}, Hyperion: {}"
+
+msgid "Память Кэш обложек кеш диск место очистить видео Canvas"
+msgstr "Memory Cover cache cache disk space clear Canvas video"
+
+msgid "Кэш обложек: {}"
+msgstr "Cover cache: {}"
+
+msgid "Скачанные обложки хранятся, пока вы их не очистите, и повторно не скачиваются. Видео Canvas занимают не больше 150 МБ, старые удаляются сами."
+msgstr "Downloaded covers are kept until you clear them and aren’t downloaded again. Canvas videos take up at most 150 MB; old ones are deleted automatically."
+
+msgid "Аккаунт и остальные настройки"
+msgstr "Account and other settings"
+
+msgid "Откроются в обычном окне Spotify вместо окна Hyperion. Вернуться можно значком Hyperion в верхней строке Spotify."
+msgstr "They open in the regular Spotify window instead of Hyperion. To come back, use the Hyperion icon in Spotify’s top bar."
+
+msgid "Обновления версия Hyperion обновить"
+msgstr "Updates Hyperion version update"
+
+msgid "Hyperion автор GitHub исходный код лицензия"
+msgstr "Hyperion author GitHub source code license"
+
+msgid "Автор: {}"
+msgstr "By {}"
+
+msgid "Hyperion бесплатный, его исходный код открыт по лицензии GPLv3."
+msgstr "Hyperion is free, and its source code is open under the GPLv3 license."
+
+msgid "Открыть GitHub"
+msgstr "Open GitHub"
+
+msgid "Режим разработчика дополнения интернет"
+msgstr "Developer mode add-ons internet"
+
+msgid "Открывает интернет дополнениям, которых нет в каталоге. Нужен тем, кто пишет дополнения."
+msgstr "Gives internet access to add-ons that aren’t in the catalog. For people who write add-ons."
+
+msgid "Убрать из недавних"
+msgstr "Remove from Recents"
+
+msgid "Сохранить в «Любимые треки»"
+msgstr "Save to Liked Songs"
+
+msgid "Удалить из «Любимых треков»"
+msgstr "Remove from Liked Songs"
+
+msgid "Перейти к радио по треку"
+msgstr "Go to song radio"
+
+msgid "Показать все"
+msgstr "See all"
+
+msgid "Загружаю главную…"
+msgstr "Loading Home…"
+
+msgid "Главная не загрузилась"
+msgstr "Home didn’t load"
+
+msgid "Добрый день"
+msgstr "Good afternoon"
+
+msgid "Сохранить в"
+msgstr "Save to"
+
+msgid "Найти плейлист"
+msgstr "Find a playlist"
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Удалить из этого плейлиста"
+msgstr "Remove from this playlist"
+
+msgid "Перейти к исполнителю"
+msgstr "Go to artist"
+
+msgid "Перейти к альбому"
+msgstr "Go to album"
+
+msgid "Выключить визуализатор"
+msgstr "Turn off visualizer"
+
+msgid "Включить визуализатор"
+msgstr "Turn on visualizer"
+
+msgid "Закрыть мини-плеер"
+msgstr "Close Miniplayer"
+
+msgid "Закрепить поверх окон"
+msgstr "Keep on top of other windows"
+
+msgid "В шторку"
+msgstr "Collapse to bar"
+
+msgid "Во всё окно"
+msgstr "Fill the window"
+
+msgid "Выйти из полноэкранного режима"
+msgstr "Exit full screen"
+
+msgid "На весь экран"
+msgstr "Full screen"
+
+msgid "Открыть обычное окно Spotify"
+msgstr "Open the regular Spotify window"
+
+msgid "Выбрать фото"
+msgstr "Choose photo"
+
+msgid "Память {} МБ, процессор {}%"
+msgstr "Memory {} MB, CPU {}%"
+
+msgid "Память {} МБ"
+msgstr "Memory {} MB"
+
+msgid "Сообщите об этом автору."
+msgstr "Let the author know."
+
+msgid "Файл не открывается. Возможно, его удалили или он занят другой программой."
+msgstr "The file won't open. It may have been deleted or is in use by another program."
+
+msgid "Файл повреждён, или это не дополнение Hyperion. Попробуйте скачать его ещё раз."
+msgstr "The file is damaged, or it isn't a Hyperion add-on. Try downloading it again."
+
+msgid "Файл слишком большой для дополнения."
+msgstr "The file is too big for an add-on."
+
+msgid "В дополнении не указано название."
+msgstr "The add-on has no name."
+
+msgid "В дополнении нет описания."
+msgstr "The add-on has no description."
+
+msgid "В дополнении не указана версия."
+msgstr "The add-on has no version number."
+
+msgid "В дополнении не указан автор."
+msgstr "The add-on doesn't name its author."
+
+msgid "В дополнении нет кода."
+msgstr "The add-on has no code in it."
+
+msgid "Картинка дополнения не подходит: нужен квадратный PNG."
+msgstr "The add-on's picture doesn't fit: it must be a square PNG."
+
+msgid "Дополнение собрано с ошибкой."
+msgstr "The add-on was put together incorrectly."
+
+msgid "Дополнение просит доступ, который дополнениям запрещён: ко входу в аккаунт, интернету или файлам. Лучше удалите этот файл."
+msgstr "The add-on asks for access that add-ons can't have: account login, the internet or files. It's best to delete this file."
+
+msgid "Дополнению нужен Hyperion версии {} или новее, а у вас {}. Обновите Hyperion и попробуйте снова."
+msgstr "The add-on needs Hyperion {} or newer, and you have {}. Update Hyperion and try again."
+
+msgid "Подпись автора не подходит к этому файлу: похоже, его изменили. Скачайте дополнение у автора ещё раз."
+msgstr "The author's signature doesn't match this file: it looks like it was changed. Download the add-on from its author again."
+
+msgid "Менять внутреннюю работу Spotify"
+msgstr "Change how Spotify works inside"
+
+msgid "Это может повлиять на ваш аккаунт. Службы: {}"
+msgstr "This may affect your account. Services: {}"
+
+msgid "Видеть, что играет, очередь и громкость"
+msgstr "See what's playing, the queue and the volume"
+
+msgid "Видеть, что играет, и управлять музыкой, очередью и громкостью"
+msgstr "See what's playing and control music, the queue and the volume"
+
+msgid "Видеть вашу медиатеку и плейлисты"
+msgstr "See your library and playlists"
+
+msgid "Видеть и менять вашу медиатеку и плейлисты"
+msgstr "See and change your library and playlists"
+
+msgid "Видеть, что вы недавно слушали"
+msgstr "See what you've played recently"
+
+msgid "Сейчас закрыто: интернет есть только у дополнений из каталога."
+msgstr "Blocked for now: only add-ons from the catalog can use the internet."
+
+msgid "Выходить в интернет: {}"
+msgstr "Use the internet: {}"
+
+msgid "Дополнение видит вашу медиатеку и выходит в интернет. Список вашей музыки может уйти на {}."
+msgstr "The add-on can see your library and use the internet. A list of your music may be sent to {}."
+
+msgid "Дополнение видит, что вы слушаете, и выходит в интернет. Эти сведения могут уйти на {}."
+msgstr "The add-on can see what you listen to and use the internet. This information may be sent to {}."
+
+msgid "Треки, на которых вы нажмёте пункт этого дополнения, и текст с его страницы могут уйти на {}."
+msgstr "Tracks you choose this add-on’s menu item for and text from its page may be sent to {}."
+
+msgid "Автор другой: это дополнение подписал не тот, кто сделал прежнее. Соглашайтесь, только если доверяете новому автору."
+msgstr "Different author: this add-on wasn't signed by whoever made the previous one. Agree only if you trust the new author."
+
+msgid "Автор может быть другим: прежнее дополнение было подписано, а это нет. Соглашайтесь, только если доверяете источнику."
+msgstr "The author may be different: the previous add-on was signed and this one isn't. Agree only if you trust the source."
+
+msgid "Это дополнение оказалось вредным и убрано из каталога. Удалите этот файл."
+msgstr "This add-on turned out to be harmful and was removed from the catalog. Delete this file."
+
+msgid "Это не дополнение. Подходят только файлы .hyperion."
+msgstr "This isn't an add-on. Only .hyperion files work here."
+
+msgid "Дополнение добавится выключенным."
+msgstr "The add-on will be added turned off."
+
+msgid "Дополнение останется включённым."
+msgstr "The add-on will stay on."
+
+msgid "Дополнение останется выключенным."
+msgstr "The add-on will stay off."
+
+msgid "Дополнение «{}» заменено"
+msgstr "Add-on “{}” replaced"
+
+msgid "Дополнение «{}» добавлено"
+msgstr "Add-on “{}” added"
+
+msgid "Не удалось добавить дополнение"
+msgstr "Couldn't add the add-on"
+
+msgid "Дополнение «{}» удалено"
+msgstr "Add-on “{}” removed"
+
+msgid "Не удалось удалить дополнение"
+msgstr "Couldn't remove the add-on"
+
+msgid "Не удалось скачать дополнение"
+msgstr "Couldn't download the add-on"
+
+msgid "Дополнения из файлов смогут выходить в интернет и отправлять туда всё, что им разрешено видеть, например список вашей музыки. Включайте, только если пишете дополнения сами или доверяете автору."
+msgstr "Add-ons installed from files will be able to use the internet and send anything they are allowed to see, such as a list of your music. Turn this on only if you write add-ons yourself or trust the author."
+
+msgid "Дополнение сразу включится."
+msgstr "The add-on will turn on right away."
+
+msgid "Включить его можно будет переключателем."
+msgstr "You can turn it on with the switch."
+
+msgid "Файл дополнения и всё, что оно сохранило, удалятся с этого компьютера."
+msgstr "The add-on's file and everything it has saved will be deleted from this computer."
+
+msgid "Дополнения Hyperion"
+msgstr "Hyperion add-ons"
+
+msgid "Добавить дополнение"
+msgstr "Add add-on"
+
+msgid "{} скачивание"
+msgid_plural "{} скачиваний"
+msgstr[0] "{} download"
+msgstr[1] "{} downloads"
+
+msgid "Сингл"
+msgstr "Single"
+
+msgid "Сборник"
+msgstr "Compilation"
+
+msgid "Не удалось открыть радио по треку"
+msgstr "Couldn’t open song radio"
+
+msgid "Добавлено в плейлист"
+msgstr "Added to Playlist"
+
+msgid "Не удалось добавить в плейлист"
+msgstr "Couldn’t add to playlist"
+
+msgid "Плейлист открыт для всех"
+msgstr "The playlist is public"
+
+msgid "Плейлист закрыт, его видите только вы"
+msgstr "The playlist is private, only you can see it"
+
+msgid "Не удалось изменить доступ"
+msgstr "Couldn’t change access"
+
+msgid "Spotify не ответил, попробуйте ещё раз"
+msgstr "Spotify didn’t respond, try again"
+
+msgid "Не удалось открыть картинку, выберите её снова"
+msgstr "Couldn’t open the image, choose it again"
+
+msgid "Не удалось сохранить, попробуйте ещё раз"
+msgstr "Couldn’t save, try again"
+
+msgid "Вы подписались"
+msgstr "You’re now following"
+
+msgid "Вы отписались"
+msgstr "You unfollowed"
+
+msgid "Не удалось подписаться"
+msgstr "Couldn’t follow"
+
+msgid "Не удалось отписаться"
+msgstr "Couldn’t unfollow"
+
+msgid "Добавлено в медиатеку"
+msgstr "Added to Your Library."
+
+msgid "Убрано из медиатеки"
+msgstr "Removed from Your Library"
+
+msgid "Не удалось добавить в медиатеку"
+msgstr "Couldn’t add to Your Library"
+
+msgid "Не удалось убрать из медиатеки"
+msgstr "Couldn’t remove from Your Library"
+
+msgid "Плейлист показан в профиле"
+msgstr "The playlist is shown on your profile"
+
+msgid "Плейлист убран из профиля"
+msgstr "The playlist was removed from your profile"
+
+msgid "Не удалось изменить профиль"
+msgstr "Couldn’t update the profile"
+
+msgid "Скачиваю для офлайна"
+msgstr "Downloading for offline"
+
+msgid "Убрано из загрузок"
+msgstr "Removed from Downloads"
+
+msgid "Не удалось скачать для офлайна"
+msgstr "Couldn’t download for offline"
+
+msgid "Не удалось убрать из загрузок"
+msgstr "Couldn’t remove from Downloads"
+
+msgid "Добавлено в очередь"
+msgstr "Added to queue"
+
+msgid "Не удалось добавить в очередь"
+msgstr "Couldn’t add to queue"
+
+msgid "Добавлено в «Любимые треки»"
+msgstr "Added to Liked Songs"
+
+msgid "Не удалось сохранить в «Любимые треки»"
+msgstr "Couldn’t save to Liked Songs"
+
+msgid "Удалено из «Любимых треков»"
+msgstr "Removed from Liked Songs"
+
+msgid "Не удалось удалить из «Любимых треков»"
+msgstr "Couldn’t remove from Liked Songs"
+
+msgid "Убрано из плейлиста"
+msgstr "Removed from playlist"
+
+msgid "Не удалось убрать из плейлиста"
+msgstr "Couldn’t remove from playlist"
+
+msgid "Не удалось"
+msgstr "Something went wrong"
+
+msgid "Не удалось включить"
+msgstr "Couldn't play"
+
+msgid "Плейлист меньше влияет на рекомендации"
+msgstr "This playlist now affects your recommendations less"
+
+msgid "Плейлист снова влияет на рекомендации"
+msgstr "This playlist affects your recommendations again"
+
+msgid "Не удалось изменить музыкальные предпочтения"
+msgstr "Couldn't change your taste profile"
+
+msgid "Все эти треки уже есть в «{}»"
+msgstr "All these tracks are already in {}"
+
+msgid "Добавлено в «{}»"
+msgstr "Added to {}"
+
+msgid "Не удалось переключить устройство"
+msgstr "Couldn't switch device"
+
+msgid "Удалено из плейлиста"
+msgstr "Removed from playlist"
+
+msgid "Не удалось удалить из плейлиста"
+msgstr "Couldn’t remove from playlist"
+
+msgid "Микс включён: переходы между треками"
+msgstr "Mix is on: transitions between tracks"
+
+msgid "Микс выключен"
+msgstr "Mix is off"
+
+msgid "Не удалось изменить микс"
+msgstr "Couldn’t change the mix"
+
+msgid "Не удалось изменить настройку"
+msgstr "Couldn’t change the setting"
+
+msgid "Любимые треки"
+msgstr "Liked songs"
+
+msgid "Плейлист"
+msgstr "Playlist"
+
+msgid "Плейлист, {}"
+msgstr "Playlist, {}"
+
+msgid "Папка"
+msgstr "Folder"
+
+msgid "Альбом, {}"
+msgstr "Album, {}"
+
+msgid "Для вас"
+msgstr "Made for you"
+
+msgid "Профили"
+msgstr "Profiles"
+
+msgid "Открытые плейлисты"
+msgstr "Public playlists"
+
+msgid "Популярные релизы"
+msgstr "Popular releases"
+
+msgid "Синглы и EP"
+msgstr "Singles and EPs"
+
+msgid "Поклонникам также нравятся"
+msgstr "Fans also like"
+
+msgid "Подтверждённый исполнитель"
+msgstr "Verified Artist"
+
+msgid "Популярные треки"
+msgstr "Popular"
+
+msgid "янв."
+msgstr "Jan"
+
+msgid "февр."
+msgstr "Feb"
+
+msgid "мар."
+msgstr "Mar"
+
+msgid "апр."
+msgstr "Apr"
+
+msgid "мая"
+msgstr "May"
+
+msgid "июн."
+msgstr "Jun"
+
+msgid "июл."
+msgstr "Jul"
+
+msgid "авг."
+msgstr "Aug"
+
+msgid "сент."
+msgstr "Sep"
+
+msgid "окт."
+msgstr "Oct"
+
+msgid "нояб."
+msgstr "Nov"
+
+msgid "дек."
+msgstr "Dec"
+
+msgid "{0} {1} {2} г."
+msgstr "{1} {0}, {2}"
+
+msgid "В очередь добавлен {} трек"
+msgid_plural "В очередь добавлено {} треков"
+msgstr[0] "{} track added to queue"
+msgstr[1] "{} tracks added to queue"
+
+msgid "{} трек"
+msgid_plural "{} треков"
+msgstr[0] "{} song"
+msgstr[1] "{} songs"
+
+msgid "{} открытый плейлист"
+msgid_plural "{} открытых плейлистов"
+msgstr[0] "{} public playlist"
+msgstr[1] "{} public playlists"
+
+msgid "{} подписчик"
+msgid_plural "{} подписчиков"
+msgstr[0] "{} follower"
+msgstr[1] "{} followers"
+
+msgid "{} слушатель в месяц"
+msgid_plural "{} слушателей в месяц"
+msgstr[0] "{} monthly listener"
+msgstr[1] "{} monthly listeners"
+
+msgid "{} неделю назад"
+msgid_plural "{} недель назад"
+msgstr[0] "{} week ago"
+msgstr[1] "{} weeks ago"
+
+msgid "{} день назад"
+msgid_plural "{} дней назад"
+msgstr[0] "{} day ago"
+msgstr[1] "{} days ago"
+
+msgid "{} час назад"
+msgid_plural "{} часов назад"
+msgstr[0] "{} hour ago"
+msgstr[1] "{} hours ago"
+
+msgid "{} минуту назад"
+msgid_plural "{} минут назад"
+msgstr[0] "{} minute ago"
+msgstr[1] "{} minutes ago"
+
+msgid "{} секунду назад"
+msgid_plural "{} секунд назад"
+msgstr[0] "{} second ago"
+msgstr[1] "{} seconds ago"
+
+msgid "Введите название плейлиста"
+msgstr "Enter a playlist name"
+
+msgid "Сократите название до 100 знаков"
+msgstr "Shorten the name to 100 characters"
+
+msgid "Сократите описание до 300 знаков"
+msgstr "Shorten the description to 300 characters"
+
+msgid "Уберите из описания теги <b> и <i>"
+msgstr "Remove the <b> and <i> tags from the description"
+
+msgid "Выберите картинку JPG или PNG"
+msgstr "Choose a JPG or PNG image"
+
+msgid "Картинка больше 10 МБ, выберите файл поменьше"
+msgstr "The image is larger than 10 MB, choose a smaller file"
+
+msgid "Картинка меньше 300 на 300 точек, выберите побольше"
+msgstr "The image is smaller than 300 by 300 pixels, choose a larger one"
+
+msgid "Картинка больше 10 000 на 10 000 точек, выберите поменьше"
+msgstr "The image is larger than 10,000 by 10,000 pixels, choose a smaller one"
+
+msgid "Не удалось открыть файл"
+msgstr "Couldn’t open the file"
+
+msgid "Не удалось открыть картинку, выберите другой файл JPG или PNG"
+msgstr "Couldn’t open the image, choose another JPG or PNG file"
+
+msgid "Картинки JPG и PNG"
+msgstr "JPG and PNG images"
+
+msgid "Перезапускаю Spotify в лёгком режиме…"
+msgstr "Restarting Spotify in light mode…"
+
+msgid "Запускаю Spotify в лёгком режиме…"
+msgstr "Starting Spotify in light mode…"
+
+msgid "Spotify три раза закрылся за 10 минут. Выйдите из Hyperion через значок в трее и запустите его снова."
+msgstr "Spotify closed three times in 10 minutes. Exit Hyperion from the tray icon and start it again."
+
+msgid "Не удалось запустить Spotify ({}): {}"
+msgstr "Couldn’t start Spotify ({}): {}"
+
+msgid "Вы не вошли в Spotify."
+msgstr "You're not logged in to Spotify."
+
+msgid "Войдите в Spotify в открывшемся окне."
+msgstr "Log in to Spotify in the window that opened."
+
+msgid "Spotify закрылся, запускаю снова…"
+msgstr "Spotify closed, starting it again…"
+
+msgid "Это не ссылка на плейлист Яндекс Музыки или YouTube Music."
+msgstr "This isn’t a link to a Yandex Music or YouTube Music playlist."
+
+msgid "В списке нет треков."
+msgstr "There are no tracks in the list."
+
+msgid "Введите логин и пароль VK ещё раз."
+msgstr "Enter your VK login and password again."
+
+msgid "Моя музыка"
+msgstr "My Music"
+
+msgid "VK не отдал список музыки. Попробуйте позже."
+msgstr "VK didn’t return the music list. Try again later."
+
+msgid "Из сервиса {}"
+msgstr "From {}"
+
+msgid "Другой исполнитель: {}"
+msgstr "Different artist: {}"
+
+msgid "Другая длительность: {} вместо {}"
+msgstr "Different length: {} instead of {}"
+
+msgid "Похожее название"
+msgstr "Similar title"
+
+msgid "Нет связи с Яндекс Музыкой."
+msgstr "Can’t connect to Yandex Music."
+
+msgid "Яндекс Музыка недоступна в вашей стране. Включите VPN с выходом в России и попробуйте снова."
+msgstr "Yandex Music isn’t available in your country. Turn on a VPN with an exit in Russia and try again."
+
+msgid "Плейлист не найден. Проверьте ссылку: плейлист должен быть открыт."
+msgstr "Playlist not found. Check the link: the playlist must be public."
+
+msgid "Яндекс Музыка не отдала плейлист. Проверьте ссылку."
+msgstr "Yandex Music didn’t return the playlist. Check the link."
+
+msgid "Это не ссылка на плейлист Яндекс Музыки. Откройте плейлист, нажмите «Поделиться» и скопируйте ссылку."
+msgstr "This isn’t a link to a Yandex Music playlist. Open the playlist, click “Share” and copy the link."
+
+msgid "В ссылке нет плейлиста. Откройте плейлист в YouTube Music, нажмите «Поделиться» и скопируйте ссылку."
+msgstr "The link has no playlist. Open a playlist in YouTube Music, click “Share” and copy the link."
+
+msgid "Понравившиеся треки YouTube открыть по ссылке нельзя, они видны только вам. Сохраните их в открытый плейлист и вставьте ссылку на него."
+msgstr "YouTube liked tracks can’t be opened by link, only you can see them. Save them to a public playlist and paste the link to it."
+
+msgid "Нет связи с YouTube Music."
+msgstr "Can’t connect to YouTube Music."
+
+msgid "Плейлист не найден. Проверьте ссылку: плейлист должен быть открыт или доступен по ссылке."
+msgstr "Playlist not found. Check the link: the playlist must be public or available by link."
+
+msgid "YouTube Music не отдал плейлист. Попробуйте позже."
+msgstr "YouTube Music didn’t return the playlist. Try again later."
+
+msgid "YouTube Music ответил непонятно."
+msgstr "YouTube Music sent an unexpected response."
+
+msgid "Плейлист пустой или закрыт. Проверьте, что он открыт или доступен по ссылке."
+msgstr "The playlist is empty or private. Make sure it’s public or available by link."
+
+msgid "Введите код из приложения для кодов или из сообщения от VK."
+msgstr "Enter the code from your authenticator app or from a message from VK."
+
+msgid "VK позвонит на номер {}. Введите последние 4 цифры номера, с которого звонят."
+msgstr "VK will call {}. Enter the last 4 digits of the number it calls from."
+
+msgid "VK позвонит вам. Введите последние 4 цифры номера, с которого звонят."
+msgstr "VK will call you. Enter the last 4 digits of the number it calls from."
+
+msgid "Введите код из SMS на номер {}."
+msgstr "Enter the code from the SMS sent to {}."
+
+msgid "Введите код из SMS."
+msgstr "Enter the code from the SMS."
+
+msgid "Введите код, который прислал VK."
+msgstr "Enter the code VK sent you."
+
+msgid "Нет связи с VK."
+msgstr "Can’t connect to VK."
+
+msgid "Код не подошёл. {}"
+msgstr "The code didn’t work. {}"
+
+msgid "VK попросил пройти проверку «Я не робот», а её Hyperion показать не может. Попробуйте войти через час. Если включён VPN, выключите его."
+msgstr "VK asked for an “I’m not a robot” check, which Hyperion can’t show. Try logging in again in an hour. If a VPN is on, turn it off."
+
+msgid "VK временно не пускает в этот аккаунт по паролю. Попробуйте через несколько часов."
+msgstr "VK is temporarily not allowing password login to this account. Try again in a few hours."
+
+msgid "Неверный логин или пароль VK."
+msgstr "Incorrect VK login or password."
+
+msgid "Код не подошёл. Проверьте его и введите снова."
+msgstr "The code didn’t work. Check it and enter it again."
+
+msgid "VK не пустил. Попробуйте позже."
+msgstr "VK denied the login. Try again later."
+
+msgid "VK не пустил: {}"
+msgstr "VK denied the login: {}"
+
+msgid "VK не выдал код для входа. Попробуйте позже."
+msgstr "VK didn’t provide a login code. Try again later."
+
+msgid "Вход отклонён в приложении VK."
+msgstr "The login was declined in the VK app."
+
+msgid "VK просит завершить проверку в приложении VK. Завершите её и войдите снова."
+msgstr "VK asks you to finish a check in the VK app. Finish it and log in again."
+
+msgid "Перенос не закончен: в плейлист «{}» добавлено {} из {}."
+msgstr "The move isn’t finished. Playlist “{}”: {} of {} added."
+
+msgid "Перенос не закончен: проверено {} из {}, нашлось {}."
+msgstr "The move isn’t finished: checked {} of {}, found {}."
+
+msgid "Ищу треки в Spotify: {} из {}.{}"
+msgstr "Searching for tracks in Spotify: {} of {}.{}"
+
+msgid "Перенос музыки: {} из {}"
+msgstr "Moving music: {} of {}"
+
+msgid "Добавляю треки в плейлист «{}»: {} из {}"
+msgstr "Adding tracks to the playlist “{}”: {} of {}"
+
+msgid "Перенос музыки не закончен"
+msgstr "The music move isn’t finished"
+
+msgid "Создаю плейлист…"
+msgstr "Creating the playlist…"
+
+msgid " Осталось меньше минуты."
+msgstr " Less than a minute left."
+
+msgid " Осталось около {} мин."
+msgstr " About {} min left."
+
+msgid "Поиск остановлен. Нашлось {} из {}."
+msgstr "Search stopped. Found {} of {}."
+
+msgid "Нашлось {} из {}."
+msgstr "Found {} of {}."
+
+msgid " {}: отметьте подходящие."
+msgstr " {}: select the ones that match."
+
+msgid "Не получилось показать код. Войдите по паролю."
+msgstr "Couldn’t show the code. Log in with a password."
+
+msgid "Не получилось отправить код. Введите его ещё раз."
+msgstr "Couldn’t send the code. Enter it again."
+
+msgid "Не удалось создать плейлист. Попробуйте ещё раз."
+msgstr "Couldn’t create the playlist. Try again."
+
+msgid "Плейлист «{}» создан, но треки в него добавить не получилось."
+msgstr "The playlist “{}” was created, but the tracks couldn’t be added."
+
+msgid "Остановлено: {} в закрытом плейлисте «{}»."
+msgstr "Stopped: {} in the private playlist “{}”."
+
+msgid "Готово: {} в закрытом плейлисте «{}»."
+msgstr "Done: {} in the private playlist “{}”."
+
+msgid " Не удалось добавить: {}."
+msgstr " Couldn’t add: {}."
+
+msgid "Не отмечен {} похожий"
+msgid_plural "Не отмечены {} похожих"
+msgstr[0] "{} similar one not selected"
+msgstr[1] "{} similar ones not selected"
+
+msgid "Открыть Hyperion"
+msgstr "Open Hyperion"
+
+msgid "Открыть обычный Spotify"
+msgstr "Open the usual Spotify"
+
+msgid "Выход"
+msgstr "Quit"
+
+msgid "Сохранено"
+msgstr "Saved"
+
+msgid "{} МБ"
+msgstr "{} MB"
+
+msgid "Не удалось загрузить"
+msgstr "Couldn’t load"
+
+msgid "Доброе утро"
+msgstr "Good morning"
+
+msgid "Добрый вечер"
+msgstr "Good evening"
+
+msgid "Доброй ночи"
+msgstr "Good night"
+
+msgid "Мини-плеер поверх окон"
+msgstr "Miniplayer on top"
+
+msgid "Не удалось начать обновление: {}"
+msgstr "Couldn’t start the update: {}"
+
+msgid "Ссылка скопирована"
+msgstr "Link copied"
+
+msgid "Не удалось скопировать"
+msgstr "Couldn’t copy"
+
+msgid "Трек"
+msgstr "Song"
+
+msgid "«{}» не воспроизводится, включаю следующий"
+msgstr "“{}” can’t be played, skipping to the next"
+
+msgid "Предыдущий трек"
+msgstr "Skip to previous"
+
+msgid "Следующий трек"
+msgstr "Skip to next"
+
+msgid "Копия запущена не из установленной программы: обновления не проверяются."
+msgstr "This copy wasn’t started from the installed app: updates aren’t checked."
+
+msgid "Hyperion обновлён до {}"
+msgstr "Hyperion updated to {}"
+
+msgid "Версия {} не запустилась, оставлена {}."
+msgstr "Version {} didn’t start, kept {}."
+
+msgid "Проверить"
+msgstr "Check"
+
+msgid "Ставлю обновление…"
+msgstr "Installing the update…"
+
+msgid "Готова версия {}. Поставить можно стрелкой рядом с кнопками «назад» и «вперёд»."
+msgstr "Version {} is ready. You can install it with the arrow next to the “back” and “forward” buttons."
+
+msgid "Что нового в {}:\n{}"
+msgstr "What’s new in {}:\n{}"
+
+msgid "выпусков пока нет"
+msgstr "no releases yet"
+
+msgid "файл обновления не прошёл проверку подписи"
+msgstr "the update file failed the signature check"
+
+msgid "нет связи с GitHub"
+msgstr "can’t connect to GitHub"
+
+msgid "GitHub не отдал файл"
+msgstr "GitHub didn’t return the file"
+
+msgid "Проверяю обновления…"
+msgstr "Checking for updates…"
+
+msgid "Вышла версия {}. «Обновить» скачает её и сразу поставит."
+msgstr "Version {} is out. “Update” will download and install it right away."
+
+msgid "Не удалось проверить: {}."
+msgstr "Couldn’t check: {}."
+
+msgid "Это последняя версия."
+msgstr "This is the latest version."
+
+msgid "Скачиваю версию {}: {}%"
+msgstr "Downloading version {}: {}%"
+
+msgid "{}. Связь прервалась, пробую снова"
+msgstr "{}. Connection lost, trying again"
+
+msgid "скачанный файл не совпал с манифестом"
+msgstr "the downloaded file doesn’t match the manifest"
+
+msgid "Не удалось скачать версию {}: {}. «Обновить» продолжит скачивание."
+msgstr "Couldn’t download version {}: {}. “Update” will resume the download."
+
+msgid "Скачивание прервалось на {}%. Нажмите, чтобы продолжить"
+msgstr "Download stopped at {}%. Click to continue"
+
+msgid "Не удалось скачать обновление. Нажмите, чтобы попробовать снова"
+msgstr "Couldn’t download the update. Click to try again"
+
+msgid "Скачано {} из {} МБ ({}%)"
+msgstr "Downloaded {} of {} MB ({}%)"
+
+msgid ", осталось меньше минуты"
+msgstr ", less than a minute left"
+
+msgid ", осталось около {} мин"
+msgstr ", about {} min left"
+
+msgid "манифест: номер версии «{}»"
+msgstr "manifest: version number “{}”"
+
+msgid "манифест: версия не совпала"
+msgstr "manifest: version mismatch"
+
+msgid "обновление не скачано"
+msgstr "the update wasn’t downloaded"
+
+msgid "эта версия уже стоит"
+msgstr "this version is already installed"
+
+msgid "скачанный файл повреждён, скачаю заново"
+msgstr "the downloaded file is corrupted, downloading again"
+
+msgid "запуск установщика: {}"
+msgstr "starting the installer: {}"

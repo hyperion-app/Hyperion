@@ -1,0 +1,725 @@
+// Hyperion, https://github.com/hyperion-app/Hyperion
+// Copyright (C) 2026 TerraMiner
+// SPDX-License-Identifier: GPL-3.0-only
+
+import { Theme, Ui, LinkText } from "theme.slint";
+import { ListView } from "scroll.slint";
+import { Ic, Store, ImpRow, Imp, Frame } from "store.slint";
+import { Tip, Icon, Button2 } from "widgets.slint";
+
+export component ImpField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> password;
+    in property <bool> enabled: true;
+    out property <bool> focused: fi.has-focus;
+    callback accepted();
+    callback edited(string);
+    opacity: root.enabled ? 1 : Ui.disabled;
+    height: Ui.field-h;
+    border-radius: Ui.r-row;
+    background: fi.has-focus ? Theme.wash-field-focus : ffa.has-hover ? Theme.wash-field-hover : Theme.wash-field;
+    border-width: fi.has-focus ? 2px : 1px;
+    border-color: fi.has-focus ? Theme.ink : ffa.has-hover ? Theme.outline-soft : #ffffff00;
+    animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+    property <int> clicks: Frame.click-seq;
+    changed clicks => {
+        if fi.has-focus && !(Frame.click-x >= self.absolute-position.x && Frame.click-x < self.absolute-position.x + self.width && Frame.click-y >= self.absolute-position.y && Frame.click-y < self.absolute-position.y + self.height) {
+            fi.clear-focus();
+        }
+    }
+    ffa := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            fi.focus();
+        }
+    }
+    fi := TextInput {
+        x: Ui.s4;
+        width: parent.width - 2 * Ui.s4;
+        text <=> root.text;
+        enabled: root.enabled;
+        edited => {
+            root.edited(self.text);
+        }
+        input-type: root.password ? InputType.password : InputType.text;
+        font-size: Ui.fs-title;
+        color: Theme.ink;
+        vertical-alignment: center;
+        single-line: true;
+        accepted => {
+            root.accepted();
+        }
+    }
+    if root.text == "": Text {
+        x: Ui.s4;
+        text: root.placeholder;
+        font-size: Ui.fs-title;
+        color: Theme.dim;
+        vertical-alignment: center;
+    }
+}
+
+export component ImpButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: Ui.ctl-h;
+    width: bt.preferred-width + 2 * Ui.s6;
+    border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : Ui.disabled;
+    background: !root.enabled ? Theme.ink : bta.pressed ? Theme.mute : bta.has-hover ? #ffffff : Theme.ink;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    bt := Text {
+        text: root.text;
+        font-size: Ui.fs-body;
+        font-weight: 700;
+        color: Theme.on-light;
+    }
+    bta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component ImpTile inherits Rectangle {
+    in property <string> name;
+    in property <string> sub;
+    in property <image> logo;
+    in property <color> tint;
+    callback clicked();
+    property <bool> hot: tta.has-hover;
+    property <length> mark: 40px;
+    height: 140px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: Ui.r-panel;
+    border-width: 1px;
+    border-color: root.hot ? root.tint.with-alpha(0.35) : Theme.line;
+    background: tta.pressed ? Theme.wash-chip-hover : root.hot ? Theme.wash-chip : Theme.wash-field;
+    animate background, border-color { duration: Ui.t-hover; easing: ease-out; }
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: Ui.r-panel - 1px;
+        background: @linear-gradient(145deg, root.tint.with-alpha(0.30) 0%, root.tint.with-alpha(0.08) 45%, root.tint.with-alpha(0) 80%);
+        opacity: tta.pressed ? 1 : root.hot ? 0.85 : 0.4;
+        animate opacity { duration: Ui.t-hover; easing: ease-out; }
+    }
+    Rectangle {
+        x: Ui.s5 + root.mark / 2 - self.width / 2;
+        y: Ui.s5 + root.mark / 2 - self.height / 2;
+        width: root.mark * 2;
+        height: root.mark * 2;
+        background: @radial-gradient(circle, root.tint.with-alpha(0.45) 0%, root.tint.with-alpha(0.12) 45%, root.tint.with-alpha(0) 70%);
+        opacity: root.hot ? 1 : 0.5;
+        animate opacity { duration: Ui.t-hover; easing: ease-out; }
+    }
+    Image {
+        x: Ui.s5;
+        y: Ui.s5;
+        width: root.mark;
+        height: root.mark;
+        source: root.logo;
+    }
+    Icon {
+        x: parent.width - Ui.s5 - self.width - (root.hot ? 0px : Ui.s2);
+        y: Ui.s5 + (root.mark - self.height) / 2;
+        d: Ic.forward;
+        size: Ui.icon;
+        color: root.hot ? Theme.ink : Theme.dim;
+        animate x, color { duration: Ui.t-hover; easing: ease-out; }
+    }
+    VerticalLayout {
+        padding: Ui.s5;
+        padding-top: Ui.s5 + root.mark + Ui.s4;
+        spacing: Ui.gap-line;
+        alignment: end;
+        Text {
+            text: root.name;
+            font-size: Ui.fs-lead;
+            font-weight: 700;
+            color: Theme.ink;
+            overflow: elide;
+        }
+        Text {
+            text: root.sub;
+            font-size: Ui.fs-sub;
+            color: Theme.mute;
+            wrap: word-wrap;
+        }
+    }
+    tta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component ImpBar inherits Rectangle {
+    in property <float> value;
+    property <float> shown: max(0, min(1, root.value));
+    animate shown { duration: Ui.t-enter; easing: Ui.e-move; }
+    height: Ui.bar-h;
+    border-radius: Ui.bar-h / 2;
+    background: Theme.bar-bg;
+    Rectangle {
+        x: 0;
+        width: parent.width * root.shown;
+        border-radius: Ui.bar-h / 2;
+        background: Theme.accent;
+    }
+}
+
+component ImpHead inherits HorizontalLayout {
+    in property <image> logo;
+    in property <string> text;
+    spacing: Ui.s3;
+    VerticalLayout {
+        alignment: center;
+        Image {
+            width: Ui.icon-small;
+            height: Ui.icon-small;
+            source: root.logo;
+        }
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        font-size: Ui.fs-sub;
+        color: Theme.dim;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+export component ImpLine inherits Rectangle {
+    in property <ImpRow> r;
+    in property <bool> first;
+    callback clicked();
+    property <bool> has: root.r.state == 1 || root.r.state == 2;
+    property <bool> live: Imp.phase == "match" || Imp.phase == "paused";
+    property <bool> can: (root.has && (root.live || Imp.phase == "matched")) || (root.r.state == 0 && root.live);
+    property <bool> mark: root.has || (root.r.state == 0 && root.live);
+    property <bool> off: root.r.state == 0 && !root.r.checked;
+    property <bool> current: root.r.uri != "" && root.r.uri == Store.p-uri;
+    height: Ui.row-h;
+    border-radius: Ui.r-row;
+    background: ila.has-hover && (root.can || root.has) ? Theme.wash-field : #ffffff00;
+    animate background { duration: Ui.t-hover; easing: ease-out; }
+    ila := TouchArea {
+        enabled: root.can || root.has;
+        mouse-cursor: root.can ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if root.can {
+                root.clicked();
+            }
+        }
+        HorizontalLayout {
+            padding-left: Ui.row-pad;
+            padding-right: Ui.row-pad;
+            spacing: Ui.s5;
+            VerticalLayout {
+                alignment: center;
+                spacing: Ui.gap-line;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                Text {
+                    text: root.r.src-title;
+                    font-size: Ui.fs-title;
+                    color: root.off ? Theme.dim : Theme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.r.src-artists;
+                    font-size: Ui.fs-sub;
+                    color: root.off ? Theme.dim : Theme.mute;
+                    overflow: elide;
+                }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                spacing: Ui.gap-cover;
+                Rectangle {
+                    width: Ui.num-w;
+                    if root.has && ila.has-hover: Rectangle {
+                        pta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                if root.current {
+                                    Store.toggle();
+                                } else {
+                                    Store.play(root.r.uri);
+                                }
+                            }
+                        }
+                        Icon {
+                            d: root.current && Store.p-playing ? Ic.pause : Ic.play;
+                            filled: true;
+                            size: Ui.icon;
+                            color: pta.has-hover ? Theme.accent : Theme.ink;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Ui.gap-line;
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    min-width: 0px;
+                    if !root.has && (root.r.state == 3 || root.off || !root.live): Text {
+                        text: root.r.state == 3 ? @tr("Нет в Spotify") : root.off ? @tr("Не переносится") : @tr("Не искали");
+                        font-size: Ui.fs-title;
+                        color: Theme.dim;
+                        overflow: elide;
+                    }
+                    if root.has: Text {
+                        text: root.r.title;
+                        font-size: Ui.fs-title;
+                        color: root.current ? Theme.accent : Theme.ink;
+                        overflow: elide;
+                    }
+                    if root.has: Text {
+                        text: root.r.state == 2 && root.r.why != "" ? root.r.why : root.r.artists;
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        overflow: elide;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                width: 22px;
+                if root.mark: Rectangle {
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 11px;
+                    background: root.r.checked ? Theme.accent : #ffffff00;
+                    border-width: root.r.checked ? 0px : 1.5px;
+                    border-color: ila.has-hover && root.can ? Theme.ink : #ffffff70;
+                    opacity: root.can || root.r.checked ? 1 : Ui.disabled;
+                    animate background { duration: Ui.t-hover; easing: ease-out; }
+                    if root.r.checked: Icon {
+                        d: Ic.check;
+                        size: 14px;
+                        weight: 3;
+                        color: Theme.on-light;
+                    }
+                    cta := TouchArea {
+                        enabled: root.can;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.clicked();
+                        }
+                    }
+                    Tip {
+                        text: !root.can ? "" : root.r.state == 2 && !root.r.checked ? @tr("Отметьте, если это тот же трек")
+                            : root.r.state == 0 ? (root.r.checked ? @tr("Не искать этот трек") : @tr("Искать этот трек"))
+                            : root.r.checked ? @tr("Не переносить") : @tr("Перенести");
+                        hover: cta.has-hover || (root.r.state == 2 && !root.r.checked && ila.has-hover);
+                        pressed: ila.pressed || cta.pressed;
+                        end: true;
+                        below: root.first;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ImportView inherits Rectangle {
+    property <bool> qr-card: Imp.qr-state == "new" || Imp.qr-state == "wait" || Imp.qr-state == "scanned" || Imp.qr-state == "expired";
+    property <bool> qr-typing: Imp.qr-state == "code" || Imp.qr-state == "check";
+    VerticalLayout {
+        padding-left: Ui.page-x;
+        padding-right: Ui.page-x;
+        padding-top: Ui.page-top;
+        padding-bottom: Ui.s5 + Frame.page-tail;
+        spacing: Ui.s5;
+        Text {
+            text: @tr("Перенос музыки");
+            font-size: Ui.fs-page;
+            font-weight: 800;
+            color: Theme.ink;
+        }
+        if Imp.step == "pick": VerticalLayout {
+            spacing: Ui.s5;
+            Text {
+                text: @tr("Откуда перенести треки?");
+                font-size: Ui.fs-title;
+                color: Theme.mute;
+            }
+            HorizontalLayout {
+                spacing: Ui.s4;
+                ImpTile {
+                    name: @tr("Яндекс Музыка");
+                    sub: @tr("Плейлист или «Мне нравится» по ссылке");
+                    logo: @image-url("../assets/services/yandexmusic.svg");
+                    tint: #ffcc00;
+                    clicked => {
+                        Imp.pick("yandex");
+                    }
+                }
+                ImpTile {
+                    name: "YouTube Music";
+                    sub: @tr("Открытый плейлист по ссылке");
+                    logo: @image-url("../assets/services/youtubemusic.svg");
+                    tint: #ff0000;
+                    clicked => {
+                        Imp.pick("youtube");
+                    }
+                }
+                ImpTile {
+                    name: @tr("VK Музыка");
+                    sub: @tr("«Моя музыка» после входа в VK");
+                    logo: @image-url("../assets/services/vk.svg");
+                    tint: #0077ff;
+                    clicked => {
+                        Imp.pick("vk");
+                    }
+                }
+            }
+        }
+        if Imp.step == "vk-qr": VerticalLayout {
+            spacing: Ui.s4;
+            alignment: start;
+            if Imp.qr-state != "error" && Imp.qr-state != "expired": Text {
+                text: Imp.qr-state == "scanned" ? @tr("Код отсканирован. Подтвердите вход в приложении VK на телефоне.")
+                    : root.qr-typing ? @tr("Введите код из шести цифр, который VK показал на телефоне.")
+                    : @tr("Откройте камеру в приложении VK на телефоне, наведите её на код и подтвердите вход.");
+                font-size: Ui.fs-title;
+                color: Theme.mute;
+                wrap: word-wrap;
+            }
+            if Imp.qr-state == "new" || Imp.qr-state == "wait": Text {
+                text: @tr("Где камера: вкладка «Сервисы», три точки вверху справа, «Вход через QR-код».");
+                font-size: Ui.fs-sub;
+                color: Theme.mute;
+                wrap: word-wrap;
+            }
+            if root.qr-card: HorizontalLayout {
+                alignment: start;
+                padding-top: Ui.s2;
+                Rectangle {
+                    width: Ui.qr;
+                    height: Ui.qr;
+                    border-radius: Ui.r-card;
+                    background: Imp.qr-state == "wait" || Imp.qr-state == "scanned" ? #ffffff : Theme.wash-field;
+                    if Imp.qr-state == "wait" || Imp.qr-state == "scanned": Image {
+                        width: Imp.qr-px * 1phx;
+                        height: Imp.qr-px * 1phx;
+                        x: Math.floor((parent.width - self.width) / 2 / 1phx) * 1phx;
+                        y: Math.floor((parent.height - self.height) / 2 / 1phx) * 1phx;
+                        source: Imp.qr;
+                        image-rendering: pixelated;
+                        opacity: Imp.qr-state == "scanned" ? 0.12 : 1;
+                        animate opacity { duration: Ui.t-enter; easing: Ui.e-out; }
+                    }
+                    if Imp.qr-state == "scanned": Icon {
+                        d: Ic.check;
+                        size: Ui.icon-hero;
+                        weight: 3;
+                        color: Theme.on-light;
+                    }
+                    if Imp.qr-state == "new" || Imp.qr-state == "expired": Text {
+                        text: Imp.qr-state == "new" ? @tr("Получаю код…") : @tr("Код устарел");
+                        font-size: Ui.fs-body;
+                        color: Theme.mute;
+                    }
+                }
+            }
+            if root.qr-typing: HorizontalLayout {
+                alignment: start;
+                ImpField {
+                    width: min(480px, root.width - 2 * Ui.page-x);
+                    text <=> Imp.code;
+                    placeholder: @tr("Код из шести цифр");
+                    accepted => {
+                        Imp.submit();
+                    }
+                }
+            }
+            if Imp.error != "": Text {
+                text: Imp.error;
+                font-size: Ui.fs-body;
+                color: Theme.danger;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Ui.s4;
+                padding-top: Ui.s3;
+                if root.qr-typing: ImpButton {
+                    text: @tr("Подтвердить");
+                    enabled: Imp.qr-state == "code" && Imp.code != "";
+                    clicked => {
+                        Imp.submit();
+                    }
+                }
+                if Imp.qr-state == "expired" || Imp.qr-state == "error": ImpButton {
+                    text: @tr("Новый код");
+                    clicked => {
+                        Imp.qr-new();
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Другой сервис");
+                        clicked => {
+                            Imp.restart();
+                        }
+                    }
+                }
+            }
+            LinkText {
+                text: @tr("Войти по паролю");
+                link: true;
+                font-size: Ui.fs-body;
+                go => {
+                    Imp.use-pass();
+                }
+            }
+        }
+        if Imp.step == "link" || Imp.step == "vk" || Imp.step == "vk-code" || Imp.step == "vk-captcha" || Imp.step == "vk-page": VerticalLayout {
+            spacing: Ui.s4;
+            alignment: start;
+            Text {
+                text: Imp.step == "vk-code" ? Imp.hint
+                    : Imp.step == "vk-captcha" ? @tr("VK просит ввести символы с картинки.")
+                    : Imp.step == "vk-page" ? @tr("VK просит подтвердить вход на своём сайте. Откройте страницу VK, подтвердите вход и нажмите «Войти снова».")
+                    : Imp.step == "vk" ? @tr("Войдите в VK, чтобы перенести «Мою музыку». Логин и пароль уходят только в VK, Hyperion их не сохраняет.")
+                    : Imp.service == "yandex" ? @tr("Откройте плейлист или «Мне нравится» в Яндекс Музыке, нажмите «Поделиться» и скопируйте ссылку.")
+                    : @tr("Откройте плейлист в YouTube Music, нажмите «Поделиться» и скопируйте ссылку. Плейлист должен быть открытым или доступным по ссылке.");
+                font-size: Ui.fs-title;
+                color: Theme.mute;
+                wrap: word-wrap;
+            }
+            if Imp.step == "vk-captcha": Rectangle {
+                width: 260px;
+                height: 100px;
+                border-radius: Ui.r-row;
+                clip: true;
+                background: #ffffff;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: Imp.captcha;
+                    image-fit: contain;
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                VerticalLayout {
+                    width: min(480px, root.width - 2 * Ui.page-x);
+                    spacing: Ui.s3;
+                    if Imp.step == "link": ImpField {
+                        text <=> Imp.link;
+                        placeholder: @tr("Ссылка на плейлист");
+                        accepted => {
+                            Imp.submit();
+                        }
+                    }
+                    if Imp.step == "vk": ImpField {
+                        text <=> Imp.login;
+                        placeholder: @tr("Телефон или почта");
+                    }
+                    if Imp.step == "vk": ImpField {
+                        text <=> Imp.pass;
+                        placeholder: @tr("Пароль");
+                        password: true;
+                        accepted => {
+                            Imp.submit();
+                        }
+                    }
+                    if Imp.step == "vk-code" || Imp.step == "vk-captcha": ImpField {
+                        text <=> Imp.code;
+                        placeholder: Imp.step == "vk-code" ? @tr("Код") : @tr("Символы с картинки");
+                        accepted => {
+                            Imp.submit();
+                        }
+                    }
+                }
+            }
+            if Imp.error != "": Text {
+                text: Imp.error;
+                font-size: Ui.fs-body;
+                color: Theme.danger;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Ui.s4;
+                padding-top: Ui.s3;
+                ImpButton {
+                    text: Imp.step == "vk" ? @tr("Войти") : Imp.step == "vk-code" ? @tr("Подтвердить") : Imp.step == "vk-page" ? @tr("Открыть страницу VK") : @tr("Продолжить");
+                    enabled: Imp.step == "vk-page" ? true : Imp.step == "link" ? Imp.link != "" : Imp.step == "vk" ? Imp.login != "" && Imp.pass != "" : Imp.code != "";
+                    clicked => {
+                        if Imp.step == "vk-page" {
+                            Imp.open-page();
+                        } else {
+                            Imp.submit();
+                        }
+                    }
+                }
+                if Imp.step == "vk-page": VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Войти снова");
+                        clicked => {
+                            Imp.submit();
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Другой сервис");
+                        clicked => {
+                            Imp.restart();
+                        }
+                    }
+                }
+            }
+            if Imp.step == "vk": LinkText {
+                text: @tr("Войти по QR-коду");
+                link: true;
+                font-size: Ui.fs-body;
+                go => {
+                    Imp.qr-new();
+                }
+            }
+        }
+        if Imp.step == "load": Text {
+            text: Imp.service == "vk" ? @tr("Вхожу в VK и загружаю список треков…") : @tr("Загружаю список треков…");
+            font-size: Ui.fs-title;
+            color: Theme.mute;
+        }
+        if Imp.step == "list": VerticalLayout {
+            vertical-stretch: 0;
+            spacing: Ui.s3;
+            HorizontalLayout {
+                spacing: Ui.s5;
+                Text {
+                    text: Imp.status;
+                    font-size: Ui.fs-title;
+                    color: Theme.mute;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if Imp.phase == "paused": VerticalLayout {
+                    alignment: center;
+                    ImpButton {
+                        text: @tr("Продолжить");
+                        clicked => {
+                            Imp.resume();
+                        }
+                    }
+                }
+                if Imp.phase == "paused": VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Начать заново");
+                        clicked => {
+                            Imp.restart();
+                        }
+                    }
+                }
+                if Imp.phase == "matched": VerticalLayout {
+                    alignment: center;
+                    ImpButton {
+                        text: @tr("Создать плейлист ({})", Imp.checked);
+                        enabled: Imp.checked > 0;
+                        clicked => {
+                            Imp.add();
+                        }
+                    }
+                }
+                if Imp.phase == "match" || Imp.phase == "add": VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Остановить");
+                        clicked => {
+                            Imp.stop();
+                        }
+                    }
+                }
+                if Imp.phase == "done" && Imp.done-uri != "": VerticalLayout {
+                    alignment: center;
+                    ImpButton {
+                        text: @tr("Открыть плейлист");
+                        clicked => {
+                            Store.open(Imp.done-uri);
+                        }
+                    }
+                }
+                if Imp.phase == "matched" || Imp.phase == "done": VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: Imp.phase == "done" ? @tr("Перенести ещё") : @tr("Заново");
+                        clicked => {
+                            Imp.restart();
+                        }
+                    }
+                }
+            }
+            if Imp.progress >= 0: ImpBar {
+                value: Imp.progress;
+            }
+        }
+        if Imp.step == "list": HorizontalLayout {
+            padding-left: Ui.row-pad;
+            padding-right: Ui.row-pad + 22px + Ui.s5;
+            spacing: Ui.s5;
+            height: 24px;
+            ImpHead {
+                logo: Imp.service == "yandex" ? @image-url("../assets/services/yandexmusic.svg") : Imp.service == "youtube" ? @image-url("../assets/services/youtubemusic.svg") : @image-url("../assets/services/vk.svg");
+                text: Imp.service == "yandex" ? @tr("Яндекс Музыка") : Imp.service == "youtube" ? "YouTube Music" : @tr("VK Музыка");
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                padding-left: Ui.num-w + Ui.gap-cover;
+                ImpHead {
+                    logo: @image-url("../assets/services/spotify.svg");
+                    text: "Spotify";
+                }
+            }
+        }
+        if Imp.step == "list": Rectangle {
+            vertical-stretch: 1;
+            ListView {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                bar-bottom: Frame.page-tail;
+                for r[i] in Imp.rows: ImpLine {
+                    r: r;
+                    first: i == 0;
+                    clicked => {
+                        Imp.toggle(i);
+                    }
+                }
+            }
+        }
+        if Imp.step != "list": Rectangle {
+            vertical-stretch: 1;
+        }
+    }
+}
