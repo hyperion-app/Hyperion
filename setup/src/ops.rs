@@ -58,7 +58,7 @@ pub const SPOTIFY_DOWNLOAD: &str = "https://www.spotify.com/download/windows/";
 pub fn installed_version() -> Option<String> {
     let dir = hs::install_dir();
     if dir.join(hs::EXE).exists() {
-        return hs::read_marker(&dir).map(|m| m.version).or_else(|| win::reg_get(&reg::uninstall_key(), "DisplayVersion"));
+        return hs::read_marker(&dir).map(|m| m.version).or_else(|| win::reg_get(&reg::uninstall_key(), "DisplayVersion")).or_else(|| win::reg_get(&reg::plain_uninstall_key(), "DisplayVersion").filter(|_| plain_ours()));
     }
     let old = hs::legacy::install_dir();
     if old.join(hs::legacy::EXE).exists() {
@@ -162,6 +162,14 @@ fn entry_free(dir: &Path) -> bool {
     }
 }
 
+fn plain_ours() -> bool {
+    win::reg_get(&reg::plain_uninstall_key(), "InstallLocation").is_some_and(|l| same_dir(Path::new(&l), &hs::install_dir()) || same_dir(Path::new(&l), &hs::legacy::install_dir()))
+}
+
+fn has_entry() -> bool {
+    win::reg_get(&reg::uninstall_key(), "DisplayName").is_some() || plain_ours()
+}
+
 fn write_uninstall_entry(dir: &Path, version: &str) -> bool {
     let key = reg::uninstall_key();
     if !entry_free(dir) {
@@ -173,7 +181,7 @@ fn write_uninstall_entry(dir: &Path, version: &str) -> bool {
     for (k, v) in [
         ("DisplayName", hs::BRAND.to_string()),
         ("DisplayVersion", version.to_string()),
-        ("Publisher", hs::BRAND.to_string()),
+        ("Publisher", "TerraMiner".to_string()),
         ("DisplayIcon", format!("\"{exe}\",0")),
         ("InstallLocation", dir.display().to_string()),
         ("UninstallString", format!("\"{un}\" --uninstall")),
@@ -182,13 +190,18 @@ fn write_uninstall_entry(dir: &Path, version: &str) -> bool {
         win::reg_set(&key, k, &v);
     }
     if win::reg_get(&key, "InstallDate").is_none() {
-        let date = win::reg_get(&reg::legacy_uninstall_key(), "InstallDate").unwrap_or_else(today);
+        let date = win::reg_get(&reg::plain_uninstall_key(), "InstallDate").filter(|_| plain_ours()).or_else(|| win::reg_get(&reg::legacy_uninstall_key(), "InstallDate")).unwrap_or_else(today);
         win::reg_set(&key, "InstallDate", &date);
     }
     win::reg_set_dword(&key, "NoModify", 1);
     win::reg_set_dword(&key, "NoRepair", 1);
     win::reg_set_dword(&key, "EstimatedSize", dir_kb(dir));
-    win::reg_get(&key, "DisplayName").as_deref() == Some(hs::BRAND)
+    let ok = win::reg_get(&key, "DisplayName").as_deref() == Some(hs::BRAND);
+    if ok && plain_ours() {
+        win::reg_delete_tree(&reg::plain_uninstall_key());
+        log("запись в «Приложениях» перенесена под имя TerraMiner.Hyperion");
+    }
+    ok
 }
 
 fn put_files(dir: &Path, program: &[u8], version: &str) -> Result<(), String> {
@@ -329,6 +342,9 @@ pub fn uninstall(step: &dyn Fn(&str)) -> Result<(), String> {
     if entry_free(&dir) {
         win::reg_delete_tree(&reg::uninstall_key());
     }
+    if plain_ours() {
+        win::reg_delete_tree(&reg::plain_uninstall_key());
+    }
     win::reg_delete_tree(&reg::legacy_uninstall_key());
     if !left.is_empty() {
         return Err(format!("не удалось удалить: {}", left.join(", ")));
@@ -396,7 +412,7 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
         write_last(&hs::LastApply { from: old.version.clone(), to: version.into(), ok: false, error: e.clone() });
         return Err(e);
     }
-    if !moving && win::reg_get(&hs::reg::uninstall_key(), "DisplayName").is_some() {
+    if !moving && has_entry() {
         write_uninstall_entry(&dir, version);
     }
     let ok_file = hs::update_dir().join(format!("ok-{version}"));
@@ -444,7 +460,7 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
             } else {
                 let rb = win::restore_prev(&a.exe);
                 let _ = std::fs::write(dir.join(hs::MARKER), serde_json::to_vec(&old).unwrap_or_default());
-                if win::reg_get(&hs::reg::uninstall_key(), "DisplayName").is_some() {
+                if has_entry() {
                     write_uninstall_entry(&dir, &old.version);
                 }
                 rb

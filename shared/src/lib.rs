@@ -143,6 +143,10 @@ pub mod reg {
     }
 
     pub fn uninstall_key() -> String {
+        pick("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TerraMiner.Hyperion", "Uninstall\\TerraMiner.Hyperion")
+    }
+
+    pub fn plain_uninstall_key() -> String {
         pick("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Hyperion", "Uninstall\\Hyperion")
     }
 
