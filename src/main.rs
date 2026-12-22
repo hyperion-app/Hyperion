@@ -43,6 +43,7 @@ mod update;
 mod vis;
 mod vis_scene;
 mod vis_ui;
+mod volume;
 mod watch;
 
 slint::include_modules!();
@@ -2048,6 +2049,7 @@ fn on_watch(e: watch::Ev) {
                 if st.vol_local.is_some_and(|t| t.elapsed() < Duration::from_millis(1500)) {
                     return;
                 }
+                volume::changed(v);
                 if (s.get_p_volume() - v).abs() > 0.002 {
                     s.set_p_volume(v);
                 }
@@ -3711,6 +3713,7 @@ fn quit_app(w: &slint::Weak<AppWindow>, eng: &std::sync::mpsc::Sender<engine::En
     }
     pip::close();
     import_ui::flush(keep_spotify);
+    volume::flush();
     frame::save_place();
     if let Some(u) = w.upgrade() {
         let _ = u.hide();
@@ -4333,6 +4336,7 @@ fn wire(ui: &AppWindow) {
             with(|st| {
                 st.vol_local = Some(Instant::now());
             });
+            volume::changed(v);
             set_volume(v);
         });
     }

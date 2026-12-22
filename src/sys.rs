@@ -183,6 +183,14 @@ pub fn set_addons_dev(on: bool) {
     hkcu_set(BACKUP, "AddonsDev", if on { Some("1") } else { None });
 }
 
+pub fn volume() -> Option<f32> {
+    hkcu_get(BACKUP, "Volume")?.parse::<f32>().ok().filter(|v| (0.0..=1.0).contains(v))
+}
+
+pub fn set_volume(v: f32) {
+    hkcu_set(BACKUP, "Volume", Some(&format!("{v:.4}")));
+}
+
 pub static AD_MUTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn mute_spotify(on: bool) {

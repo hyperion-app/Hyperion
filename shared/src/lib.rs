@@ -121,7 +121,7 @@ pub mod reg {
     pub const SETTINGS_KEY: &str = "Software\\Hyperion";
     pub const LEGACY_SETTINGS_KEY: &str = "Software\\SpotifyHyperion";
     pub const BACKUP_VALUE: &str = "SpotifyRun";
-    pub const SETTINGS_VALUES: &[&str] = &[BACKUP_VALUE, "Addons", "AddonsDev", "AddonsMoved", "Canvas", "Lang", "MuteAds", "ThemeFollow"];
+    pub const SETTINGS_VALUES: &[&str] = &[BACKUP_VALUE, "Addons", "AddonsDev", "AddonsMoved", "Canvas", "Lang", "MuteAds", "ThemeFollow", "Volume"];
     pub const STARTUP_APPROVED_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
 
     fn pick(real: &str, test: &str) -> String {

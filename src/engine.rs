@@ -188,6 +188,7 @@ impl Engine {
             args.extend(extra.split_whitespace().map(String::from));
         }
         let r = if tm_any() { launch_raw(&exe, &args) } else { Command::new(&exe).args(&args).spawn().map(|_| ()).map_err(|e| e.to_string()) };
+        crate::volume::launched();
         if let Err(err) = r {
             self.say(&tr!("Не удалось запустить Spotify ({}): {}", exe.display(), err), false);
             return false;
@@ -209,6 +210,18 @@ impl Engine {
         self.tray = None;
         self.tray_search = Instant::now() - Duration::from_secs(60);
         true
+    }
+
+    fn volume(&mut self) {
+        let Some(js) = crate::volume::restore() else { return };
+        let Some(c) = self.cdp() else { return };
+        match c.eval(&js, Duration::from_secs(5)) {
+            Ok(_) => {
+                crate::volume::restored();
+                crate::log(&format!("громкость возвращена: {:?}", crate::sys::volume()));
+            }
+            Err(e) => crate::log(&format!("громкость не вернулась: {e}")),
+        }
     }
 
     fn settle(&mut self) {
@@ -291,6 +304,7 @@ impl Engine {
                     self.reloads.push(Instant::now());
                 }
                 crate::log("страница облегчена");
+                self.volume();
                 if let Some(c) = self.cdp() {
                     video_off(c);
                     crate::addon_host::page_ready();
@@ -394,6 +408,9 @@ impl Engine {
         hide_spotify_tray(&mut self.tray, &mut self.tray_search);
         if self.official {
             return;
+        }
+        if crate::volume::waiting() {
+            self.volume();
         }
         let marker = self.cdp().map(|c| c.eval("typeof window.__hyperion", Duration::from_secs(5)));
         match marker {
