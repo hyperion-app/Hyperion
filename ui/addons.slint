@@ -448,6 +448,7 @@ export component AddonsView inherits Rectangle {
     property <int> have: Store.addons.length;
     property <int> offers: Store.addon-catalog.length;
     property <bool> shop: Store.addon-tab == "shop";
+    property <bool> tight: root.cw < Ui.addon-wide;
     property <length> dock-h: Ui.addon-bar-h + 2 * Ui.s5;
     tm := Text {
         visible: false;
@@ -582,20 +583,51 @@ export component AddonsView inherits Rectangle {
                     }
                 }
             }
-            if root.shop && root.offers > 0: Rectangle {
-                height: ceil(root.offers / root.cols) * root.step - root.gap;
-                for a[i] in Store.addon-catalog: AddonCard {
-                    x: mod(i, root.cols) * (root.card + root.gap);
-                    y: floor(i / root.cols) * root.step;
-                    width: root.card;
-                    a: a;
-                    shop: true;
+            if root.shop: VerticalLayout {
+                if root.offers > 0: Rectangle {
+                    height: ceil(root.offers / root.cols) * root.step - root.gap;
+                    for a[i] in Store.addon-catalog: AddonCard {
+                        x: mod(i, root.cols) * (root.card + root.gap);
+                        y: floor(i / root.cols) * root.step;
+                        width: root.card;
+                        a: a;
+                        shop: true;
+                    }
                 }
-            }
-            if root.shop && root.offers == 0 && Store.addon-shop-state != "": AddonsEmpty {
-                icon: Store.addon-shop-state == "none" ? Ic.search : Store.addon-shop-state == "load" ? "" : Ic.puzzle;
-                title: Store.addon-shop-state == "load" ? @tr("Загружаю каталог…") : Store.addon-shop-state == "net" ? @tr("Каталог не загрузился") : Store.addon-shop-state == "none" ? @tr("Ничего не нашлось") : @tr("В каталоге пока пусто");
-                text: Store.addon-shop-state == "net" ? @tr("Проверьте интернет и откройте страницу снова.") : Store.addon-shop-state == "empty" ? @tr("Здесь появятся дополнения, которые проверил автор Hyperion.") : "";
+                if root.offers == 0 && Store.addon-shop-state != "": AddonsEmpty {
+                    icon: Store.addon-shop-state == "none" ? Ic.search : Store.addon-shop-state == "load" ? "" : Ic.puzzle;
+                    title: Store.addon-shop-state == "load" ? @tr("Загружаю каталог…") : Store.addon-shop-state == "net" ? @tr("Каталог не загрузился") : Store.addon-shop-state == "none" ? @tr("Ничего не нашлось") : @tr("В каталоге пока пусто");
+                    text: Store.addon-shop-state == "net" ? @tr("Проверьте интернет и откройте страницу снова.") : Store.addon-shop-state == "empty" ? @tr("Здесь появятся дополнения, которые проверил автор Hyperion.") : "";
+                }
+                if Store.addon-shop-state != "load": SetSection {
+                    bare: true;
+                    SettingRow {
+                        icon: Ic.globe;
+                        title: @tr("Другие дополнения на GitHub");
+                        hint: @tr("Их сделали разные авторы, в каталоге их нет. Скачайте файл .hyperion и откройте его.");
+                        if !root.tight: VerticalLayout {
+                            alignment: center;
+                            Button2 {
+                                pic: Pic.github;
+                                text: @tr("Открыть GitHub");
+                                clicked => {
+                                    Store.open-more-addons();
+                                }
+                            }
+                        }
+                    }
+                    if root.tight: HorizontalLayout {
+                        alignment: start;
+                        padding-bottom: Ui.s4;
+                        Button2 {
+                            pic: Pic.github;
+                            text: @tr("Открыть GitHub");
+                            clicked => {
+                                Store.open-more-addons();
+                            }
+                        }
+                    }
+                }
             }
         }
     }

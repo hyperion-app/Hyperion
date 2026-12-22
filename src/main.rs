@@ -3460,6 +3460,7 @@ fn main() {
     {
         let (w, eng, upd) = (weak.clone(), eng.clone(), upd.clone());
         store.on_open_project(|| import_ui::open_in_browser(hyperion_shared::PROJECT_URL));
+        store.on_open_more_addons(|| import_ui::open_in_browser(hyperion_shared::ADDONS_TOPIC_URL));
         store.on_upd_click(move || {
             let Some(u) = w.upgrade() else { return };
             if u.global::<Store>().get_upd_ready() {

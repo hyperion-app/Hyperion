@@ -2572,5 +2572,15 @@
   "en": "Developer mode add-ons internet",
   "uk": "Режим розробника доповнення інтернет",
   "pl": "Tryb programisty dodatki internet"
+ },
+ "Другие дополнения на GitHub": {
+  "en": "Other add-ons on GitHub",
+  "uk": "Інші доповнення на GitHub",
+  "pl": "Inne dodatki na GitHubie"
+ },
+ "Их сделали разные авторы, в каталоге их нет. Скачайте файл .hyperion и откройте его.": {
+  "en": "Made by different authors and not in the catalog. Download a .hyperion file and open it.",
+  "uk": "Їх зробили різні автори, у каталозі їх немає. Завантажте файл .hyperion і відкрийте його.",
+  "pl": "Stworzone przez różnych autorów, nie ma ich w katalogu. Pobierz plik .hyperion i otwórz go."
  }
 }

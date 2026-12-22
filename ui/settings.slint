@@ -401,6 +401,7 @@ export component SettingsView inherits Rectangle {
         font-weight: 600;
     }
     property <length> nav-w: root.width - 2 * Ui.page-x;
+    property <bool> tight: root.nav-w < Ui.addon-wide;
     tm := Text {
         visible: false;
         width: 0;
@@ -501,6 +502,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Качество стриминга битрейт")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.audio-lines;
                     title: @tr("Качество стриминга");
                     VerticalLayout {
@@ -517,6 +519,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Качество при скачивании загрузки офлайн")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.download-tray;
                     title: @tr("Качество при скачивании");
                     hint: @tr("Чем выше качество, тем больше места занимает трек.");
@@ -535,6 +538,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Автонастройка качества звука медленный интернет")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.wifi;
                     title: @tr("Автонастройка качества звука");
                     hint: @tr("При медленном интернете качество снижается, чтобы музыка не прерывалась.");
@@ -550,6 +554,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Нормализация громкости")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.sliders;
                     title: @tr("Нормализация громкости");
                     hint: @tr("Одна громкость для всех треков.");
@@ -565,9 +570,10 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Уровень громкости тихо громко")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.volume;
                     title: @tr("Уровень громкости");
-                    hint: Store.s-normalize ? "" : @tr("Работает, когда включена нормализация.");
+                    hint: root.tight ? "" : Store.s-normalize ? "" : @tr("Работает, когда включена нормализация.");
                     VerticalLayout {
                         alignment: center;
                         Select {
@@ -583,6 +589,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Звук Монозвук моно стерео динамик наушники")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.speaker;
                     title: @tr("Монозвук");
                     hint: @tr("Одинаковый звук в левом и правом динамике.");
@@ -602,6 +609,7 @@ export component SettingsView inherits Rectangle {
                 icon: Ic.play-circle;
                 title: @tr("Воспроизведение");
                 if Store.s-ready && root.hit(root.w-fade): SettingRow {
+                    bare: root.tight;
                     icon: Ic.blend;
                     title: @tr("Плавный переход между треками");
                     hint: Store.s-crossfade ? @tr("Длительность: {} с", Store.s-crossfade-sec) : "";
@@ -642,6 +650,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Воспроизведение Без пауз тишина gapless")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.link;
                     title: @tr("Без пауз");
                     hint: @tr("Треки идут друг за другом без тишины между ними.");
@@ -657,6 +666,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Воспроизведение Автомикс automix плавные переходы")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.wand;
                     title: @tr("Автомикс");
                     hint: @tr("Плавные переходы между треками в некоторых плейлистах.");
@@ -672,6 +682,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Воспроизведение Музыка нон-стоп автовоспроизведение autoplay похожая")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.infinity;
                     title: @tr("Музыка нон-стоп");
                     hint: @tr("Когда музыка закончится, включится похожая.");
@@ -687,6 +698,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Воспроизведение Разрешить контент для взрослых explicit 18+ мат")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.explicit;
                     title: @tr("Разрешить контент для взрослых (E)");
                     hint: Store.s-explicit-locked ? @tr("Владелец семейной подписки закрыл такой контент.") : @tr("Если выключить, такие треки будут пропускаться.");
@@ -705,6 +717,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if Store.s-ready && root.hit(@tr("Воспроизведение Приватный режим сеанс скрыть подписчики")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.eye-off;
                     title: @tr("Приватный режим");
                     hint: @tr("Подписчики не видят, что вы слушаете.");
@@ -720,6 +733,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if root.hit(@tr("Воспроизведение Выключать звук рекламы реклама без звука")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.volume-x;
                     title: @tr("Выключать звук рекламы");
                     hint: @tr("Для бесплатного аккаунта: пока играет реклама, звук Spotify выключен.");
@@ -738,13 +752,14 @@ export component SettingsView inherits Rectangle {
                 icon: Ic.window;
                 title: @tr("Вид");
                 if root.hit(@tr("Вид Язык интерфейса") + " language мова język"): SettingRow {
+                    bare: root.tight;
                     icon: Ic.globe;
                     title: @tr("Язык");
                     VerticalLayout {
                         alignment: center;
                         Select {
                             options: [@tr("Как в системе"), "Русский", "English", "Українська", "Polski"];
-                            pics: [Pic.monitor, Pic.flag-ru, Pic.flag-en, Pic.flag-uk, Pic.flag-pl];
+                            pics: root.tight ? [] : [Pic.monitor, Pic.flag-ru, Pic.flag-en, Pic.flag-uk, Pic.flag-pl];
                             mono: 0;
                             value: Store.lang;
                             picked(i) => {
@@ -754,6 +769,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if root.hit(@tr("Вид Цвета под трек тема цвет оформление голубой обложка")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.palette;
                     title: @tr("Цвета под трек");
                     hint: @tr("Окно и визуализатор окрашиваются в цвета обложки того, что играет. Если выключить, всё останется голубым.");
@@ -768,6 +784,7 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if root.hit(@tr("Вид Видео на фоне Canvas визуализатор Сейчас играет")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.now-view;
                     title: @tr("Видео на фоне (Canvas)");
                     hint: @tr("Короткое видео трека на фоне панели «Сейчас играет», если оно есть у трека. Если выключить, на фоне будет размытая обложка.");
@@ -786,6 +803,7 @@ export component SettingsView inherits Rectangle {
                 icon: Ic.rocket;
                 title: @tr("Запуск и память");
                 if root.hit(@tr("Запуск Запускать Hyperion при входе в Windows автозапуск трей")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.power;
                     title: @tr("Запускать Hyperion при входе в Windows");
                     hint: @tr("Hyperion запустится свёрнутым в трей. Автозапуск Spotify на это время отключается и вернётся, если выключить.");
@@ -800,11 +818,13 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if root.hit(@tr("Память Занято памяти оперативная RAM")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.memory;
                     title: @tr("Занято памяти: {}", Store.mem-total);
                     hint: @tr("Spotify: {}, Hyperion: {}", Store.mem-spotify, Store.mem-hyperion);
                 }
                 if root.hit(@tr("Память Кэш обложек кеш диск место очистить видео Canvas")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.picture;
                     title: @tr("Кэш обложек: {}", Store.cache-size);
                     hint: @tr("Скачанные обложки хранятся, пока вы их не очистите, и повторно не скачиваются. Видео Canvas занимают не больше 150 МБ, старые удаляются сами.");
@@ -823,6 +843,7 @@ export component SettingsView inherits Rectangle {
                 pic: Pic.spotify;
                 title: "Spotify";
                 if root.hit(root.w-account) || (root.qn != "" && !root.found): SettingRow {
+                    bare: root.tight;
                     icon: Ic.user;
                     title: @tr("Аккаунт и остальные настройки");
                     hint: @tr("Откроются в обычном окне Spotify вместо окна Hyperion. Вернуться можно значком Hyperion в верхней строке Spotify.");
@@ -841,6 +862,7 @@ export component SettingsView inherits Rectangle {
                 icon: Ic.refresh;
                 title: @tr("Обновления");
                 if root.hit(@tr("Обновления версия Hyperion обновить")): SettingRow {
+                    bare: root.tight;
                     pic: Pic.mark;
                     title: "Hyperion " + Store.version;
                     hint: Store.upd-hint;
@@ -855,10 +877,11 @@ export component SettingsView inherits Rectangle {
                     }
                 }
                 if root.hit(@tr("Hyperion автор GitHub исходный код лицензия")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.code;
                     title: @tr("Автор: {}", "TerraMiner");
                     hint: @tr("Hyperion бесплатный, его исходный код открыт по лицензии GPLv3.");
-                    VerticalLayout {
+                    if !root.tight: VerticalLayout {
                         alignment: center;
                         Button2 {
                             pic: Pic.github;
@@ -869,7 +892,19 @@ export component SettingsView inherits Rectangle {
                         }
                     }
                 }
+                if root.tight && root.hit(@tr("Hyperion автор GitHub исходный код лицензия")): HorizontalLayout {
+                    alignment: start;
+                    padding-bottom: Ui.s4;
+                    Button2 {
+                        pic: Pic.github;
+                        text: @tr("Открыть GitHub");
+                        clicked => {
+                            Store.open-project();
+                        }
+                    }
+                }
                 if root.hit(@tr("Режим разработчика дополнения интернет")): SettingRow {
+                    bare: root.tight;
                     icon: Ic.puzzle;
                     title: @tr("Режим разработчика");
                     hint: @tr("Открывает интернет дополнениям, которых нет в каталоге. Нужен тем, кто пишет дополнения.");

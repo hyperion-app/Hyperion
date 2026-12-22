@@ -26,6 +26,8 @@ pub fn addons_url(file: &str) -> String {
     format!("https://raw.githubusercontent.com/{ADDONS_REPO}/main/{file}")
 }
 
+pub const ADDONS_TOPIC_URL: &str = "https://github.com/topics/hyperion-addon";
+
 pub fn addons_file_url(file: &str) -> String {
     format!("https://github.com/{ADDONS_REPO}/releases/download/files/{file}")
 }

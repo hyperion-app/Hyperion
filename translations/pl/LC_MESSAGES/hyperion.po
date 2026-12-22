@@ -117,6 +117,15 @@ msgstr "Sprawdź internet i otwórz stronę ponownie."
 msgid "Здесь появятся дополнения, которые проверил автор Hyperion."
 msgstr "Tutaj pojawią się dodatki sprawdzone przez autora Hyperion."
 
+msgid "Другие дополнения на GitHub"
+msgstr "Inne dodatki na GitHubie"
+
+msgid "Их сделали разные авторы, в каталоге их нет. Скачайте файл .hyperion и откройте его."
+msgstr "Stworzone przez różnych autorów, nie ma ich w katalogu. Pobierz plik .hyperion i otwórz go."
+
+msgid "Открыть GitHub"
+msgstr "Otwórz GitHub"
+
 msgid "Отпустите, чтобы добавить дополнение"
 msgstr "Upuść, aby dodać dodatek"
 
@@ -905,9 +914,6 @@ msgstr "Autor: {}"
 
 msgid "Hyperion бесплатный, его исходный код открыт по лицензии GPLv3."
 msgstr "Hyperion jest darmowy, a jego kod źródłowy jest otwarty na licencji GPLv3."
-
-msgid "Открыть GitHub"
-msgstr "Otwórz GitHub"
 
 msgid "Режим разработчика дополнения интернет"
 msgstr "Tryb programisty dodatki internet"

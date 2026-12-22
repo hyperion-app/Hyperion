@@ -287,6 +287,10 @@ If someone later installs a file with the same id but a different key, or withou
 
 If your add-on calls a service or method that the installed version of Spotify doesn't have, the call is rejected and the card says "Doesn't work with this version of Spotify". The add-on is started again after Spotify is updated. Don't call methods just to see whether they exist: that shows the same message.
 
+## Sharing an add-on
+
+Put the `.hyperion` file into a GitHub release and add the topic `hyperion-addon` to the repository. Then people can find it in [the list](https://github.com/topics/hyperion-addon) that the Catalog tab links to. Add-ons from this list are not checked and are marked "Not verified".
+
 ## Trust and the catalog
 
 Hyperion remembers the SHA-256 of the file a person has allowed. If the file changes, or appears in the folder on its own, the add-on won't run until the person allows it again.
