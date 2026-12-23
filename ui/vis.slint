@@ -121,6 +121,7 @@ export global VisStore {
     in-out property <length> mini-scroll;
     in-out property <bool> ctl-on: true;
     in-out property <bool> ctl-hold;
+    in-out property <bool> artist-over;
     callback ctl-idle();
     in property <bool> pip;
     callback toggle-pip();
@@ -813,14 +814,17 @@ export component VisStage inherits Rectangle {
     in property <length> mini-y;
     in property <length> mini-w: Ui.side-w;
     in property <length> mini-h;
+    in property <bool> panels;
+    out property <length> cap-top: capb.y + root.gy;
+    out property <length> panels-h: vb.y + pult.y - Ui.s2 - root.mini-y;
     property <bool> full: VisStore.mode == "full";
     property <length> head: 64px;
     property <length> foot: clamp(110px, root.height * 0.18, 170px);
     property <length> side: max(120px, min(root.width - 48px, root.height - root.head - root.foot));
     property <bool> show-bar: VisStore.ctl-on;
-    property <length> cap-x: max(32px, vb.width + 2 * Ui.s4);
+    property <length> cap-x: root.panels ? root.width - root.mini-x + Ui.s4 : max(32px, vb.width + 2 * Ui.s4);
     property <duration> idle: 2500ms;
-    property <bool> hold: VisStore.ctl-hold || vb.hot;
+    property <bool> hold: VisStore.ctl-hold || vb.hot || root.panels;
     function wake() {
         VisStore.ctl-on = true;
         idle-t.running = false;
@@ -984,6 +988,7 @@ export component VisStage inherits Rectangle {
         fs.focus();
         VisStore.covered = false;
         VisStore.ctl-hold = false;
+        VisStore.artist-over = false;
         root.wake();
         VisStore.bg-size(root.width / 1px, root.height / 1px);
     }
@@ -1077,7 +1082,7 @@ export component VisStage inherits Rectangle {
             opacity: root.veil;
             background: @linear-gradient(180deg, VisStore.tint.darker(0.15) 0%, VisStore.tint.darker(0.75) 46%, #05070b 100%);
         }
-        Rectangle {
+        capb := Rectangle {
             property <length> base-y: root.height - root.foot + 6px;
             property <length> lift: max(0px, self.base-y + cap.preferred-height - (root.height - Ui.player-h - Ui.s3));
             x: root.cap-x - root.gx;
@@ -1154,7 +1159,8 @@ export component VisStage inherits Rectangle {
         }
     }
 
-    Rectangle {
+    @children
+    pult := Rectangle {
         y: root.height - self.height;
         height: Ui.player-h + Ui.s2 + vb.preferred-height;
         opacity: root.ctl-a * root.text-a;

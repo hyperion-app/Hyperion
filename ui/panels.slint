@@ -179,9 +179,10 @@ export component DevicesPanel inherits Rectangle {
     width: Ui.side-w;
     background: Theme.panel;
     border-radius: Ui.r-panel;
+    in property <bool> ask: true;
     Timer {
         interval: 5s;
-        running: Store.devices-open;
+        running: Store.devices-open && root.ask;
         triggered => {
             Store.devices-want();
         }

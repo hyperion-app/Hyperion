@@ -1621,6 +1621,14 @@ fn mini_takes_slot(u: &AppWindow) {
     }
 }
 
+fn fold_stage(w: &slint::Weak<AppWindow>) {
+    let Some(u) = w.upgrade() else { return };
+    let v = u.global::<VisStore>();
+    if matches!(v.get_mode().as_str(), "window" | "full") {
+        v.invoke_set_mode("mini".into());
+    }
+}
+
 fn vis_enable(st: &mut St, on: bool) {
     let on = on || pip::is_open();
     st.vis_on = on;
@@ -3875,7 +3883,9 @@ fn wire(ui: &AppWindow) {
             });
         });
     }
-    s.on_open(|uri: SharedString| {
+    let w = ui.as_weak();
+    s.on_open(move |uri: SharedString| {
+        fold_stage(&w);
         with(|st| {
             recent_note(st, &uri);
             set_page(st, Page::Detail(uri.to_string()))
@@ -4040,7 +4050,11 @@ fn wire(ui: &AppWindow) {
             }
             with(|st| vis_enable(st, true));
         });
-        v.on_open(|uri: SharedString| with(|st| set_page(st, Page::Detail(uri.to_string()))));
+        let w2 = ui.as_weak();
+        v.on_open(move |uri: SharedString| {
+            fold_stage(&w2);
+            with(|st| set_page(st, Page::Detail(uri.to_string())))
+        });
         v.set_bars(saved_bars());
         let w = ui.as_weak();
         v.on_toggle_pip(move || {

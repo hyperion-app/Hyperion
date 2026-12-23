@@ -24,6 +24,37 @@ import "../assets/fonts/Nunito-Bold.ttf";
 export { VisStore, VisParticle, LogoStore, Theme, MiniWindow, Pip }
 export { Card, SaveItem, Act, Device, Addon, AddonPerm, AddonItem, AddonGroup, AddonAct, Row, Shelf, Ic, Store, ImpRow, Imp, Frame }
 
+component Toast inherits Rectangle {
+    in property <length> max-w;
+    property <bool> on: Store.toast != "";
+    property <string> cur: Store.toast;
+    property <string> msg;
+    out property <length> lift: self.on ? 0 : Ui.s4;
+    changed cur => {
+        if self.cur != "" {
+            self.msg = self.cur;
+        }
+    }
+    width: min(tt.preferred-width + 2 * Ui.s5, root.max-w);
+    height: 40px;
+    border-radius: Ui.r-card;
+    background: Theme.ink;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Theme.shadow;
+    opacity: self.on ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: self.on ? Ui.t-pop : Ui.t-out; easing: self.on ? Ui.e-in : Ui.e-out; }
+    animate lift { duration: self.on ? Ui.t-enter : Ui.t-out; easing: self.on ? Ui.e-move : Ui.e-out; }
+    tt := Text {
+        width: min(self.preferred-width, parent.width - 2 * Ui.s5);
+        overflow: elide;
+        text: Store.toast != "" ? Store.toast : parent.msg;
+        font-size: Ui.fs-body;
+        font-weight: 600;
+        color: Theme.on-light;
+    }
+}
+
 export component AppWindow inherits Window {
     property <bool> me-here: Store.page == "settings" || Store.page == "addons" || Store.page == "addon" || (Store.page == "detail" && Store.me-uri != "" && Store.d-uri == Store.me-uri);
     title: "Hyperion";
@@ -414,36 +445,10 @@ export component AppWindow inherits Window {
                         y: (parent.height - self.height) / 2;
                     }
                 }
-                Rectangle {
-                    property <bool> on: Store.toast != "";
-                    property <string> cur: Store.toast;
-                    property <string> msg;
-                    property <length> lift: self.on ? 0 : Ui.s4;
-                    changed cur => {
-                        if self.cur != "" {
-                            self.msg = self.cur;
-                        }
-                    }
+                Toast {
                     x: (parent.width - (Frame.art-alone ? Ui.side-w + Frame.pad : 0) - self.width) / 2;
                     y: parent.height - self.height - Ui.page-bottom - (Store.page == "addons" ? Ui.addon-bar-h : 0px) + self.lift;
-                    width: min(tt.preferred-width + 2 * Ui.s5, parent.width - 2 * Ui.page-x);
-                    height: 40px;
-                    border-radius: Ui.r-card;
-                    background: Theme.ink;
-                    drop-shadow-blur: 16px;
-                    drop-shadow-color: Theme.shadow;
-                    opacity: self.on ? 1 : 0;
-                    visible: self.opacity > 0;
-                    animate opacity { duration: self.on ? Ui.t-pop : Ui.t-out; easing: self.on ? Ui.e-in : Ui.e-out; }
-                    animate lift { duration: self.on ? Ui.t-enter : Ui.t-out; easing: self.on ? Ui.e-move : Ui.e-out; }
-                    tt := Text {
-                        width: min(self.preferred-width, parent.width - 2 * Ui.s5);
-                        overflow: elide;
-                        text: Store.toast != "" ? Store.toast : parent.msg;
-                        font-size: Ui.fs-body;
-                        font-weight: 600;
-                        color: Theme.on-light;
-                    }
+                    max-w: parent.width - 2 * Ui.page-x;
                 }
             }
             if root.slot: Rectangle {
@@ -477,7 +482,9 @@ export component AppWindow inherits Window {
                     height: root.q-h;
                     dx: Ui.s6;
                     hold: root.vis-ghost || root.q-ghost;
-                    DevicesPanel { }
+                    DevicesPanel {
+                        ask: !root.stage-on;
+                    }
                 }
             }
         }
@@ -783,13 +790,91 @@ export component AppWindow inherits Window {
             }
         }
     }
-    if root.stage-on || root.stage-keep: VisStage {
+    if root.stage-on || root.stage-keep: stage := VisStage {
         open: root.stage-on;
         from-mini: VisStore.prev-mode == "mini";
         to-mini: VisStore.mode == "mini";
         mini-x: root.vis-x;
         mini-y: Frame.pad;
         mini-h: root.vis-h;
+        panels: Store.queue-open || Store.devices-open || VisStore.artist-over;
+        property <length> over-h: self.panels-h - (VisStore.artist-over ? Ui.artist-h + Frame.pad : 0);
+        if Store.queue-open: Reveal {
+            x: root.vis-x;
+            y: Frame.pad;
+            width: Ui.side-w;
+            height: stage.over-h;
+            dx: Ui.s6;
+            hold: root.d-ghost;
+            TouchArea {
+                scroll-event(e) => {
+                    accept
+                }
+            }
+            QueuePanel { }
+        }
+        if Store.devices-open: Reveal {
+            x: root.vis-x;
+            y: Frame.pad;
+            width: Ui.side-w;
+            height: stage.over-h;
+            dx: Ui.s6;
+            hold: root.q-ghost;
+            TouchArea {
+                scroll-event(e) => {
+                    accept
+                }
+            }
+            DevicesPanel {
+                ask: root.stage-on;
+            }
+        }
+        if root.q-ghost: Leave {
+            x: root.vis-x;
+            y: Frame.pad;
+            width: Ui.side-w;
+            height: stage.over-h;
+            dx: Ui.s6;
+            QueuePanel { }
+        }
+        if root.d-ghost: Leave {
+            x: root.vis-x;
+            y: Frame.pad;
+            width: Ui.side-w;
+            height: stage.over-h;
+            dx: Ui.s6;
+            DevicesPanel { }
+        }
+        if VisStore.artist-over && VisStore.mode == "mini": Leave {
+            x: root.vis-x;
+            y: Frame.pad + stage.panels-h - self.height;
+            width: Ui.side-w;
+            height: Ui.artist-h;
+            dy: Ui.s4;
+            ArtistPanel {
+                height: parent.height;
+            }
+        }
+        if VisStore.artist-over && VisStore.mode != "mini": Reveal {
+            x: root.vis-x;
+            y: Frame.pad + stage.panels-h - self.height;
+            width: Ui.side-w;
+            height: Ui.artist-h;
+            dy: Ui.s4;
+            TouchArea {
+                scroll-event(e) => {
+                    accept
+                }
+            }
+            ArtistPanel {
+                height: parent.height;
+            }
+        }
+        if root.stage-on: Toast {
+            x: (parent.width - self.width) / 2;
+            y: stage.cap-top - self.height - Ui.s5 + self.lift;
+            max-w: parent.width - 2 * (root.width - root.vis-x + Ui.s4);
+        }
     }
     if root.stage-on: vctl := Rectangle {
         property <float> a: VisStore.ctl-on ? 1 : 0;

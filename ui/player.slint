@@ -246,10 +246,16 @@ export component PlayerBar inherits Rectangle {
             IconButton {
                 d: Ic.user;
                 size: Ui.icon;
-                tip: Store.artist-open ? @tr("Скрыть «Об исполнителе»") : @tr("Об исполнителе");
-                active: Store.artist-open;
+                property <bool> stage: VisStore.mode == "window" || VisStore.mode == "full";
+                property <bool> open: self.stage ? VisStore.artist-over : Store.artist-open;
+                tip: self.open ? @tr("Скрыть «Об исполнителе»") : @tr("Об исполнителе");
+                active: self.open;
                 clicked => {
-                    Store.toggle-artist();
+                    if self.stage {
+                        VisStore.artist-over = !VisStore.artist-over;
+                    } else {
+                        Store.toggle-artist();
+                    }
                 }
             }
         }
