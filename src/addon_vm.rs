@@ -912,13 +912,19 @@ mod tests {
                     hyperion.storage.set('a', { x: [1, 2n] });
                     let full = '';
                     try { hyperion.storage.set('b', 'я'.repeat(200000)); } catch (e) { full = e.message; }
-                    await new Promise(ok => setTimeout(ok, 200));
+                    // три срабатывания, сколько бы они ни заняли, и ещё немного: четвёртого быть не должно
+                    while (n < 3) await new Promise(ok => setTimeout(ok, 10));
+                    await new Promise(ok => setTimeout(ok, 100));
                     return [n, typeof hyperion.storage.get('a').x[1], hyperion.storage.keys(), hyperion.storage.get('нет'), full].join('|');
                 },
                 async stop() { await null; return seen.join(); },
             });"#;
         let r = go(json!({"permissions":["player-read"]}), js, Box::new(|_| None));
-        std::thread::sleep(Duration::from_millis(100));
+        let t0 = Instant::now();
+        while r.sent.lock().unwrap().is_empty() {
+            assert!(t0.elapsed() < 10 * SEC);
+            std::thread::sleep(Duration::from_millis(5));
+        }
         for (id, t) in [(1, "раз"), (1, "два"), (1, "три"), (99, "чужой")] {
             r.tx.send(In::Event { id, json: json!({"track":t}).to_string() }).unwrap();
         }
@@ -1047,30 +1053,41 @@ mod tests {
         let r = go(man, &js, Box::new(|v| (v["op"] == "call").then(|| json!({}))));
         r.started.recv_timeout(10 * SEC).unwrap();
         let sub = r.sent.lock().unwrap()[0]["id"].as_u64().unwrap();
+        let until = |ok: &dyn Fn() -> bool| {
+            let t = Instant::now();
+            while !ok() {
+                assert!(t.elapsed() < 20 * SEC);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        let menus = || r.ui.lock().unwrap().iter().filter(|u| matches!(u, Ui::Menu(_))).count();
+        let pages = || r.ui.lock().unwrap().iter().filter(|u| matches!(u, Ui::Page(_))).count();
         let play = |uri: &str, next: &[&str], session: &str, provider: &str| {
             let item = |u: &str, p: &str| json!({"contextTrack":{"uri":format!("spotify:track:{u}"),"metadata":{"title":u}},"provider":p});
             let v = json!({"track":item(uri, provider),"nextTracks":next.iter().map(|u| item(u, "context")).collect::<Vec<_>>(),"sessionId":session,"isPaused":false});
+            let before = menus();
             r.tx.send(In::Event { id: sub, json: v.to_string() }).unwrap();
-            std::thread::sleep(Duration::from_millis(20));
+            r.tx.send(In::Locale("uk".into())).unwrap();
+            until(&|| menus() > before);
         };
         let skips = || r.sent.lock().unwrap().iter().filter(|v| v["method"] == "skipNext").count();
-        let heard = || std::thread::sleep(Duration::from_millis(120));
+        let heard = |n: usize| until(&|| pages() - menus() >= n);
         play("a", &["b", "c"], "1", "context");
-        heard();
+        heard(1);
         play("b", &["a", "c"], "1", "context");
-        heard();
+        heard(2);
         play("a", &["c", "b"], "1", "context");
         assert_eq!(skips(), 1);
         play("c", &["a", "b"], "1", "context");
         assert_eq!(skips(), 1);
-        heard();
+        heard(3);
         play("a", &["b", "c"], "1", "context");
         assert_eq!(skips(), 1);
         play("b", &["d"], "2", "context");
         play("c", &["b", "d"], "2", "context");
         play("b", &["d"], "2", "queue");
         assert_eq!(skips(), 1);
-        let menu = r.ui.lock().unwrap().iter().find_map(|u| if let Ui::Menu(m) = u { Some(m.cb) } else { None }).unwrap();
+        let menu = r.ui.lock().unwrap().iter().rev().find_map(|u| if let Ui::Menu(m) = u { Some(m.cb) } else { None }).unwrap();
         r.tx.send(In::Act { id: menu, json: json!({"uri":"spotify:track:a","title":"a"}).to_string() }).unwrap();
         play("x", &["a", "d"], "2", "context");
         play("a", &["d"], "2", "context");

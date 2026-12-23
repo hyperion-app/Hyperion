@@ -116,7 +116,7 @@ impl Api {
         let ver = self.version();
         let agent = format!("Spotify/{ver} Win32_x86_64/0 (PC desktop)");
         let kind = if body.is_some() { "Content-Type: application/json\r\n" } else { "" };
-        let mut ask = |tok: String| {
+        let ask = |tok: String| {
             let headers = format!("Authorization: Bearer {tok}\r\n{kind}Accept: application/json\r\nAccept-Language: ru\r\nApp-Platform: Win32_x86_64\r\nSpotify-App-Version: {ver}");
             http::request_as(&agent, method, "spclient.wg.spotify.com", path, &headers, body.as_ref().map(|b| b.as_bytes()))
         };

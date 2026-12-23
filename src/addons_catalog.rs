@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn fetched_checked_kept() {
-        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join("catalog");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join(format!("catalog-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         let b64 = base64::engine::general_purpose::STANDARD;

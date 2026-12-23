@@ -394,7 +394,7 @@ mod tests {
     use serde_json::json;
 
     fn temp(name: &str) -> PathBuf {
-        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join(name);
+        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join(format!("{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("addons")).unwrap();
         d

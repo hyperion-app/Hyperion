@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn author_page() {
-        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join("updates");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tmp").join("addons-test").join(format!("updates-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         let site: RefCell<HashMap<String, Vec<u8>>> = RefCell::new(HashMap::new());
