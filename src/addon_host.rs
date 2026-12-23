@@ -49,7 +49,8 @@ pub fn page_ready() {
     let packs: Vec<Package> = crate::sys::addons_on().iter().filter_map(|id| crate::addons::runnable(id)).collect();
     with(|h| {
         h.ready = true;
-        let old: Vec<(u64, Live)> = h.live.drain().collect();
+        let mut old: Vec<(u64, Live)> = h.live.drain().collect();
+        old.sort_by_key(|(run, _)| *run);
         let mut prev: HashMap<String, Receiver<()>> = HashMap::new();
         for (run, l) in old {
             if let Some(k) = &h.link {
@@ -72,8 +73,9 @@ pub fn set(id: &str, on: bool) {
     let pack = if on { crate::addons::runnable(id) } else { None };
     with(|h| {
         h.failed.remove(id);
-        let prev = h.stop(id);
+        h.stop(id);
         if let (Some(p), true) = (pack, h.ready) {
+            let prev = h.ended(id);
             h.start(p, prev);
         }
     });
@@ -82,7 +84,8 @@ pub fn set(id: &str, on: bool) {
 pub fn forget(id: &str) {
     let ended = with(|h| {
         h.failed.remove(id);
-        h.stop(id)
+        h.stop(id);
+        h.ended(id)
     });
     let path = crate::addons::store_path(id);
     std::thread::spawn(move || {
@@ -175,12 +178,15 @@ impl Live {
 }
 
 impl Host {
-    fn stop(&mut self, id: &str) -> Option<Receiver<()>> {
-        let l = self.live.values_mut().find(|l| l.id == id && !l.stopping)?;
+    fn stop(&mut self, id: &str) {
+        let Some(l) = self.live.values_mut().find(|l| l.id == id && !l.stopping) else { return };
         l.stopping = true;
         crate::addons_ui::poke();
         let _ = l.tx.send(In::Stop);
-        l.ended.take()
+    }
+
+    fn ended(&mut self, id: &str) -> Option<Receiver<()>> {
+        self.live.iter_mut().filter(|(_, l)| l.id == id && l.ended.is_some()).max_by_key(|(run, _)| **run)?.1.ended.take()
     }
 
     fn start(&mut self, p: Package, prev: Option<Receiver<()>>) {
@@ -400,6 +406,32 @@ fn post(page: &mut Option<(Cdp, String)>, op: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quick_toggle_waits() {
+        let mut h = Host::default();
+        let mut keep = Vec::new();
+        let mut add = |h: &mut Host, run: u64| {
+            let ((tx, rx), (alive, ended)) = (channel(), channel::<()>());
+            keep.push(rx);
+            h.live.insert(run, Live { id: "t".into(), tx, guard: Arc::new(Guard::default()), ended: Some(ended), stopping: false, man: Arc::default(), page: Arc::default(), menus: Vec::new() });
+            alive
+        };
+        let first = add(&mut h, 1);
+        h.stop("t");
+        let wait = h.ended("t").expect("есть чего ждать");
+        assert!(h.ended("t").is_none());
+        assert_eq!(wait.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty));
+        let second = add(&mut h, 2);
+        h.stop("t");
+        let wait2 = h.ended("t").unwrap();
+        drop(first);
+        assert_eq!(wait.try_recv(), Err(std::sync::mpsc::TryRecvError::Disconnected));
+        assert_eq!(wait2.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty));
+        drop(second);
+        assert_eq!(wait2.try_recv(), Err(std::sync::mpsc::TryRecvError::Disconnected));
+        assert!(h.ended("нет").is_none());
+    }
 
     #[test]
     fn spotify_changed() {

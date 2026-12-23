@@ -293,6 +293,26 @@ pub fn safe_name(n: &str) -> bool {
     !n.is_empty() && n.len() <= 100 && !n.starts_with('.') && n.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 
+pub fn write_synced(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = std::fs::File::create(path)?;
+    f.write_all(data)?;
+    f.sync_all()
+}
+
+pub fn save_file(path: &std::path::Path, data: &[u8], sync: bool) -> std::io::Result<()> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".part");
+    let tmp = PathBuf::from(tmp);
+    let r = if sync { write_synced(&tmp, data) } else { std::fs::write(&tmp, data) };
+    r.and_then(|_| std::fs::rename(&tmp, path)).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
 pub fn sha256_hex(data: &[u8]) -> String {
     use sha2::Digest;
     hex(&sha2::Sha256::digest(data))
@@ -393,6 +413,12 @@ pub struct LastApply {
     pub ok: bool,
     #[serde(default)]
     pub error: String,
+    #[serde(default = "yes")]
+    pub started: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 pub fn bad_versions() -> Vec<String> {
@@ -417,6 +443,21 @@ mod tests {
         assert!(safe_name("Hyperion-Setup.exe"));
         assert!(!safe_name("..\\a.exe"));
         assert!(!safe_name("a/b.exe"));
+    }
+
+    #[test]
+    fn saved_whole() {
+        let d = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("tmp").join("save-test");
+        let _ = std::fs::remove_dir_all(&d);
+        let p = d.join("папка").join("a.json");
+        save_file(&p, b"1", true).unwrap();
+        save_file(&p, b"22", false).unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"22");
+        assert_eq!(std::fs::read_dir(d.join("папка")).unwrap().count(), 1);
+        std::fs::create_dir_all(d.join("b.json").join("x")).unwrap();
+        assert!(save_file(&d.join("b.json"), b"1", true).is_err());
+        assert!(!d.join("b.json.part").exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

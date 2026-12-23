@@ -357,18 +357,37 @@ fn retry<T>(mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
     }
 }
 
-pub fn replace_file(target: &Path, data: &[u8], keep_prev: bool) -> Result<(), String> {
+pub fn stage(target: &Path, data: &[u8]) -> Result<(), String> {
     let new = with_ext(target, ".new");
-    std::fs::write(&new, data).map_err(|e| format!("{}: {e}", new.display()))?;
-    if keep_prev && target.exists() {
-        let _ = retry(|| std::fs::copy(target, with_ext(target, ".prev")));
+    hyperion_shared::write_synced(&new, data).map_err(|e| {
+        let _ = std::fs::remove_file(&new);
+        format!("{}: {e}", new.display())
+    })
+}
+
+pub fn unstage(target: &Path) {
+    let _ = std::fs::remove_file(with_ext(target, ".new"));
+}
+
+pub fn keep_prev(target: &Path) -> Result<(), String> {
+    if !target.exists() {
+        return Ok(());
     }
+    let prev = with_ext(target, ".prev");
+    retry(|| std::fs::copy(target, &prev)).map(|_| ()).map_err(|e| format!("{}: {e}", prev.display()))
+}
+
+pub fn put_staged(target: &Path) -> Result<(), String> {
+    let new = with_ext(target, ".new");
     let r = retry(|| move_replace(&new, target));
     if r.is_err() && target.exists() {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let aside = with_ext(target, &format!(".old{stamp}"));
-        if std::fs::rename(target, &aside).is_ok() && retry(|| move_replace(&new, target)).is_ok() {
-            return Ok(());
+        if std::fs::rename(target, &aside).is_ok() {
+            if retry(|| move_replace(&new, target)).is_ok() {
+                return Ok(());
+            }
+            let _ = std::fs::rename(&aside, target);
         }
     }
     r.map_err(|e| {
@@ -382,8 +401,11 @@ pub fn restore_prev(target: &Path) -> Result<(), String> {
     if !prev.exists() {
         return Err("нет копии прежней версии".into());
     }
-    retry(|| std::fs::copy(&prev, with_ext(target, ".new")).map(|_| ())).map_err(|e| e.to_string())?;
-    retry(|| move_replace(&with_ext(target, ".new"), target)).map_err(|e| format!("{}: {e}", target.display()))
+    let data = retry(|| std::fs::read(&prev)).map_err(|e| format!("{}: {e}", prev.display()))?;
+    if stage(target, &data).is_ok() {
+        return put_staged(target);
+    }
+    retry(|| move_replace(&prev, target)).map_err(|e| format!("{}: {e}", target.display()))
 }
 
 pub fn cleanup_old(dir: &Path) {
@@ -402,9 +424,14 @@ pub fn delete_self_later() {
         return;
     }
     let Ok(me) = std::env::current_exe() else { return };
-    let cmd = format!("ping -n 4 127.0.0.1 >nul & del /f /q \"{}\"", me.display());
     let sys = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
-    let _ = spawn(&sys.join("System32").join("cmd.exe"), &["/c".into(), cmd]);
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = std::process::Command::new(sys.join("System32").join("cmd.exe")).raw_arg(delete_line(&me)).current_dir(&sys).creation_flags(CREATE_NO_WINDOW).spawn();
+}
+
+fn delete_line(me: &Path) -> String {
+    format!("/d /c ping -n 4 127.0.0.1 >nul & del /f /q \"{}\"", me.display())
 }
 
 pub fn style_window(hwnd: HWND) {
@@ -429,5 +456,14 @@ pub fn allow_foreground() {
     use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn deletes_itself() {
+        let p = std::path::Path::new(r"D:\Имя Фамилия\Temp\HyperionUninstall-1.exe");
+        assert_eq!(super::delete_line(p), r#"/d /c ping -n 4 127.0.0.1 >nul & del /f /q "D:\Имя Фамилия\Temp\HyperionUninstall-1.exe""#);
     }
 }

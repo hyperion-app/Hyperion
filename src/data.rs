@@ -16,7 +16,7 @@ pub const LIKED: &str = "hyperion:liked";
 const YOUR_LIBRARY: &str = "spotify.your_library_esperanto.proto.YourLibraryService";
 const COLLECTION: &str = "spotify.collection_esperanto.proto.CollectionService";
 
-#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CardD {
     pub uri: String,
     pub title: String,
@@ -114,6 +114,8 @@ pub struct DetailD {
     pub shelves: Vec<ShelfD>,
     pub context: String,
     pub partial: bool,
+    #[serde(default)]
+    pub more: bool,
 }
 
 pub enum Req {
@@ -129,6 +131,7 @@ pub enum Req {
     Queue,
     Profile,
     Relang,
+    Relogin,
     Meta(Vec<String>),
     Offline { uri: String, on: bool },
     SetPublic { uri: String, on: bool },
@@ -187,7 +190,9 @@ pub struct MetaD {
 
 pub enum Out {
     Library(String, Vec<CardD>),
+    LibraryAgain(String),
     Home(Vec<CardD>, Vec<ShelfD>),
+    HomeFailed,
     Search(String, Vec<RowD>, Vec<ShelfD>),
     Detail(DetailD),
     DetailFailed(String),
@@ -200,7 +205,7 @@ pub enum Out {
     Playing(String),
     Queue(Vec<RowD>),
     Profile { name: String, sub: String, img: String, uri: String },
-    Meta(Vec<MetaD>),
+    Meta { asked: Vec<String>, list: Vec<MetaD> },
     Offline { uri: String, on: bool },
     Public { uri: String, on: bool },
     Edited { uri: String, name: Option<String>, desc: Option<String>, image: Option<String>, err: String },
@@ -224,14 +229,20 @@ pub enum Out {
 pub struct DataTx {
     main: mpsc::Sender<Req>,
     now: mpsc::Sender<Req>,
+    play: mpsc::Sender<Req>,
 }
 
 impl DataTx {
     pub fn send(&self, r: Req) -> Result<(), mpsc::SendError<Req>> {
-        if matches!(r, Req::TrackChanged) {
-            self.now.send(r)
-        } else {
-            self.main.send(r)
+        match r {
+            Req::TrackChanged => self.now.send(r),
+            Req::Play(_) | Req::PlayRow { .. } | Req::PlayRecs { .. } | Req::PlayShuffled(_) | Req::Seek(_) => self.play.send(r),
+            Req::Relogin => {
+                let _ = self.now.send(Req::Relogin);
+                let _ = self.play.send(Req::Relogin);
+                self.main.send(r)
+            }
+            r => self.main.send(r),
         }
     }
 }
@@ -248,15 +259,27 @@ pub fn spawn(eng: mpsc::Sender<EngReq>, out: std::sync::Arc<dyn Fn(Out) + Send +
             while let Ok(r) = now_rx.recv() {
                 let mut last = r;
                 while let Ok(r) = now_rx.try_recv() {
+                    if matches!(last, Req::Relogin) {
+                        w.handle(last);
+                    }
                     last = r;
                 }
                 w.handle(last);
             }
         });
     }
+    let (play_tx, play_rx) = mpsc::channel::<Req>();
+    {
+        let mut w = worker(eng.clone(), out.clone());
+        std::thread::spawn(move || {
+            while let Ok(r) = play_rx.recv() {
+                w.handle(r);
+            }
+        });
+    }
     let (tx, rx) = mpsc::channel::<Req>();
     std::thread::spawn(move || {
-        let mut w = Worker { api: Api::new(eng), out, user: None, meta: HashMap::new(), pages: HashMap::new(), last_play: None, profile: None, artists: HashMap::new(), quiet_early: false, mix_hint: false, radio: HashMap::new(), radio_logged: false, recs: HashMap::new(), recs_logged: false };
+        let mut w = worker(eng, out);
         while let Ok(first) = rx.recv() {
             let mut batch = vec![first];
             while let Ok(r) = rx.try_recv() {
@@ -281,7 +304,7 @@ pub fn spawn(eng: mpsc::Sender<EngReq>, out: std::sync::Arc<dyn Fn(Out) + Send +
             }
         }
     });
-    DataTx { main: tx, now: now_tx }
+    DataTx { main: tx, now: now_tx, play: play_tx }
 }
 
 struct Worker {
@@ -514,12 +537,31 @@ impl Worker {
     fn handle(&mut self, r: Req) {
         match r {
             Req::Library(f) => {
-                let items = self.library(&f);
-                self.emit(Out::Library(f, items));
+                let (items, core) = self.library(&f);
+                self.emit(Out::Library(f.clone(), items));
+                if !core {
+                    self.emit(Out::LibraryAgain(f));
+                }
             }
             Req::Home => {
-                let (tiles, shelves) = self.home();
-                self.emit(Out::Home(tiles, shelves));
+                match self.home() {
+                    Some((tiles, shelves)) => self.emit(Out::Home(tiles, shelves)),
+                    None => self.emit(Out::HomeFailed),
+                }
+            }
+            Req::Relogin => {
+                let was = self.user.take();
+                self.api.forget();
+                self.profile = None;
+                self.pages.clear();
+                self.recs.clear();
+                self.radio.clear();
+                if was.is_some_and(|w| w != self.user()) {
+                    crate::log("вошли другим аккаунтом, сохранённые страницы удалены");
+                    if let Some(d) = page_file("").as_deref().and_then(|f| f.parent()) {
+                        let _ = std::fs::remove_dir_all(d);
+                    }
+                }
             }
             Req::Search(q) => {
                 let (rows, shelves) = self.search(&q);
@@ -721,14 +763,14 @@ impl Worker {
             }
             Req::Meta(uris) => {
                 let meta = self.lookup(&uris, true);
-                let out = uris
+                let list = uris
                     .iter()
                     .filter_map(|u| {
                         let e = meta.get(u)?;
                         Some(MetaD { uri: u.clone(), img: s(&e["image_url"]), duration: duration_of(e), album_uri: s(&e["parent"]["uri"]), artist_uri: first_uri(&e["contributors"]), links: links(&e["contributors"]) })
                     })
                     .collect();
-                self.emit(Out::Meta(out));
+                self.emit(Out::Meta { asked: uris, list });
             }
             Req::SetPublic { uri, on } => match cli::run(&["playlist", "update", &uri, if on { "--public" } else { "--private" }]) {
                 Ok(_) => {
@@ -849,10 +891,10 @@ impl Worker {
                     "unlike" => (self.set_liked(&uri, false), tr!("Удалено из «Любимых треков»"), tr!("Не удалось удалить из «Любимых треков»")),
                     "addto" => (cli::run(&["playlist", "add", &extra, &uri]), tr!("Добавлено в плейлист"), tr!("Не удалось добавить в плейлист")),
                     "removefrom" => (
-                        cli::run(&["playlist", "get", &extra, "--limit", "2000"]).and_then(|p| {
+                        cli::playlist_all(&extra).and_then(|p| {
                             let pos: Vec<String> = p["tracks"].as_array().into_iter().flatten().enumerate().filter(|(_, t)| s(&t["uri"]) == uri).map(|(i, _)| i.to_string()).collect();
                             if pos.is_empty() {
-                                return Ok(Value::Null);
+                                return if p["more"] == true { Err("трека нет в полученной части списка".into()) } else { Ok(Value::Null) };
                             }
                             cli::run(&["playlist", "remove", &extra, "--positions", &pos.join(",")])
                         }),
@@ -941,7 +983,7 @@ impl Worker {
                 }
             }
             Req::AddAll { to, title, uris } => {
-                let have: HashSet<String> = match cli::run(&["playlist", "get", &to, "--limit", "2000"]) {
+                let have: HashSet<String> = match cli::playlist_all(&to) {
                     Ok(p) => p["tracks"].as_array().into_iter().flatten().map(|t| s(&t["uri"])).collect(),
                     Err(e) => {
                         crate::log(&format!("добавить в {to}: список не получен ({e})"));
@@ -1077,6 +1119,7 @@ impl Worker {
                 };
                 let sub = product.to_string();
                 let user = s(&me["username"]);
+                let mut known = !user.is_empty();
                 let img = if user.is_empty() {
                     String::new()
                 } else {
@@ -1085,10 +1128,11 @@ impl Worker {
                         .map(|p| s(&p["image_url"]))
                         .unwrap_or_else(|e| {
                             crate::log(&format!("профиль: {e}"));
+                            known = false;
                             String::new()
                         })
                 };
-                if !name.is_empty() {
+                if !name.is_empty() && known {
                     self.profile = Some((name.clone(), sub.clone(), img.clone()));
                 }
                 if !user.is_empty() && self.user.is_none() {
@@ -1213,7 +1257,7 @@ impl Worker {
         uris.iter().filter_map(|u| self.meta.get(u).map(|e| (u.clone(), e.clone()))).collect()
     }
 
-    fn library(&mut self, filter: &str) -> Vec<CardD> {
+    fn library(&mut self, filter: &str) -> (Vec<CardD>, bool) {
         let r = self.api.eval(format!(
             "__h.call('{YOUR_LIBRARY}','all',{{header:{{length:2000, separatePinnedItems:true, totalCount:true, sortOrder:{{sortOrder:6}}}}}})"
         ));
@@ -1221,7 +1265,7 @@ impl Worker {
             Some(v) => v,
             None => {
                 crate::log("медиатека ядра не ответила, беру из CLI");
-                return self.library_cli(filter);
+                return (self.library_cli(filter), false);
             }
         };
         let mut out = Vec::new();
@@ -1286,7 +1330,7 @@ impl Worker {
                 links: Vec::new(),
             });
         }
-        out
+        (out, true)
     }
 
     fn library_cli(&mut self, filter: &str) -> Vec<CardD> {
@@ -1316,7 +1360,7 @@ impl Worker {
         out
     }
 
-    fn home(&mut self) -> (Vec<CardD>, Vec<ShelfD>) {
+    fn home(&mut self) -> Option<(Vec<CardD>, Vec<ShelfD>)> {
         let vars = json!({
             "homeEndUserIntegration": "INTEGRATION_DESKTOP",
             "timeZone": local_tz(),
@@ -1330,7 +1374,7 @@ impl Worker {
             Ok(d) => d,
             Err(e) => {
                 crate::log(&format!("home: {e}"));
-                return (Vec::new(), Vec::new());
+                return None;
             }
         };
         let mut tiles = Vec::new();
@@ -1382,7 +1426,7 @@ impl Worker {
                 break;
             }
         }
-        (tiles, merge_same(shelves))
+        Some((tiles, merge_same(shelves)))
     }
 
     fn search(&mut self, q: &str) -> (Vec<RowD>, Vec<ShelfD>) {
@@ -1610,7 +1654,7 @@ impl Worker {
     }
 
     fn remove_row(&mut self, playlist: &str, track: &str, pos: usize) -> Result<usize, String> {
-        let p = cli::run(&["playlist", "get", playlist, "--limit", "2000"])?;
+        let p = cli::playlist_all(playlist)?;
         let uris: Vec<String> = p["tracks"].as_array().into_iter().flatten().map(|t| s(&t["uri"])).collect();
         let at = row_to_remove(&uris, track, pos).ok_or_else(|| format!("строки {pos} с этим треком нет, вхождений {}", uris.iter().filter(|u| *u == track).count()))?;
         cli::run(&["playlist", "remove", playlist, "--positions", &at.to_string()])?;
@@ -1637,7 +1681,7 @@ impl Worker {
         let (p, items) = std::thread::scope(|sc| {
             let api = &self.api;
             let items = uri.starts_with("spotify:playlist:").then(|| sc.spawn(move || playlist_items(api, uri)));
-            let p = cli::run(&["playlist", "get", uri, "--limit", "2000"]);
+            let p = cli::playlist_all(uri);
             (p, items.map(|h| h.join().unwrap_or_else(|_| Err("поток упал".into()))))
         });
         let p = p?;
@@ -1682,7 +1726,7 @@ impl Worker {
             if let Some(i) = &info {
                 i.apply(&mut rows);
             }
-            self.emit(Out::Detail(DetailD { uri: key.to_string(), kind: tr!("Плейлист"), title: s(&p["name"]), context: key.to_string(), tracks: rows, partial: true, own, public, published, saved, mix_can, mix, collab, banner: banner.clone(), ignored, ..Default::default() }));
+            self.emit(Out::Detail(DetailD { uri: key.to_string(), kind: tr!("Плейлист"), title: s(&p["name"]), context: key.to_string(), tracks: rows, partial: true, more: p["more"] == true, own, public, published, saved, mix_can, mix, collab, banner: banner.clone(), ignored, ..Default::default() }));
         }
         let head = self.lookup(&first, true);
         crate::log(&format!("плейлист: список {t_get} мс, шапка и обложки ещё {} мс", t0.elapsed().as_millis() - t_get));
@@ -1707,6 +1751,7 @@ impl Worker {
             img: s(&h["image_url"]),
             context: key.to_string(),
             partial: true,
+            more: p["more"] == true,
             ..Default::default()
         };
         let rows = |meta: &HashMap<String, Value>| -> Vec<RowD> {
@@ -2418,8 +2463,30 @@ fn saved_in_shape(v: &Value) -> String {
 }
 
 fn playlist_items(api: &Api, uri: &str) -> Result<(u64, Vec<Value>), String> {
-    let v = api.eval(format!("__h.playlistItems({})", serde_json::to_string(uri).unwrap_or_default()))?;
-    let r: Value = v.as_str().and_then(|t| serde_json::from_str(t).ok()).ok_or_else(|| format!("ответ {}", v.to_string().chars().take(200).collect::<String>()))?;
+    let part = |start: usize| -> Result<Value, String> {
+        let v = api.eval(format!("__h.playlistItems({}, {start})", serde_json::to_string(uri).unwrap_or_default()))?;
+        v.as_str().and_then(|t| serde_json::from_str(t).ok()).ok_or_else(|| format!("ответ {}", v.to_string().chars().take(200).collect::<String>()))
+    };
+    let mut r = part(0)?;
+    let mut full = r["full"] == true;
+    let mut at = 0;
+    while full {
+        let from = r["items"].as_array().map_or(0, |a| a.len());
+        let mut n = match part(from) {
+            Ok(n) => n,
+            Err(e) => {
+                crate::log(&format!("плейлист {uri}: строки с {from} не получены: {e}"));
+                break;
+            }
+        };
+        full = n["full"] == true;
+        let (Some(all), Some(next)) = (r["items"].as_array_mut(), n["items"].as_array_mut()) else { break };
+        if next.is_empty() || all[at..] == next[..] {
+            break;
+        }
+        at = from;
+        all.append(next);
+    }
     playlist_items_parse(&r)
 }
 

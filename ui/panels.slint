@@ -191,7 +191,6 @@ export component DevicesPanel inherits Rectangle {
         padding: Ui.panel-pad;
         padding-top: 0;
         spacing: Ui.s2;
-        alignment: start;
         HorizontalLayout {
             padding-right: Frame.notch-w - Ui.panel-pad;
             padding-top: 6px;
@@ -205,37 +204,46 @@ export component DevicesPanel inherits Rectangle {
                 horizontal-stretch: 1;
             }
         }
-        for d[i] in Store.devices: VerticalLayout {
-            if i <= 1: HorizontalLayout {
-                padding-left: Ui.row-pad;
-                padding-top: Ui.s3;
-                height: 28px + Ui.s3;
-                SideLabel {
-                    text: i == 0 ? @tr("Текущее устройство") : @tr("Другие устройства");
+        dsv := ScrollView {
+            vertical-stretch: 1;
+            bar-top: 28px + Ui.s3;
+            content-height: dcol.preferred-height;
+            dcol := VerticalLayout {
+                width: dsv.visible-width;
+                spacing: Ui.s2;
+                for d[i] in Store.devices: VerticalLayout {
+                    if i <= 1: HorizontalLayout {
+                        padding-left: Ui.row-pad;
+                        padding-top: Ui.s3;
+                        height: 28px + Ui.s3;
+                        SideLabel {
+                            text: i == 0 ? @tr("Текущее устройство") : @tr("Другие устройства");
+                        }
+                    }
+                    DevRow {
+                        dev: d;
+                        current: i == 0;
+                    }
                 }
-            }
-            DevRow {
-                dev: d;
-                current: i == 0;
-            }
-        }
-        if Store.devices-known && Store.devices.length <= 1: VerticalLayout {
-            padding-left: Ui.row-pad;
-            padding-right: Ui.row-pad;
-            padding-top: Ui.s5;
-            spacing: Ui.gap-line;
-            Text {
-                text: @tr("Другие устройства появятся здесь");
-                font-size: Ui.fs-title;
-                font-weight: 600;
-                color: Theme.ink;
-                wrap: word-wrap;
-            }
-            Text {
-                text: @tr("Откройте Spotify на телефоне, колонке или телевизоре в той же сети Wi-Fi.");
-                font-size: Ui.fs-sub;
-                color: Theme.mute;
-                wrap: word-wrap;
+                if Store.devices-known && Store.devices.length <= 1: VerticalLayout {
+                    padding-left: Ui.row-pad;
+                    padding-right: Ui.row-pad;
+                    padding-top: Ui.s5;
+                    spacing: Ui.gap-line;
+                    Text {
+                        text: @tr("Другие устройства появятся здесь");
+                        font-size: Ui.fs-title;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: @tr("Откройте Spotify на телефоне, колонке или телевизоре в той же сети Wi-Fi.");
+                        font-size: Ui.fs-sub;
+                        color: Theme.mute;
+                        wrap: word-wrap;
+                    }
+                }
             }
         }
     }

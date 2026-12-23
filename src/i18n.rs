@@ -118,6 +118,10 @@ pub fn select(i: usize) {
     }
 }
 
+pub fn set(i: usize) {
+    CUR.store(i.min(LANGS.len() - 1), Ordering::Relaxed);
+}
+
 pub fn current() -> usize {
     CUR.load(Ordering::Relaxed)
 }

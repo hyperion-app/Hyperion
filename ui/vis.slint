@@ -102,6 +102,7 @@ export global VisStore {
     in property <image> disc-b;
     in property <bool> disc-front;
     in property <float> breath;
+    in property <float> breath-full: root.breath;
     in property <float> drift;
     callback bg-size(float, float);
     in property <image> canvas-a;
@@ -698,7 +699,7 @@ export component VisMini inherits Rectangle {
             height: self.source.height * 1phx;
             x: (root.width - self.width) / 2;
             y: root.height * 0.45 - self.height / 2;
-            transform-rotation: VisStore.drift * 5deg;
+            transform-rotation: self.opacity > 0 ? VisStore.drift * 5deg : 0deg;
             opacity: d.on && !VisStore.canvas-a-on && !VisStore.canvas-b-on ? 0.6 : 0;
             animate opacity { duration: 900ms; easing: ease-in-out; }
         }
@@ -815,6 +816,12 @@ export component VisStage inherits Rectangle {
     in property <length> mini-w: Ui.side-w;
     in property <length> mini-h;
     in property <bool> panels;
+    in property <bool> busy;
+    changed busy => {
+        if !root.busy && root.open {
+            fs.focus();
+        }
+    }
     out property <length> cap-top: capb.y + root.gy;
     out property <length> panels-h: vb.y + pult.y - Ui.s2 - root.mini-y;
     property <bool> full: VisStore.mode == "full";
@@ -1029,7 +1036,7 @@ export component VisStage inherits Rectangle {
             y: -root.gy;
             width: root.width;
             height: root.height;
-            background: VisStore.accent.with-alpha(0.09 * VisStore.breath * root.bg-a);
+            background: VisStore.accent.with-alpha(0.09 * VisStore.breath-full * root.bg-a);
         }
         for c in [
             { img: VisStore.canvas-a, bg: VisStore.canvas-a-bg, b: VisStore.canvas-a-box, on: VisStore.canvas-a-on },

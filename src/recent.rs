@@ -85,7 +85,10 @@ pub fn save(list: &[Item]) {
         let _ = std::fs::create_dir_all(d);
     }
     if let Ok(b) = serde_json::to_vec(list) {
-        let _ = std::fs::write(p, b);
+        let part = p.with_extension("part");
+        if std::fs::write(&part, b).is_ok() {
+            let _ = std::fs::rename(&part, &p);
+        }
     }
 }
 

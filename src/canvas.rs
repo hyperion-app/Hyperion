@@ -2,6 +2,7 @@
 // Copyright (C) 2026 TerraMiner
 // SPDX-License-Identifier: GPL-3.0-only
 
+use slint::{Rgba8Pixel, SharedPixelBuffer};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,7 +12,7 @@ use std::time::{Duration, Instant};
 use windows::core::{Interface, HSTRING, PROPVARIANT};
 use windows::Win32::Foundation::HMODULE;
 use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
-use windows::Win32::Graphics::Direct3D11::{D3D11CreateDevice, ID3D11Multithread, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION};
+use windows::Win32::Graphics::Direct3D11::{D3D11CreateDevice, ID3D11Device, ID3D11Multithread, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION};
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
@@ -47,14 +48,22 @@ pub struct Frame {
     pub gen: u64,
     pub w: u32,
     pub h: u32,
-    pub px: Vec<u8>,
+    pub px: Pixels,
     pub place: Option<(i32, i32, u32, u32)>,
-    pub bg: Option<(u32, u32, Vec<u8>)>,
+    pub bg: Option<Pixels>,
+}
+
+pub type Pixels = SharedPixelBuffer<Rgba8Pixel>;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Fail {
+    Net,
+    Video,
 }
 
 pub static BUSY: AtomicBool = AtomicBool::new(false);
 
-pub fn spawn(sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn Fn(u64) + Send>, visible: Box<dyn Fn() -> bool + Send>) -> mpsc::Sender<Cmd> {
+pub fn spawn(sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn Fn(u64, Fail) + Send>, visible: Box<dyn Fn() -> bool + Send>) -> mpsc::Sender<Cmd> {
     let (tx, rx) = mpsc::channel::<Cmd>();
     std::thread::spawn(move || {
         unsafe {
@@ -69,17 +78,57 @@ pub fn spawn(sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn Fn(u64) + Send>, vis
     tx
 }
 
-fn run(rx: mpsc::Receiver<Cmd>, sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn Fn(u64) + Send>, visible: Box<dyn Fn() -> bool + Send>) {
-    let mut video: Option<(Video, u64)> = None;
+fn latest(first: Option<Cmd>, rx: &mpsc::Receiver<Cmd>) -> (Option<Cmd>, Option<bool>) {
+    let (mut act, mut pause) = (None, None);
+    for c in first.into_iter().chain(rx.try_iter()) {
+        match (c, &mut act) {
+            (Cmd::Pause(p), Some(Cmd::Play(w))) => w.paused = p,
+            (Cmd::Pause(p), _) => pause = Some(p),
+            (c, _) => (act, pause) = (Some(c), None),
+        }
+    }
+    (act, pause)
+}
+
+struct Playing {
+    video: Video,
+    want: Want,
+    path: PathBuf,
+    again: bool,
+}
+
+fn open(path: &Path, w: &Want, bars: &mut HashMap<PathBuf, [f32; 4]>, gpu: &mut Option<Gpu>, cpu_only: bool) -> Result<Video, String> {
+    if !cpu_only && !gpu.as_ref().is_some_and(Gpu::alive) {
+        if gpu.is_some() {
+            crate::log("canvas: видеокарта сброшена, беру её заново");
+        }
+        *gpu = gpu_manager();
+    }
+    let mgr = gpu.as_ref().map(|g| &g.mgr);
+    let b = *bars.entry(path.to_path_buf()).or_insert_with(|| detect(path, mgr));
+    match Video::open(path, w, b, mgr) {
+        Err(e) if mgr.is_some() => {
+            crate::log(&format!("canvas: на видеокарте не открылось ({e}), на процессоре"));
+            Video::open(path, w, b, None)
+        }
+        r => r,
+    }
+}
+
+fn run(rx: mpsc::Receiver<Cmd>, sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn Fn(u64, Fail) + Send>, visible: Box<dyn Fn() -> bool + Send>) {
+    let mut video: Option<Playing> = None;
     let mut paused = false;
     let mut first = false;
-    let mut gpu: Option<Option<IMFDXGIDeviceManager>> = None;
+    let mut gpu: Option<Gpu> = None;
     let cpu_only = std::env::var_os("HYPERION_CANVAS_CPU").is_some();
     let mut bars: HashMap<PathBuf, [f32; 4]> = HashMap::new();
     let mut due = Instant::now();
     let mut last_ts: Option<i64> = None;
+    let mut queued: Option<Cmd> = None;
     loop {
-        let cmd = if video.is_some() && (!paused || first) {
+        let cmd = if queued.is_some() {
+            queued.take()
+        } else if video.is_some() && (!paused || first) {
             match rx.recv_timeout(due.saturating_duration_since(Instant::now())) {
                 Ok(c) => Some(c),
                 Err(mpsc::RecvTimeoutError::Timeout) => None,
@@ -91,50 +140,65 @@ fn run(rx: mpsc::Receiver<Cmd>, sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn F
                 Err(_) => return,
             }
         };
-        if let Some(c) = cmd {
-            match c {
-                Cmd::Stop => video = None,
-                Cmd::Pause(p) => {
-                    paused = p;
-                    due = Instant::now();
-                }
-                Cmd::Play(w) => {
-                    video = None;
-                    let gen = w.gen;
-                    let mgr = if cpu_only { None } else { gpu.get_or_insert_with(gpu_manager).clone() };
-                    let opened = fetch(&w.url).and_then(|p| {
-                        let b = *bars.entry(p.clone()).or_insert_with(|| detect(&p, mgr.as_ref()));
-                        match Video::open(&p, &w, b, mgr.as_ref()) {
-                            Err(e) if mgr.is_some() => {
-                                crate::log(&format!("canvas: на видеокарте не открылось ({e}), на процессоре"));
-                                Video::open(&p, &w, b, None)
-                            }
-                            r => r,
-                        }
-                    });
-                    match opened {
-                        Ok(v) => {
-                            video = Some((v, gen));
-                            paused = w.paused;
-                            first = true;
-                            due = Instant::now();
-                            last_ts = None;
-                        }
+        if cmd.is_some() {
+            let (act, pause) = latest(cmd, &rx);
+            if act.is_some() {
+                video = None;
+            }
+            if let Some(p) = pause {
+                paused = p;
+                due = Instant::now();
+            }
+            let Some(Cmd::Play(mut w)) = act else { continue };
+            let gen = w.gen;
+            let mut got = fetch(&w.url);
+            let (act, pause) = latest(None, &rx);
+            if act.is_some() {
+                queued = act;
+                continue;
+            }
+            if let Some(p) = pause {
+                w.paused = p;
+            }
+            let opened = loop {
+                match got {
+                    Err(e) => break Err((e, Fail::Net)),
+                    Ok((path, cached)) => match open(&path, &w, &mut bars, &mut gpu, cpu_only) {
+                        Ok(v) => break Ok((v, path)),
                         Err(e) => {
-                            crate::log(&format!("canvas: {e}"));
-                            fail(gen);
+                            crate::log(&format!("canvas: файл не открылся ({e}), удалён"));
+                            let _ = std::fs::remove_file(&path);
+                            bars.remove(&path);
+                            if !cached {
+                                break Err((e, Fail::Video));
+                            }
+                            got = fetch(&w.url);
                         }
-                    }
+                    },
+                }
+            };
+            match opened {
+                Ok((v, path)) => {
+                    paused = w.paused;
+                    video = Some(Playing { video: v, want: w, path, again: false });
+                    first = true;
+                    due = Instant::now();
+                    last_ts = None;
+                }
+                Err((e, why)) => {
+                    crate::log(&format!("canvas: {e}"));
+                    fail(gen, why);
                 }
             }
             continue;
         }
-        let Some((v, gen)) = video.as_mut() else { continue };
+        let Some(p) = video.as_mut() else { continue };
         if !visible() {
             due = Instant::now() + Duration::from_millis(250);
             continue;
         }
-        match v.next() {
+        let v = &mut p.video;
+        let bad = match v.next() {
             Ok((ts, sample)) => {
                 let step = match last_ts {
                     Some(p) if ts > p && ts - p < 10_000_000 => Duration::from_nanos((ts - p) as u64 * 100),
@@ -146,38 +210,54 @@ fn run(rx: mpsc::Receiver<Cmd>, sink: Box<dyn Fn(Frame) + Send>, fail: Box<dyn F
                 if BUSY.load(Ordering::Acquire) && !first {
                     continue;
                 }
-                first = false;
                 match v.render(&sample) {
                     Ok((px, bg)) => {
+                        first = false;
                         BUSY.store(true, Ordering::Release);
                         let l = &v.lay;
                         let place = l.stage.then_some(l.place);
                         let (w, h) = l.out_size();
-                        sink(Frame { gen: *gen, w, h, px, place, bg });
+                        sink(Frame { gen: p.want.gen, w, h, px, place, bg });
+                        continue;
                     }
-                    Err(e) => {
-                        crate::log(&format!("canvas: кадр: {e}"));
-                        let g = *gen;
-                        video = None;
-                        fail(g);
-                    }
+                    Err(e) => format!("кадр: {e}"),
                 }
             }
-            Err(e) => {
-                crate::log(&format!("canvas: чтение: {e}"));
-                let g = *gen;
-                video = None;
-                fail(g);
+            Err(e) => format!("чтение: {e}"),
+        };
+        crate::log(&format!("canvas: {bad}"));
+        let Some(Playing { video: old, want, path, again }) = video.take() else { continue };
+        drop(old);
+        if !again {
+            if let Ok(v) = open(&path, &want, &mut bars, &mut gpu, cpu_only) {
+                video = Some(Playing { video: v, want, path, again: true });
+                due = Instant::now();
+                last_ts = None;
+                continue;
             }
         }
+        let _ = std::fs::remove_file(&path);
+        bars.remove(&path);
+        fail(want.gen, Fail::Video);
     }
 }
 
-pub fn gpu_manager() -> Option<IMFDXGIDeviceManager> {
+struct Gpu {
+    dev: ID3D11Device,
+    mgr: IMFDXGIDeviceManager,
+}
+
+impl Gpu {
+    fn alive(&self) -> bool {
+        unsafe { self.dev.GetDeviceRemovedReason().is_ok() }
+    }
+}
+
+fn gpu_manager() -> Option<Gpu> {
     unsafe {
         let mut dev = None;
         D3D11CreateDevice(None, D3D_DRIVER_TYPE_HARDWARE, HMODULE::default(), D3D11_CREATE_DEVICE_VIDEO_SUPPORT | D3D11_CREATE_DEVICE_BGRA_SUPPORT, None, D3D11_SDK_VERSION, Some(&mut dev), None, None).ok()?;
-        let dev = dev?;
+        let dev: ID3D11Device = dev?;
         if let Ok(mt) = dev.cast::<ID3D11Multithread>() {
             let _ = mt.SetMultithreadProtected(true);
         }
@@ -185,7 +265,7 @@ pub fn gpu_manager() -> Option<IMFDXGIDeviceManager> {
         MFCreateDXGIDeviceManager(&mut token, &mut mgr).ok()?;
         let mgr = mgr?;
         mgr.ResetDevice(&dev, token).ok()?;
-        Some(mgr)
+        Some(Gpu { dev, mgr })
     }
 }
 
@@ -204,7 +284,7 @@ fn fnv(s: &str) -> u64 {
     h
 }
 
-fn fetch(url: &str) -> Result<PathBuf, String> {
+fn fetch(url: &str) -> Result<(PathBuf, bool), String> {
     if !url.starts_with("https://") {
         return Err(format!("адрес не https: {}", crate::http::head(url, 80)));
     }
@@ -214,14 +294,19 @@ fn fetch(url: &str) -> Result<PathBuf, String> {
         if let Ok(f) = std::fs::File::options().write(true).open(&file) {
             let _ = f.set_modified(std::time::SystemTime::now());
         }
-        return Ok(file);
+        return Ok((file, true));
     }
     let body = crate::http::get(url).ok_or_else(|| format!("не скачалось: {}", crate::http::head(url, 120)))?;
     let part = file.with_extension("part");
-    std::fs::write(&part, &body).map_err(|e| format!("запись: {e}"))?;
+    std::fs::File::create(&part)
+        .and_then(|mut f| {
+            std::io::Write::write_all(&mut f, &body)?;
+            f.sync_all()
+        })
+        .map_err(|e| format!("запись: {e}"))?;
     std::fs::rename(&part, &file).map_err(|e| format!("запись: {e}"))?;
     trim(&dir, &file);
-    Ok(file)
+    Ok((file, false))
 }
 
 fn trim(dir: &Path, keep: &Path) {
@@ -664,12 +749,12 @@ impl Layout {
         g
     }
 
-    fn compose<'a>(&self, row: &dyn Fn(u32) -> &'a [u8], dw: u32) -> (Vec<u8>, Option<(u32, u32, Vec<u8>)>) {
+    fn compose<'a>(&self, row: &dyn Fn(u32) -> &'a [u8], dw: u32) -> (Pixels, Option<Pixels>) {
         let grid = self.fields.then(|| self.blur(row, dw));
         let [b0, b1, b2] = self.base.map(|v| v as u32);
         if self.stage {
-            let mut out = vec![0u8; (self.iw * self.ih * 4) as usize];
-            for (y, o) in out.chunks_exact_mut((self.iw * 4) as usize).enumerate() {
+            let mut out = Pixels::new(self.iw, self.ih);
+            for (y, o) in out.make_mut_bytes().chunks_exact_mut((self.iw * 4) as usize).enumerate() {
                 let src = row(self.rows[y]);
                 let m = self.mul[y] as u32;
                 let ay = self.ay[y] as u32;
@@ -682,23 +767,25 @@ impl Layout {
                 }
             }
             let bg = grid.map(|g| {
-                let mut px = vec![255u8; (self.gw * self.gh * 4) as usize];
-                for (j, o) in px.chunks_exact_mut((self.gw * 4) as usize).enumerate() {
+                let mut px = Pixels::new(self.gw, self.gh);
+                for (j, o) in px.make_mut_bytes().chunks_exact_mut((self.gw * 4) as usize).enumerate() {
                     let m = self.gmul[j] as u32;
                     for (i, d) in o.chunks_exact_mut(4).enumerate() {
                         let c = g[j * self.gw as usize + i];
                         d[0] = ((c[0] as u32 * m + b0) >> 8) as u8;
                         d[1] = ((c[1] as u32 * m + b1) >> 8) as u8;
                         d[2] = ((c[2] as u32 * m + b2) >> 8) as u8;
+                        d[3] = 255;
                     }
                 }
-                (self.gw, self.gh, px)
+                px
             });
             return (out, bg);
         }
         let (w, h, r) = (self.tw, self.th, self.r);
         let (vx0, vy0, vw, vh) = (self.place.0 as u32, self.place.1 as u32, self.place.2, self.place.3);
-        let mut out = vec![0u8; (w * h * 4) as usize];
+        let mut buf = Pixels::new(w, h);
+        let out = buf.make_mut_bytes();
         for y in 0..h {
             let o = &mut out[(y * w * 4) as usize..((y + 1) * w * 4) as usize];
             let inside = y >= vy0 && y < vy0 + vh;
@@ -758,7 +845,7 @@ impl Layout {
                 }
             }
         }
-        (out, None)
+        (buf, None)
     }
 }
 
@@ -860,7 +947,7 @@ impl Video {
         Err("кадров нет".into())
     }
 
-    pub fn render(&self, sample: &IMFSample) -> Result<(Vec<u8>, Option<(u32, u32, Vec<u8>)>), String> {
+    pub fn render(&self, sample: &IMFSample) -> Result<(Pixels, Option<Pixels>), String> {
         let dw = self.dw;
         with_rows(sample, self.dw, self.dh, self.stride, |row| self.lay.compose(row, dw))
     }
@@ -872,6 +959,22 @@ mod tests {
 
     fn want(w: u32, h: u32, stage: bool) -> Want {
         Want { gen: 0, url: String::new(), w, h, radius: 10.0, random: false, paused: false, stage, scale: 1.0 }
+    }
+
+    #[test]
+    fn only_last_command_counts() {
+        let (tx, rx) = mpsc::channel();
+        let play = |gen| Cmd::Play(Want { gen, ..want(340, 495, false) });
+        for c in [Cmd::Stop, play(2), Cmd::Stop, play(3), Cmd::Pause(true)] {
+            let _ = tx.send(c);
+        }
+        let (act, pause) = latest(Some(play(1)), &rx);
+        assert!(matches!(act, Some(Cmd::Play(w)) if w.gen == 3 && w.paused) && pause.is_none());
+        let (act, pause) = latest(Some(Cmd::Pause(false)), &rx);
+        assert!(act.is_none() && pause == Some(false));
+        let _ = tx.send(Cmd::Stop);
+        let (act, pause) = latest(Some(Cmd::Pause(true)), &rx);
+        assert!(matches!(act, Some(Cmd::Stop)) && pause.is_none());
     }
 
     #[test]
@@ -924,10 +1027,10 @@ mod tests {
         let f = still(&want(340, 648, false), b, w, h, &px);
         assert_eq!((f.w, f.h), (340, 648));
         assert!(f.place.is_none() && f.bg.is_none());
-        let at = |x: u32, y: u32| f.px[((y * f.w + x) * 4 + 2) as usize] as u32;
+        let at = |x: u32, y: u32| f.px.as_bytes()[((y * f.w + x) * 4 + 2) as usize] as u32;
         assert!(at(170, 60) > 20, "поле пустое");
         assert!(at(170, 324) > at(170, 60));
-        assert_eq!(f.px[3], 0);
+        assert_eq!(f.px.as_bytes()[3], 0);
         let s = still(&want(1920, 1032, true), b, w, h, &px);
         assert!(s.place.is_some());
         assert!(s.bg.is_none(), "16:9 во всё окно 16:9 заполняет его, поле не нужно");

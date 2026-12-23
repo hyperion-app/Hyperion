@@ -20,6 +20,7 @@ const OFFICIAL_JS: &str = include_str!("official.js");
 pub static OFFICIAL: AtomicBool = AtomicBool::new(false);
 
 pub static ASK_LOGIN: AtomicBool = AtomicBool::new(false);
+pub static RELOGIN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Copy, Debug)]
 pub struct Place {
@@ -51,7 +52,7 @@ pub type StatusFn = Box<dyn Fn(String, bool) + Send>;
 pub fn spawn(status: StatusFn, mode: ModeFn) -> mpsc::Sender<EngReq> {
     let (tx, rx) = mpsc::channel::<EngReq>();
     std::thread::spawn(move || {
-        let mut e = Engine { cdp: None, official: false, misses: 0, status, mode, quick: 0, ours: false, ready: false, restarts: Vec::new(), fails: 0, next_try: Instant::now(), gave_up: false, reloads: Vec::new(), last_login_check: Instant::now(), signin: SignIn::No, tray: None, tray_search: Instant::now() - Duration::from_secs(60) };
+        let mut e = Engine { cdp: None, official: false, misses: 0, status, mode, quick: 0, ours: false, light: false, ready: false, restarts: Vec::new(), fails: 0, next_try: Instant::now(), gave_up: None, reloads: Vec::new(), last_login_check: Instant::now(), signin: SignIn::No, tray: None, tray_search: Instant::now() - Duration::from_secs(60) };
         e.start();
         loop {
             let step = if e.official {
@@ -114,16 +115,26 @@ struct Engine {
     mode: ModeFn,
     quick: u32,
     ours: bool,
+    light: bool,
     ready: bool,
     restarts: Vec<Instant>,
     fails: u32,
     next_try: Instant,
-    gave_up: bool,
+    gave_up: Option<Instant>,
     reloads: Vec<Instant>,
     last_login_check: Instant,
     signin: SignIn,
     tray: Option<(isize, u32)>,
     tray_search: Instant,
+}
+
+fn port_closed() -> bool {
+    (0..3).all(|i| {
+        if i > 0 {
+            wait(Duration::from_secs(1));
+        }
+        matches!(std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], PORT).into(), Duration::from_secs(3)), Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused)
+    })
 }
 
 fn wait(d: Duration) -> bool {
@@ -155,11 +166,15 @@ impl Engine {
             Some(_) => {
                 self.say(&tr!("Перезапускаю Spotify в лёгком режиме…"), false);
                 kill_spotify();
-                self.launch();
+                if !self.launch() {
+                    return;
+                }
             }
             None => {
                 self.say(&tr!("Запускаю Spotify в лёгком режиме…"), false);
-                self.launch();
+                if !self.launch() {
+                    return;
+                }
             }
         }
         self.settle();
@@ -168,7 +183,7 @@ impl Engine {
     fn launch(&mut self) -> bool {
         self.restarts.retain(|t| t.elapsed() < Duration::from_secs(600));
         if self.restarts.len() >= 3 {
-            self.gave_up = true;
+            self.gave_up = Some(Instant::now());
             self.say(&tr!("Spotify три раза закрылся за 10 минут. Выйдите из Hyperion через значок в трее и запустите его снова."), false);
             return false;
         }
@@ -176,6 +191,12 @@ impl Engine {
             return false;
         }
         self.restarts.push(Instant::now());
+        self.cdp = None;
+        self.light = false;
+        self.fails = 0;
+        self.misses = 0;
+        self.next_try = Instant::now();
+        self.reloads.clear();
         let exe = cli::spotify_dir().join("Spotify.exe");
         let mut args = vec![
             format!("--remote-debugging-port={PORT}"),
@@ -194,7 +215,14 @@ impl Engine {
             return false;
         }
         let deadline = Instant::now() + Duration::from_secs(60);
+        let mut seen = Instant::now();
         while Instant::now() < deadline {
+            if spotify_main().is_some() {
+                seen = Instant::now();
+            } else if seen.elapsed() > Duration::from_secs(20) {
+                crate::log("Spotify закрылся сразу после запуска");
+                return false;
+            }
             hide_windows();
             if let Some(list) = http_json(PORT, "/json/list") {
                 if list.as_array().is_some_and(|a| a.iter().any(|t| t["type"] == "page")) {
@@ -205,7 +233,6 @@ impl Engine {
                 return false;
             }
         }
-        self.cdp = None;
         self.set_official(false);
         self.tray = None;
         self.tray_search = Instant::now() - Duration::from_secs(60);
@@ -236,13 +263,28 @@ impl Engine {
         hide_windows();
         tm_report();
         let deadline = Instant::now() + Duration::from_secs(60);
-        while Instant::now() < deadline && !cli::logged_in() {
+        let mut gone = 0;
+        let mut logged = cli::logged_in();
+        while Instant::now() < deadline && !(logged && self.light) {
+            gone = if spotify_main().is_none() { gone + 1 } else { 0 };
+            if gone >= 4 {
+                return;
+            }
             hide_windows();
             if !wait(Duration::from_millis(700)) {
                 return;
             }
+            if !logged {
+                logged = cli::logged_in();
+            }
+            if logged && !self.light {
+                self.lighten();
+                if self.signin != SignIn::No {
+                    return;
+                }
+            }
         }
-        if cli::logged_in() {
+        if logged {
             self.say(&tr!("Готово"), true);
         } else {
             self.say(&tr!("Вы не вошли в Spotify."), false);
@@ -276,13 +318,15 @@ impl Engine {
             self.failed("страница перезагружается сама слишком часто");
             return;
         }
+        let ours = self.ours;
         let Some(c) = self.cdp() else {
             self.failed("нет связи со страницей");
             return;
         };
         let t = Duration::from_secs(10);
+        let first = if ours { Duration::from_secs(3) } else { t };
         let ok = (|| -> Result<(), String> {
-            c.call("Page.enable", json!({}), t)?;
+            c.call("Page.enable", json!({}), first)?;
             c.call("Emulation.setScriptExecutionDisabled", json!({ "value": true }), t)?;
             c.events.clear();
             c.call("Page.navigate", json!({ "url": XPUI }), t)?;
@@ -300,6 +344,7 @@ impl Engine {
         match ok {
             Ok(()) => {
                 self.fails = 0;
+                self.light = true;
                 if !std::mem::take(&mut self.ours) {
                     self.reloads.push(Instant::now());
                 }
@@ -312,6 +357,7 @@ impl Engine {
             }
             Err(e) => {
                 self.cdp = None;
+                self.light = false;
                 if e.contains("нет ответа") {
                     if let Ok(mut c) = Cdp::attach(PORT) {
                         let _ = c.call("Page.navigate", json!({ "url": XPUI }), Duration::from_secs(5));
@@ -368,6 +414,7 @@ impl Engine {
             return;
         }
         crate::log("вход в Spotify выполнен");
+        RELOGIN.store(true, Ordering::Relaxed);
         self.signin = SignIn::No;
         self.next_try = Instant::now();
         self.settle();
@@ -386,16 +433,21 @@ impl Engine {
 
     fn failed(&mut self, why: &str) {
         self.fails += 1;
-        let pause = (10u64 << (self.fails - 1).min(5)).min(300);
+        let pause = if self.fails < 2 { 2 } else { (10u64 << (self.fails - 2).min(5)).min(300) };
         self.next_try = Instant::now() + Duration::from_secs(pause);
         crate::log(&format!("облегчение не удалось ({why}), повтор через {pause} с"));
     }
 
     fn tick(&mut self) {
-        if self.gave_up {
-            return;
-        }
         let main = spotify_main();
+        if let Some(at) = self.gave_up {
+            if main.is_none() || at.elapsed() > Duration::from_secs(180) {
+                return;
+            }
+            crate::log("Spotify открылся сам, продолжаю");
+            self.gave_up = None;
+            self.restarts.clear();
+        }
         crate::vis::PID.store(main.map(|m| m.0).unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
         crate::sys::SPOTIFY_PID.store(main.map(|m| m.0).unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
         if main.is_none() {
@@ -416,7 +468,10 @@ impl Engine {
         match marker {
             Some(Ok(v)) if v == "number" => self.misses = 0,
             Some(Ok(_)) => {
-                crate::log("страница интерфейса перезагрузилась, облегчаю снова");
+                self.light = false;
+                if Instant::now() >= self.next_try {
+                    crate::log("страница интерфейса перезагрузилась, облегчаю снова");
+                }
                 self.lighten();
             }
             _ => {
@@ -424,6 +479,15 @@ impl Engine {
                 self.misses += 1;
                 if self.misses >= 2 {
                     self.misses = 0;
+                    let foreign = main.is_some_and(|(_, parent)| parent != std::process::id());
+                    if foreign && port_closed() {
+                        self.say(&tr!("Перезапускаю Spotify в лёгком режиме…"), false);
+                        kill_spotify();
+                        if self.launch() {
+                            self.settle();
+                        }
+                        return;
+                    }
                     self.lighten();
                 }
             }
@@ -446,6 +510,7 @@ impl Engine {
         if self.signin != SignIn::No {
             if spotify_main().is_none() {
                 self.signin = SignIn::No;
+                self.restarts.clear();
                 self.say(&tr!("Запускаю Spotify в лёгком режиме…"), false);
                 if self.launch() {
                     self.settle();
@@ -828,8 +893,13 @@ fn video_off(c: &mut Cdp) {
     let Ok(now) = c.eval("__h.videoGet()", t) else { return };
     let Some(now) = now.as_str().map(str::to_string) else { return };
     if let Some(f) = video_file() {
-        if !f.exists() {
-            let _ = std::fs::write(&f, &now);
+        let kept = std::fs::read(&f).ok().is_some_and(|b| serde_json::from_slice::<serde_json::Value>(&b).is_ok_and(|v| v.is_object()));
+        if !kept {
+            let was = if f.exists() { now.replace("\"1\"", "\"0\"") } else { now.clone() };
+            let part = f.with_extension("part");
+            if std::fs::write(&part, was).is_ok() {
+                let _ = std::fs::rename(&part, &f);
+            }
         }
     }
     if now.contains("\"0\"") {

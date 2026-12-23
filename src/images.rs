@@ -2,8 +2,9 @@
 // Copyright (C) 2026 TerraMiner
 // SPDX-License-Identifier: GPL-3.0-only
 
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,7 @@ pub struct Done {
     pub accent: Option<[u8; 3]>,
     pub t: [u64; 4],
     pub net: bool,
+    pub gen: u64,
 }
 
 pub struct Job {
@@ -79,23 +81,21 @@ impl Queue {
 pub fn spawn(done: Box<dyn Fn(Done) + Send + Sync>) -> Queue {
     let q = Queue(Arc::new((Mutex::new(Pending { jobs: Vec::new(), batch: 0, first: None, last: None }), Condvar::new())));
     let done: Arc<dyn Fn(Done) + Send + Sync> = Arc::from(done);
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(30));
+        trim();
+    });
     for _ in 0..6 {
         let q = q.clone();
         let done = done.clone();
         std::thread::spawn(move || loop {
             let Some((t0, j)) = q.take() else { break };
-            let _ = j.gen;
             let t1 = Instant::now();
             let mut tm = [t1.duration_since(t0).as_micros() as u64, 0, 0, 0];
             let mut net = false;
             let mut get = |px: u32| {
-                let a = Instant::now();
-                let (b, n) = fetch(&url_for(&j.src, px));
+                let (d, n) = load(&url_for(&j.src, px), &mut tm);
                 net = n;
-                let c = Instant::now();
-                tm[1] = (c - a).as_micros() as u64;
-                let d = b.and_then(|b| decode(&b));
-                tm[2] = c.elapsed().as_micros() as u64;
                 d
             };
             let src = if j.ambient > 0 { get(300) } else { get(j.px.max(j.h)) };
@@ -109,7 +109,7 @@ pub fn spawn(done: Box<dyn Fn(Done) + Send + Sync>) -> Queue {
             let avg = img.as_ref().map(average).unwrap_or([0; 3]);
             let accent = img.as_ref().and_then(accent);
             tm[3] = c.elapsed().as_micros() as u64;
-            done(Done { key: j.key, img, avg, accent, t: tm, net });
+            done(Done { key: j.key, img, avg, accent, t: tm, net, gen: j.gen });
         });
     }
     q
@@ -130,24 +130,184 @@ fn fnv(s: &str) -> u64 {
     h
 }
 
-fn fetch(url: &str) -> (Option<Vec<u8>>, bool) {
+fn load(url: &str, tm: &mut [u64; 4]) -> (Option<Rgba>, bool) {
+    let mut open = |b: Option<Vec<u8>>, from: Instant| {
+        let t = Instant::now();
+        tm[1] += (t - from).as_micros() as u64;
+        let d = b.and_then(|b| decode(&b));
+        tm[2] += t.elapsed().as_micros() as u64;
+        d
+    };
+    let t = Instant::now();
     if let Some(p) = url.strip_prefix("file:") {
-        return (std::fs::read(p).ok(), false);
+        return (open(std::fs::read(p).ok(), t), false);
     }
-    let file = cache_dir().map(|d| d.join(format!("{:016x}.img", fnv(url))));
-    if let Some(f) = &file {
-        if let Ok(b) = std::fs::read(f) {
-            return (Some(b), false);
+    let file = cache_dir().map(|d| d.join(cache_name(url)));
+    if let Some(b) = file.as_deref().and_then(read_used) {
+        if let Some(i) = open(Some(b), t) {
+            return (Some(i), false);
         }
+        let _ = std::fs::remove_file(file.as_deref().unwrap_or(std::path::Path::new("")));
     }
-    let Some(b) = crate::http::get(url) else { return (None, true) };
-    if let Some(f) = &file {
-        let _ = std::fs::write(f, &b);
-    }
-    (Some(b), true)
+    let t = Instant::now();
+    let b = once(url, || {
+        if let Some(b) = file.as_deref().and_then(|f| std::fs::read(f).ok()) {
+            return Some(b);
+        }
+        let b = crate::http::get(url)?;
+        if let Some(f) = file.as_deref().filter(|_| known(&b)) {
+            store(f, &b);
+        }
+        Some(b)
+    });
+    (open(b.map(|b| b.to_vec()), t), true)
 }
 
-#[allow(dead_code)]
+fn known(b: &[u8]) -> bool {
+    b.starts_with(b"\x89PNG") || b.starts_with(&[0xff, 0xd8]) || (b.len() > 12 && b.starts_with(b"RIFF") && &b[8..12] == b"WEBP")
+}
+
+type Fly = Arc<(Mutex<Option<Option<Arc<Vec<u8>>>>>, Condvar)>;
+
+fn once(url: &str, get: impl FnOnce() -> Option<Vec<u8>>) -> Option<Arc<Vec<u8>>> {
+    static FLY: Mutex<Option<HashMap<String, Fly>>> = Mutex::new(None);
+    let (fly, first) = {
+        let mut g = FLY.lock().unwrap_or_else(|e| e.into_inner());
+        let m = g.get_or_insert_with(HashMap::new);
+        match m.get(url) {
+            Some(f) => (f.clone(), false),
+            None => {
+                let f = Fly::default();
+                m.insert(url.to_string(), f.clone());
+                (f, true)
+            }
+        }
+    };
+    let mut r = fly.0.lock().unwrap_or_else(|e| e.into_inner());
+    if first {
+        drop(r);
+        let b = get().map(Arc::new);
+        if let Some(m) = FLY.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            m.remove(url);
+        }
+        *fly.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(b.clone());
+        fly.1.notify_all();
+        return b;
+    }
+    loop {
+        if let Some(b) = r.as_ref() {
+            return b.clone();
+        }
+        r = fly.1.wait(r).unwrap_or_else(|e| e.into_inner());
+    }
+}
+
+const DISK_MAX: u64 = 300 << 20;
+const DISK_KEEP: u64 = 270 << 20;
+const DISK_GROW: u64 = 20 << 20;
+
+fn read_used(f: &std::path::Path) -> Option<Vec<u8>> {
+    let b = std::fs::read(f).ok()?;
+    let old = std::fs::metadata(f).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+    if old.is_some_and(|d| d > Duration::from_secs(24 * 3600)) {
+        if let Ok(h) = std::fs::OpenOptions::new().write(true).open(f) {
+            let _ = h.set_modified(std::time::SystemTime::now());
+        }
+    }
+    Some(b)
+}
+
+fn store(f: &std::path::Path, b: &[u8]) {
+    static GROWN: AtomicU64 = AtomicU64::new(0);
+    let part = f.with_extension("part");
+    if std::fs::write(&part, b).and_then(|_| std::fs::rename(&part, f)).is_err() {
+        let _ = std::fs::remove_file(&part);
+        return;
+    }
+    if GROWN.fetch_add(b.len() as u64, Ordering::Relaxed) + b.len() as u64 >= DISK_GROW {
+        GROWN.store(0, Ordering::Relaxed);
+        std::thread::spawn(trim);
+    }
+}
+
+fn trim() {
+    let Some(rd) = cache_dir().and_then(|d| std::fs::read_dir(d).ok()) else { return };
+    let mut files = Vec::new();
+    for e in rd.flatten() {
+        let Ok(m) = e.metadata() else { continue };
+        let (at, p) = (m.modified().unwrap_or(std::time::UNIX_EPOCH), e.path());
+        if p.extension().is_some_and(|x| x == "part") {
+            if at.elapsed().is_ok_and(|d| d > Duration::from_secs(3600)) {
+                let _ = std::fs::remove_file(&p);
+            }
+        } else if m.is_file() {
+            files.push((at, m.len(), p));
+        }
+    }
+    for p in oldest(files, DISK_MAX, DISK_KEEP) {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
+fn oldest(mut files: Vec<(std::time::SystemTime, u64, PathBuf)>, max: u64, keep: u64) -> Vec<PathBuf> {
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    if total <= max {
+        return Vec::new();
+    }
+    files.sort_by_key(|f| f.0);
+    let mut out = Vec::new();
+    for (_, len, p) in files {
+        if total <= keep {
+            break;
+        }
+        total -= len;
+        out.push(p);
+    }
+    out
+}
+
+#[cfg(test)]
+mod disk_tests {
+    use super::*;
+
+    #[test]
+    fn oldest_go_first() {
+        let t = |s: u64| std::time::UNIX_EPOCH + Duration::from_secs(s);
+        let f = |s: u64, n: u64| (t(s), n, PathBuf::from(format!("{s}")));
+        let v = || vec![f(30, 40), f(10, 40), f(20, 40)];
+        assert!(oldest(v(), 120, 100).is_empty());
+        assert_eq!(oldest(v(), 119, 90), [PathBuf::from("10")]);
+        assert_eq!(oldest(v(), 100, 40), [PathBuf::from("10"), PathBuf::from("20")]);
+    }
+
+    #[test]
+    fn one_download() {
+        let n = AtomicU64::new(0);
+        let gate = std::sync::Barrier::new(6);
+        std::thread::scope(|s| {
+            for _ in 0..6 {
+                s.spawn(|| {
+                    gate.wait();
+                    let b = once("тест:один", || {
+                        n.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(Duration::from_millis(300));
+                        Some(vec![1, 2, 3])
+                    });
+                    assert_eq!(b.as_deref().map(Vec::as_slice), Some(&[1u8, 2, 3][..]));
+                });
+            }
+        });
+        assert_eq!(n.load(Ordering::SeqCst), 1);
+        assert!(once("тест:один", || None).is_none());
+    }
+
+    #[test]
+    fn only_pictures_kept() {
+        assert!(known(&[0xff, 0xd8, 0xff]) && known(b"\x89PNG\r\n") && known(b"RIFF\0\0\0\0WEBPVP8 "));
+        assert!(!known(b"<html>") && !known(b""));
+    }
+}
+
 pub fn cache_name(url: &str) -> String {
     format!("{:016x}.img", fnv(url))
 }
@@ -234,13 +394,17 @@ pub fn png_rgba(b: &[u8]) -> Option<Rgba> {
 }
 
 pub fn fit_square(img: Rgba, px: u32) -> Rgba {
+    fit_square_ref(&img, px)
+}
+
+pub fn fit_square_ref(img: &Rgba, px: u32) -> Rgba {
     let side = img.w.min(img.h);
     let (ox, oy) = ((img.w - side) / 2, (img.h - side) / 2);
     let px = px.max(1);
     if side >= px {
-        area(&img, ox, oy, side, px)
+        area(img, ox, oy, side, px)
     } else {
-        bilinear(&img, ox, oy, side, px)
+        bilinear(img, ox, oy, side, px)
     }
 }
 

@@ -125,19 +125,21 @@ fn run_apply(a: &Args, data: &[u8]) -> i32 {
         ops::log("--apply без --exe");
         return 2;
     };
-    let Some(_lock) = win::lock(Duration::from_secs(60)) else {
-        ops::log("обновление: занят другой установщик");
+    let ap = ops::Apply { pid: a.pid, exe, hidden: a.hidden, adopt: a.adopt, place: a.place.clone() };
+    let Some(_lock) = win::lock(Duration::from_secs(15)) else {
+        let e = "занят другой установщик";
+        ops::log(&format!("обновление: {e}"));
+        ops::give_up(&ap, &hs::pack::info(data).map(|i| i.version).unwrap_or_default(), e);
         return 4;
     };
     let (info, program) = match hs::pack::unpack(data) {
         Ok(x) => x,
         Err(e) => {
             ops::log(&format!("обновление: {e}"));
-            let _ = win::spawn(&exe, &["--adopt".to_string()]);
+            ops::give_up(&ap, &hs::pack::info(data).map(|i| i.version).unwrap_or_default(), &e);
             return 1;
         }
     };
-    let ap = ops::Apply { pid: a.pid, exe, hidden: a.hidden, adopt: a.adopt, place: a.place.clone() };
     match ops::apply(&ap, &program, &info.version) {
         Ok(()) => 0,
         Err(_) => 1,
@@ -155,7 +157,7 @@ enum Step {
     Ready,
     NeedSpotify,
     Busy,
-    Done { exe: PathBuf, relaunched: bool },
+    Done { exe: PathBuf, relaunched: bool, links: bool },
     Failed,
     AskUninstall,
     Removed,
@@ -213,7 +215,7 @@ fn view(step: &Step, version: &str, installed: Option<&str>, spotify: ops::Spoti
             v.busy = true;
             v.message = error.to_string();
         }
-        Step::Done { relaunched, .. } => {
+        Step::Done { relaunched, links, .. } => {
             if *relaunched {
                 v.primary = "Закрыть";
                 v.message = "Готово. Hyperion запущен.".into();
@@ -221,6 +223,10 @@ fn view(step: &Step, version: &str, installed: Option<&str>, spotify: ops::Spoti
                 v.primary = "Открыть Hyperion";
                 v.secondary = "Закрыть";
                 v.message = "Готово. Hyperion есть в меню «Пуск» и на рабочем столе.".into();
+            }
+            if !*links {
+                v.message = "Hyperion установлен, но не все ярлыки удалось создать.".into();
+                v.hint = format!("Папка: {dir}");
             }
         }
         Step::Failed => {
@@ -306,7 +312,7 @@ fn gui(mode: Mode, data: Option<Vec<u8>>) {
                 Step::Ready | Step::Failed if g.borrow().mode == Mode::Install => start_install(&ui, &g),
                 Step::AskUninstall | Step::Failed => start_uninstall(&ui, &g),
                 Step::NeedSpotify => win::open_url(ops::SPOTIFY_DOWNLOAD),
-                Step::Done { exe, relaunched: false } => {
+                Step::Done { exe, relaunched: false, .. } => {
                     win::allow_foreground();
                     let _ = win::spawn(&exe, &[]);
                     let _ = slint::quit_event_loop();
@@ -392,7 +398,7 @@ fn start_install(ui: &SetupWindow, g: &Rc<RefCell<Gui>>) {
             }
         };
         let r = hs::pack::unpack(&data).and_then(|(i, p)| ops::install(&p, &i.version, &step));
-        let _ = w.upgrade_in_event_loop(move |ui| on_done(&ui, r.map(|x| (x.exe, x.relaunched))));
+        let _ = w.upgrade_in_event_loop(move |ui| on_done(&ui, r));
     });
 }
 
@@ -417,13 +423,13 @@ thread_local! {
     static GUI: RefCell<Option<Rc<RefCell<Gui>>>> = const { RefCell::new(None) };
 }
 
-fn on_done(ui: &SetupWindow, r: Result<(PathBuf, bool), String>) {
+fn on_done(ui: &SetupWindow, r: Result<ops::Installed, String>) {
     GUI.with(|cell| {
         let Some(g) = cell.borrow().clone() else { return };
         let mut gb = g.borrow_mut();
         match r {
-            Ok((exe, relaunched)) => {
-                gb.step = Step::Done { exe, relaunched };
+            Ok(x) => {
+                gb.step = Step::Done { exe: x.exe, relaunched: x.relaunched, links: x.links };
                 gb.error.clear();
             }
             Err(e) => {
@@ -482,8 +488,9 @@ fn shots(dir: &std::path::Path) {
         ("5-no-spotify", Step::NeedSpotify, None, ops::Spotify::Missing, false, ""),
         ("6-store", Step::NeedSpotify, None, ops::Spotify::Store, false, ""),
         ("7-busy", Step::Busy, None, ops::Spotify::Ok, false, "Копирую файлы…"),
-        ("8-done", Step::Done { exe: exe.clone(), relaunched: false }, None, ops::Spotify::Ok, false, ""),
-        ("9-done-relaunched", Step::Done { exe, relaunched: true }, None, ops::Spotify::Ok, false, ""),
+        ("8-done", Step::Done { exe: exe.clone(), relaunched: false, links: true }, None, ops::Spotify::Ok, false, ""),
+        ("9-done-relaunched", Step::Done { exe: exe.clone(), relaunched: true, links: true }, None, ops::Spotify::Ok, false, ""),
+        ("13-done-no-links", Step::Done { exe, relaunched: false, links: false }, None, ops::Spotify::Ok, false, ""),
         ("10-failed", Step::Failed, None, ops::Spotify::Ok, false, "Hyperion.exe: Отказано в доступе. (os error 5)"),
         ("11-uninstall", Step::AskUninstall, Some("0.2.0"), ops::Spotify::Ok, true, ""),
         ("12-removed", Step::Removed, None, ops::Spotify::Ok, false, ""),

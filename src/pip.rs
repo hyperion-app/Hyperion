@@ -122,6 +122,10 @@ pub fn open(main: &AppWindow) {
     if dev::on() {
         dev::count_frames(&win);
     }
+    win.window().on_close_requested(|| {
+        later(|| crate::pip_close(false));
+        slint::CloseRequestResponse::KeepWindowShown
+    });
     if let Err(e) = win.show() {
         crate::log(&format!("мини-плеер: не показалось ({e})"));
         return;
@@ -615,9 +619,30 @@ unsafe fn hit(h: HWND, l: LPARAM) -> u32 {
     HTCLIENT
 }
 
+pub unsafe fn dpi_changed(old: WNDPROC, h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let r = *(lp.0 as *const RECT);
+    DPI_HOLD.store(true, Ordering::Relaxed);
+    let res = CallWindowProcW(old, h, WM_DPICHANGED, wp, lp);
+    DPI_HOLD.store(false, Ordering::Relaxed);
+    if !IsIconic(h).as_bool() {
+        let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    res
+}
+
+static DPI_HOLD: AtomicBool = AtomicBool::new(false);
+
+pub unsafe fn hold_pos(lp: LPARAM) {
+    if DPI_HOLD.load(Ordering::Relaxed) {
+        (*(lp.0 as *mut WINDOWPOS)).flags |= SWP_NOMOVE | SWP_NOSIZE;
+    }
+}
+
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let old: WNDPROC = std::mem::transmute(OLD_PROC.load(Ordering::Relaxed));
     match msg {
+        WM_DPICHANGED => return dpi_changed(old, h, wp, lp),
+        WM_WINDOWPOSCHANGING => hold_pos(lp),
         WM_NCCALCSIZE => return LRESULT(0),
         WM_NCHITTEST => return LRESULT(hit(h, lp) as isize),
         WM_NCACTIVATE => return LRESULT(1),

@@ -119,7 +119,11 @@ fn put(s: &VisStore, f: &Shared) {
     if !f.spin.is_nan() {
         s.set_spin(f.spin);
     }
-    s.set_breath(f.breath);
+    let tone = |b: f32| (0.07 * b * 255.0).round();
+    if tone(s.get_breath()) != tone(f.breath) {
+        s.set_breath(f.breath);
+    }
+    s.set_breath_full(f.breath);
     if !f.drift.is_nan() {
         s.set_drift(f.drift);
     }

@@ -106,7 +106,7 @@ pub fn intro(why: Why) {
 
 pub fn poll(u: &AppWindow) {
     let w = u.window();
-    let shown = w.is_visible() && !w.is_minimized();
+    let shown = w.is_visible() && !w.is_minimized() && !crate::vis::unseen();
     let want = false;
     let retry = AN.with(|a| {
         let mut a = a.borrow_mut();
@@ -152,6 +152,10 @@ fn tick_idle(u: &AppWindow) {
     if !shown {
         l.set_wave(WAVE_REST.into());
         l.set_wave_line(1.0);
+        AN.with(|a| a.borrow().slow.stop());
+        return;
+    }
+    if crate::vis::unseen() {
         AN.with(|a| a.borrow().slow.stop());
         return;
     }

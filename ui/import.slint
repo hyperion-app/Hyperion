@@ -618,7 +618,7 @@ export component ImportView inherits Rectangle {
                     vertical-alignment: center;
                     horizontal-stretch: 1;
                 }
-                if Imp.phase == "paused": VerticalLayout {
+                if Imp.phase == "paused" || Imp.phase == "paused-add": VerticalLayout {
                     alignment: center;
                     ImpButton {
                         text: @tr("Продолжить");
@@ -627,7 +627,25 @@ export component ImportView inherits Rectangle {
                         }
                     }
                 }
-                if Imp.phase == "paused": VerticalLayout {
+                if Imp.phase == "paused" && Imp.checked > 0: VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Создать плейлист ({})", Imp.checked);
+                        clicked => {
+                            Imp.add();
+                        }
+                    }
+                }
+                if Imp.phase == "paused-add" && Imp.done-uri != "": VerticalLayout {
+                    alignment: center;
+                    Button2 {
+                        text: @tr("Открыть плейлист");
+                        clicked => {
+                            Store.open(Imp.done-uri);
+                        }
+                    }
+                }
+                if Imp.phase == "paused" || Imp.phase == "paused-add": VerticalLayout {
                     alignment: center;
                     Button2 {
                         text: @tr("Начать заново");

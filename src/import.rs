@@ -8,6 +8,7 @@ use crate::engine::EngReq;
 use crate::http;
 use crate::tr;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,6 +18,7 @@ pub static STOP: AtomicBool = AtomicBool::new(false);
 const SEARCH_EVERY: Duration = Duration::from_millis(2000);
 const ADD_EVERY: Duration = Duration::from_millis(1000);
 const ADD_BATCH: usize = 50;
+const RETRY: [Duration; 3] = [Duration::from_secs(5), Duration::from_secs(15), Duration::from_secs(30)];
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Src {
@@ -52,7 +54,7 @@ pub enum Req {
     VkQrEvent(u64, QrOut),
     VkToken { token: String, user: i64 },
     Search { list: Vec<Src>, todo: Vec<usize>, name: String },
-    Add { uris: Vec<String>, name: String, playlist: String, from: usize, added: usize, failed: usize },
+    Add { uris: Vec<String>, name: String, playlist: String, added: usize, failed: usize },
 }
 
 pub enum Out {
@@ -63,10 +65,10 @@ pub enum Out {
     VkQr(QrOut),
     List { name: String, list: Vec<Src> },
     Match(usize, Option<Found>),
-    MatchDone { stopped: bool },
+    MatchDone,
     Added { added: usize, failed: usize },
     Created { name: String, uri: String },
-    AddDone { added: usize, failed: usize, stopped: bool, name: String, uri: String },
+    AddDone { added: usize, failed: usize, paused: bool, name: String, uri: String },
 }
 
 pub fn spawn(eng: mpsc::Sender<EngReq>, out: Box<dyn Fn(Out) + Send>) -> mpsc::Sender<Req> {
@@ -147,11 +149,11 @@ impl Worker {
                 crate::log(&format!("импорт: продолжаю поиск, осталось {} из {}", todo.len(), list.len()));
                 self.search(&list, todo);
             }
-            Req::Add { uris, name, playlist, from, added, failed } => {
+            Req::Add { uris, name, playlist, added, failed } => {
                 if !name.is_empty() {
                     self.name = name;
                 }
-                self.add(uris, playlist, from, added, failed);
+                self.add(uris, playlist, added, failed);
             }
         }
     }
@@ -175,61 +177,37 @@ impl Worker {
     }
 
     fn search(&mut self, list: &[Src], todo: Vec<usize>) {
-        let mut last = Instant::now() - SEARCH_EVERY;
-        let mut errors = 0;
-        let mut queue = todo;
-        let mut later: Vec<usize> = Vec::new();
-        for pass in 0..2 {
-            for i in std::mem::take(&mut queue) {
-                let Some(t) = list.get(i) else { continue };
-                if STOP.load(Ordering::Relaxed) {
-                    return self.emit(Out::MatchDone { stopped: true });
+        let (api, out) = (&mut self.api, &self.out);
+        let mut ask = |i: usize| {
+            let Some(t) = list.get(i) else { return true };
+            let q = query(t);
+            match crate::data::search_tracks(api, &q) {
+                Ok(c) => {
+                    out(Out::Match(i, best(t, &c)));
+                    true
                 }
-                if errors >= 3 {
-                    crate::log("импорт: поиск 3 раза подряд с ошибкой, остановлен");
-                    return self.emit(Out::MatchDone { stopped: true });
-                }
-                if skipped(i) {
-                    if pass == 0 {
-                        later.push(i);
-                    }
-                    continue;
-                }
-                std::thread::sleep(SEARCH_EVERY.saturating_sub(last.elapsed()));
-                if skipped(i) {
-                    if pass == 0 {
-                        later.push(i);
-                    }
-                    continue;
-                }
-                last = Instant::now();
-                let q = query(t);
-                match crate::data::search_tracks(&mut self.api, &q) {
-                    Ok(c) => {
-                        errors = 0;
-                        self.emit(Out::Match(i, best(t, &c)));
-                    }
-                    Err(e) => {
-                        errors += 1;
-                        crate::log(&format!("импорт: поиск «{q}»: {e}"));
-                    }
+                Err(e) => {
+                    crate::log(&format!("импорт: поиск «{q}»: {e}"));
+                    false
                 }
             }
-            queue = std::mem::take(&mut later);
+        };
+        if !walk(todo, &skipped, &mut ask, &mut wait) {
+            crate::log("импорт: поиск остановлен, остальное ищет «Продолжить»");
         }
-        self.emit(Out::MatchDone { stopped: false });
+        self.emit(Out::MatchDone);
     }
 
-    fn add(&mut self, uris: Vec<String>, playlist: String, from: usize, added: usize, failed: usize) {
+    fn add(&mut self, uris: Vec<String>, playlist: String, added: usize, failed: usize) {
         let total = uris.len();
         let name = if self.name.is_empty() { tr!("Перенос музыки") } else { self.name.clone() };
-        let (uri, todo, mut added, mut failed) = if playlist.is_empty() {
+        let (uri, todo, added, failed) = if playlist.is_empty() {
             let uri = match cli::run(&["playlist", "create", &name]) {
                 Ok(v) => {
                     let u = find_playlist_uri(&v);
                     if u.is_none() {
                         crate::log(&format!("импорт: ответ playlist create без uri: {}", crate::http::head(&v.to_string(), 400)));
-                        return self.emit(Out::AddDone { added: 0, failed: total, stopped: false, name, uri: "?".into() });
+                        return self.emit(Out::AddDone { added: 0, failed: total, paused: false, name, uri: "?".into() });
                     }
                     u
                 }
@@ -239,46 +217,41 @@ impl Worker {
                 }
             };
             let Some(uri) = uri else {
-                return self.emit(Out::AddDone { added: 0, failed: total, stopped: false, name, uri: String::new() });
+                return self.emit(Out::AddDone { added: 0, failed: total, paused: false, name, uri: String::new() });
             };
             crate::log(&format!("импорт: плейлист «{name}» {uri}"));
             self.emit(Out::Created { name: name.clone(), uri: uri.clone() });
             (uri, uris, 0, 0)
         } else {
-            match cli::run(&["playlist", "get", &playlist, "--limit", "2000"]) {
-                Ok(p) => {
-                    let have: std::collections::HashSet<String> = p["tracks"].as_array().into_iter().flatten().filter_map(|t| t["uri"].as_str().map(str::to_string)).collect();
-                    let todo = resume_todo(&uris, &have);
-                    let added = total - todo.len();
+            let mut have = playlist_have(&playlist);
+            for p in RETRY {
+                if have.is_ok() || !wait(p) {
+                    break;
+                }
+                have = playlist_have(&playlist);
+            }
+            match have {
+                Ok(h) => {
+                    let (todo, added, failed) = plan(&uris, &h, added, failed);
                     crate::log(&format!("импорт: продолжаю добавление в {playlist}: уже в плейлисте {added}, осталось {}", todo.len()));
-                    (playlist, todo, added, 0)
+                    (playlist, todo, added, failed)
                 }
                 Err(e) => {
-                    crate::log(&format!("импорт: playlist get {playlist}: {e}; продолжаю с {from}"));
-                    (playlist, uris.get(from.min(total)..).unwrap_or_default().to_vec(), added, failed)
+                    crate::log(&format!("импорт: playlist get {playlist}: {e}"));
+                    return self.emit(Out::AddDone { added, failed, paused: true, name, uri: playlist });
                 }
             }
         };
-        let mut last = Instant::now();
-        for chunk in todo.chunks(ADD_BATCH) {
-            if STOP.load(Ordering::Relaxed) {
-                return self.emit(Out::AddDone { added, failed, stopped: true, name, uri });
-            }
-            std::thread::sleep(ADD_EVERY.saturating_sub(last.elapsed()));
-            last = Instant::now();
+        let mut put = |chunk: &[String]| {
             let mut args = vec!["playlist", "add", uri.as_str()];
             args.extend(chunk.iter().map(String::as_str));
-            match cli::run(&args) {
-                Ok(_) => added += chunk.len(),
-                Err(e) => {
-                    failed += chunk.len();
-                    crate::log(&format!("импорт: добавить {} треков в {uri}: {e}", chunk.len()));
-                }
-            }
-            self.emit(Out::Added { added, failed });
-        }
-        crate::log(&format!("импорт: в плейлист добавлено {added}, ошибок {failed}"));
-        self.emit(Out::AddDone { added, failed, stopped: false, name, uri });
+            cli::run(&args).map(|_| ()).map_err(|e| crate::log(&format!("импорт: добавить {} треков в {uri}: {e}", chunk.len()))).is_ok()
+        };
+        let mut have = || playlist_have(&uri).map_err(|e| crate::log(&format!("импорт: playlist get {uri}: {e}"))).ok();
+        let out = &self.out;
+        let (added, failed, all) = pour(&todo, (added, failed), &mut put, &mut have, &mut wait, &mut |added, failed| out(Out::Added { added, failed }));
+        crate::log(&format!("импорт: в плейлист добавлено {added}, ошибок {failed}{}", if all { "" } else { ", остановлено" }));
+        self.emit(Out::AddDone { added, failed, paused: !all || failed > 0, name, uri });
     }
 
     fn vk_step(&mut self) {
@@ -314,6 +287,143 @@ impl Worker {
     }
 }
 
+fn wait(d: Duration) -> bool {
+    let end = Instant::now() + d;
+    loop {
+        if STOP.load(Ordering::Relaxed) {
+            return false;
+        }
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(200)));
+    }
+}
+
+fn walk(todo: Vec<usize>, skip: &dyn Fn(usize) -> bool, ask: &mut dyn FnMut(usize) -> bool, wait: &mut dyn FnMut(Duration) -> bool) -> bool {
+    let mut last: Option<Instant> = None;
+    let mut errors = 0;
+    let mut queue = todo;
+    for pass in 0..2 {
+        let mut later: Vec<usize> = Vec::new();
+        for i in std::mem::take(&mut queue) {
+            loop {
+                if !skip(i) && !wait(last.map_or(Duration::ZERO, |t| SEARCH_EVERY.saturating_sub(t.elapsed()))) {
+                    return false;
+                }
+                if skip(i) {
+                    later.push(i);
+                    break;
+                }
+                last = Some(Instant::now());
+                if ask(i) {
+                    errors = 0;
+                    break;
+                }
+                errors += 1;
+                if errors == 1 {
+                    later.push(i);
+                    break;
+                }
+                match RETRY.get(errors - 2) {
+                    Some(p) if wait(*p) => {}
+                    _ => return false,
+                }
+            }
+        }
+        if pass == 0 {
+            queue = later;
+        }
+    }
+    true
+}
+
+struct Have {
+    uris: HashSet<String>,
+    all: bool,
+    count: Option<usize>,
+}
+
+fn playlist_have(uri: &str) -> Result<Have, String> {
+    let p = cli::playlist_all(uri)?;
+    let t = p["tracks"].as_array().ok_or("ответ без списка треков")?;
+    Ok(Have { uris: t.iter().filter_map(|t| t["uri"].as_str().map(str::to_string)).collect(), all: p["more"] != true, count: p["track_count"].as_u64().map(|n| n as usize) })
+}
+
+fn missing(chunk: &[String], h: &Have, before: usize) -> Option<Vec<String>> {
+    if h.all {
+        return Some(chunk.iter().filter(|u| !h.uris.contains(*u)).cloned().collect());
+    }
+    match h.count {
+        Some(n) if n == before => Some(chunk.to_vec()),
+        Some(n) if n == before + chunk.len() => Some(Vec::new()),
+        _ => None,
+    }
+}
+
+fn plan(uris: &[String], h: &Have, added: usize, failed: usize) -> (Vec<String>, usize, usize) {
+    if h.all {
+        let todo = resume_todo(uris, &h.uris);
+        let added = unique(uris).len() - todo.len();
+        return (todo, added, 0);
+    }
+    let rest = &uris[(added + failed).min(uris.len())..];
+    let (chunk, rest) = rest.split_at(rest.len().min(ADD_BATCH));
+    match missing(chunk, h, added) {
+        Some(m) => {
+            let done = added + chunk.len() - m.len();
+            ([m, rest.to_vec()].concat(), done, failed)
+        }
+        None => (rest.to_vec(), added, failed + chunk.len()),
+    }
+}
+
+fn pour(
+    todo: &[String],
+    (mut added, mut failed): (usize, usize),
+    put: &mut dyn FnMut(&[String]) -> bool,
+    have: &mut dyn FnMut() -> Option<Have>,
+    wait: &mut dyn FnMut(Duration) -> bool,
+    step: &mut dyn FnMut(usize, usize),
+) -> (usize, usize, bool) {
+    let mut refused = false;
+    for chunk in todo.chunks(ADD_BATCH) {
+        if !wait(ADD_EVERY) {
+            return (added, failed, false);
+        }
+        let mut rest = chunk.to_vec();
+        let mut lost = 0;
+        let mut pauses = RETRY.iter().take(if std::mem::take(&mut refused) { 1 } else { RETRY.len() });
+        let mut alive = false;
+        while !rest.is_empty() && !put(&rest) {
+            loop {
+                match pauses.next() {
+                    Some(p) if wait(*p) => {}
+                    None if alive => {
+                        lost = std::mem::take(&mut rest).len();
+                        refused = true;
+                        break;
+                    }
+                    _ => return (added, failed, false),
+                }
+                let h = have();
+                alive = h.is_some();
+                let Some(h) = h else { continue };
+                match missing(&rest, &h, added + chunk.len() - rest.len()) {
+                    Some(m) => rest = m,
+                    None => lost = std::mem::take(&mut rest).len(),
+                }
+                break;
+            }
+        }
+        added += chunk.len() - lost;
+        failed += lost;
+        step(added, failed);
+    }
+    (added, failed, true)
+}
+
 fn playlist_name(title: &str, service: &str) -> String {
     let t: String = title.trim().chars().take(80).collect();
     if t.is_empty() {
@@ -343,8 +453,13 @@ fn find_playlist_uri(v: &Value) -> Option<String> {
     id.map(|id| format!("spotify:playlist:{id}"))
 }
 
-fn resume_todo(uris: &[String], have: &std::collections::HashSet<String>) -> Vec<String> {
-    uris.iter().filter(|u| !have.contains(*u)).cloned().collect()
+pub fn unique(uris: &[String]) -> Vec<String> {
+    let mut seen = HashSet::new();
+    uris.iter().filter(|u| seen.insert(u.as_str())).cloned().collect()
+}
+
+fn resume_todo(uris: &[String], have: &HashSet<String>) -> Vec<String> {
+    unique(uris).into_iter().filter(|u| !have.contains(u)).collect()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -452,10 +567,42 @@ fn core_title(s: &str) -> String {
     out.trim().to_string()
 }
 
+fn versions(title: &str) -> Vec<&'static str> {
+    let low = title.to_lowercase();
+    let mut out: Vec<&'static str> = low
+        .split(|c: char| !c.is_alphanumeric())
+        .filter_map(|w| match w {
+            "live" | "лайв" => Some("live"),
+            w if w.starts_with("концерт") => Some("live"),
+            w if w.starts_with("remix") || w.starts_with("ремикс") => Some("remix"),
+            "rmx" | "bootleg" | "mashup" => Some("remix"),
+            w if w.starts_with("instrumental") || w.starts_with("инструментал") || w.starts_with("минусов") => Some("instrumental"),
+            "karaoke" | "караоке" => Some("karaoke"),
+            "acoustic" | "unplugged" => Some("acoustic"),
+            w if w.starts_with("акусти") => Some("acoustic"),
+            "acapella" | "acappella" | "cappella" => Some("acapella"),
+            "slowed" | "reverb" => Some("slowed"),
+            "sped" | "nightcore" => Some("sped"),
+            "cover" | "кавер" => Some("cover"),
+            "demo" | "демо" => Some("demo"),
+            "extended" => Some("extended"),
+            _ => None,
+        })
+        .collect();
+    if low.contains("speed up") {
+        out.push("sped");
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 pub fn best(t: &Src, cands: &[Cand]) -> Option<Found> {
     let want_t = norm(&core_title(&t.title));
     let want_a: Vec<String> = t.artists.iter().map(|a| norm(a)).filter(|a| !a.is_empty()).collect();
-    let mut top: Option<(i32, bool, String, &Cand)> = None;
+    let want_v = versions(&t.title);
+    let want_full = norm(&t.title);
+    let mut top: Option<((i32, bool), i32, bool, String, &Cand)> = None;
     for c in cands {
         let ct = norm(&core_title(&c.title));
         let title_eq = !want_t.is_empty() && ct == want_t;
@@ -483,21 +630,25 @@ pub fn best(t: &Src, cands: &[Cand]) -> Option<Found> {
         if !title_near {
             continue;
         }
-        let sure = title_near && artist && !dur_far && (title_eq || dur_close);
-        if top.as_ref().is_none_or(|(s, _, _, _)| score > *s) {
+        let same = versions(&c.title) == want_v;
+        let sure = title_near && artist && same && !dur_far && (title_eq || dur_close);
+        let key = (score + if same { 3 } else { 0 }, norm(&c.title) == want_full);
+        if top.as_ref().is_none_or(|(k, ..)| key > *k) {
             let why = if sure {
                 String::new()
             } else if !artist {
                 tr!("Другой исполнитель: {}", c.artists.join(", "))
+            } else if !same {
+                tr!("Другая версия трека")
             } else if dur_far {
                 tr!("Другая длительность: {} вместо {}", crate::data::mmss(c.ms), crate::data::mmss(t.ms))
             } else {
                 tr!("Похожее название")
             };
-            top = Some((score, sure, why, c));
+            top = Some((key, score, sure, why, c));
         }
     }
-    let (score, sure, why, c) = top?;
+    let (_, score, sure, why, c) = top?;
     if score < 4 {
         return None;
     }
@@ -1278,6 +1429,130 @@ mod tests {
         let uris: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| s.to_string()).collect();
         let have: std::collections::HashSet<String> = ["b", "a", "x"].iter().map(|s| s.to_string()).collect();
         assert_eq!(resume_todo(&uris, &have), vec!["c".to_string(), "d".to_string()]);
+        assert_eq!(resume_todo(&[uris.clone(), uris].concat(), &have), vec!["c".to_string(), "d".to_string()]);
+    }
+
+    #[test]
+    fn other_version() {
+        let t = |title: &str| Src { title: title.into(), artists: vec!["Кино".into()], ms: 200_000 };
+        let (plain, live) = (cand("Группа крови", &["Кино"], 200_000), cand("Группа крови - Live", &["Кино"], 209_000));
+        let f = best(&t("Группа крови (Live)"), &[plain.clone(), live.clone()]).unwrap();
+        assert!(f.sure && f.title.ends_with("Live"));
+        let f = best(&t("Группа крови"), &[live.clone(), plain.clone()]).unwrap();
+        assert!(f.sure && f.title == plain.title);
+        for (want, have) in [("Группа крови (Remix)", &plain), ("Группа крови", &live)] {
+            let f = best(&t(want), std::slice::from_ref(have)).unwrap();
+            assert!(!f.sure);
+            assert_eq!(f.why, "Другая версия трека");
+        }
+        let f = best(&t("Группа крови (Live)"), &[cand("Группа крови (Live)", &["Другие"], 230_000), plain.clone()]).unwrap();
+        assert_eq!(f.artists, "Кино");
+        for s in ["Группа крови - 2011 Remaster", "Группа крови (Remastered 2020)", "Группа крови (feat. Кто-то)", "Группа крови (Official Video)", "Группа крови (Original Mix)"] {
+            assert!(best(&t(s), std::slice::from_ref(&plain)).unwrap().sure, "{s}");
+            assert!(best(&t("Группа крови"), &[cand(s, &["Кино"], 200_500)]).unwrap().sure, "{s}");
+        }
+        assert_eq!(versions("Song (slowed + reverb)"), ["slowed"]);
+        assert!(versions("Alive, Oliver, Delivery").is_empty());
+        assert_eq!(versions("Live Forever"), versions("Live Forever - Remastered"));
+    }
+
+    #[test]
+    fn search_order() {
+        let run = |todo: Vec<usize>, skip: &dyn Fn(usize) -> bool, bad: &dyn Fn(usize, usize) -> bool| {
+            let (mut asked, mut long) = (Vec::new(), 0);
+            let done = walk(
+                todo,
+                skip,
+                &mut |i| {
+                    asked.push(i);
+                    !bad(i, asked.len())
+                },
+                &mut |d| {
+                    long += usize::from(d > SEARCH_EVERY);
+                    true
+                },
+            );
+            (asked, long, done)
+        };
+        let no = |_: usize| false;
+        assert_eq!(run(vec![0, 1, 2], &no, &|_, _| false), (vec![0, 1, 2], 0, true));
+        assert_eq!(run(vec![0, 1, 2], &no, &|_, n| n == 2), (vec![0, 1, 2, 1], 0, true));
+        assert_eq!(run(vec![0, 1, 2], &no, &|i, _| i == 1), (vec![0, 1, 2, 1], 0, true));
+        assert_eq!(run(vec![0, 1, 2], &no, &|_, n| n == 1 || n == 2), (vec![0, 1, 1, 2, 0], 1, true));
+        assert_eq!(run(vec![0, 1, 2], &no, &|_, _| true), (vec![0, 1, 1, 1, 1], 3, false));
+        assert_eq!(run(vec![0, 1], &|i| i == 0, &|_, _| false), (vec![1], 0, true));
+        let mut asked = 0;
+        assert!(!walk(
+            vec![0, 1],
+            &no,
+            &mut |_| {
+                asked += 1;
+                true
+            },
+            &mut |_| false
+        ));
+        assert_eq!(asked, 0);
+    }
+
+    fn ids(r: std::ops::Range<usize>) -> Vec<String> {
+        r.map(|i| i.to_string()).collect()
+    }
+
+    #[test]
+    fn add_never_twice() {
+        let uris = ids(0..120);
+        let list = std::cell::RefCell::new(Vec::<String>::new());
+        let have = |all: bool| {
+            let l = list.borrow();
+            Have { uris: l.iter().take(if all { l.len() } else { 10 }).cloned().collect(), all, count: Some(l.len()) }
+        };
+        for all in [true, false] {
+            list.borrow_mut().clear();
+            let mut n = 0;
+            let mut put = |c: &[String]| {
+                n += 1;
+                if n < 3 {
+                    list.borrow_mut().extend(c.iter().cloned());
+                }
+                n == 1
+            };
+            let mut steps = Vec::new();
+            let mut asked = 0;
+            let mut see = || {
+                asked += 1;
+                (asked == 1).then(|| have(all))
+            };
+            let r = pour(&uris, (0, 0), &mut put, &mut see, &mut |_| true, &mut |a, f| steps.push((a, f)));
+            assert_eq!((r, steps), ((100, 0, false), vec![(50, 0), (100, 0)]));
+            assert_eq!(*list.borrow(), uris[..100]);
+            assert_eq!(plan(&uris, &have(all), 100, 0), (uris[100..].to_vec(), 100, 0));
+            assert_eq!(plan(&uris, &have(all), 50, 0), (uris[100..].to_vec(), 100, 0));
+        }
+        let odd = Have { uris: HashSet::new(), all: false, count: Some(77) };
+        assert_eq!(plan(&uris, &odd, 50, 0), (uris[100..].to_vec(), 50, 50));
+        let mut first = true;
+        let r = pour(&uris[..60], (0, 0), &mut |_| !std::mem::take(&mut first), &mut || Some(Have { uris: HashSet::new(), all: false, count: None }), &mut |_| true, &mut |_, _| {});
+        assert_eq!(r, (10, 50, true));
+        assert_eq!(plan(&uris, &odd, 200, 0), (vec![], 200, 0));
+    }
+
+    #[test]
+    fn refused_batch_does_not_stop() {
+        let uris = ids(0..150);
+        let list = std::cell::RefCell::new(Vec::<String>::new());
+        let mut put = |c: &[String]| {
+            let ok = !c.contains(&"70".to_string());
+            if ok {
+                list.borrow_mut().extend(c.iter().cloned());
+            }
+            ok
+        };
+        let mut have = || Some(Have { uris: list.borrow().iter().cloned().collect(), all: true, count: None });
+        let mut waits = Vec::new();
+        let r = pour(&uris, (0, 0), &mut put, &mut have, &mut |d| { waits.push(d); true }, &mut |_, _| {});
+        assert_eq!(r, (100, 50, true));
+        assert_eq!(waits.len(), 3 + RETRY.len());
+        assert_eq!(*list.borrow(), [&uris[..50], &uris[100..]].concat());
     }
 
     #[test]

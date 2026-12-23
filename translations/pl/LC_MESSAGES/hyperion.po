@@ -495,17 +495,17 @@ msgstr "Loguję się do VK i wczytuję listę utworów…"
 msgid "Загружаю список треков…"
 msgstr "Wczytuję listę utworów…"
 
-msgid "Начать заново"
-msgstr "Zacznij od nowa"
-
 msgid "Создать плейлист ({})"
 msgstr "Utwórz playlistę ({})"
 
-msgid "Остановить"
-msgstr "Zatrzymaj"
-
 msgid "Открыть плейлист"
 msgstr "Otwórz playlistę"
+
+msgid "Начать заново"
+msgstr "Zacznij od nowa"
+
+msgid "Остановить"
+msgstr "Zatrzymaj"
 
 msgid "Перенести ещё"
 msgstr "Przenieś więcej"
@@ -1497,6 +1497,9 @@ msgstr "Z usługi {}"
 msgid "Другой исполнитель: {}"
 msgstr "Inny wykonawca: {}"
 
+msgid "Другая версия трека"
+msgstr "Inna wersja utworu"
+
 msgid "Другая длительность: {} вместо {}"
 msgstr "Inny czas trwania: {} zamiast {}"
 
@@ -1617,9 +1620,6 @@ msgstr " Zostało mniej niż minuta."
 msgid " Осталось около {} мин."
 msgstr " Zostało około {} min."
 
-msgid "Поиск остановлен. Нашлось {} из {}."
-msgstr "Wyszukiwanie zatrzymane. Znaleziono {} z {}."
-
 msgid "Нашлось {} из {}."
 msgstr "Znaleziono {} z {}."
 
@@ -1637,9 +1637,6 @@ msgstr "Nie udało się utworzyć playlisty. Spróbuj ponownie."
 
 msgid "Плейлист «{}» создан, но треки в него добавить не получилось."
 msgstr "Playlista „{}” została utworzona, ale nie udało się dodać do niej utworów."
-
-msgid "Остановлено: {} в закрытом плейлисте «{}»."
-msgstr "Zatrzymano: {} w prywatnej playliście „{}”."
 
 msgid "Готово: {} в закрытом плейлисте «{}»."
 msgstr "Gotowe: {} w prywatnej playliście „{}”."
@@ -1683,6 +1680,9 @@ msgstr "Dobranoc"
 msgid "Мини-плеер поверх окон"
 msgstr "Miniodtwarzacz na wierzchu"
 
+msgid "Порт {}, который нужен Hyperion, занят другой программой. Перезагрузите компьютер и откройте Hyperion снова."
+msgstr "Port {}, którego potrzebuje Hyperion, jest zajęty przez inny program. Uruchom ponownie komputer i otwórz Hyperion jeszcze raz."
+
 msgid "Не удалось начать обновление: {}"
 msgstr "Nie udało się rozpocząć aktualizacji: {}"
 
@@ -1707,17 +1707,20 @@ msgstr "Pomiń i przewiń do następnego"
 msgid "Копия запущена не из установленной программы: обновления не проверяются."
 msgstr "Ta kopia nie została uruchomiona z zainstalowanej aplikacji: aktualizacje nie są sprawdzane."
 
+msgid "Проверить"
+msgstr "Sprawdź"
+
 msgid "Hyperion обновлён до {}"
 msgstr "Hyperion zaktualizowano do {}"
+
+msgid "Ставлю обновление…"
+msgstr "Instaluję aktualizację…"
 
 msgid "Версия {} не запустилась, оставлена {}."
 msgstr "Wersja {} nie uruchomiła się, pozostawiono {}."
 
-msgid "Проверить"
-msgstr "Sprawdź"
-
-msgid "Ставлю обновление…"
-msgstr "Instaluję aktualizację…"
+msgid "Не удалось установить версию {}, оставлена {}."
+msgstr "Nie udało się zainstalować wersji {}, pozostawiono {}."
 
 msgid "Готова версия {}. Поставить можно стрелкой рядом с кнопками «назад» и «вперёд»."
 msgstr "Wersja {} jest gotowa. Możesz ją zainstalować strzałką obok przycisków „wstecz” i „dalej”."

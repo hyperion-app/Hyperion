@@ -1472,11 +1472,6 @@
   "uk": " Залишилося близько {} хв.",
   "pl": " Zostało około {} min."
  },
- "Поиск остановлен. Нашлось {} из {}.": {
-  "en": "Search stopped. Found {} of {}.",
-  "uk": "Пошук зупинено. Знайдено {} із {}.",
-  "pl": "Wyszukiwanie zatrzymane. Znaleziono {} z {}."
- },
  "Нашлось {} из {}.": {
   "en": "Found {} of {}.",
   "uk": "Знайдено {} із {}.",
@@ -1506,11 +1501,6 @@
   "en": "The playlist “{}” was created, but the tracks couldn’t be added.",
   "uk": "Плейліст «{}» створено, але додати до нього треки не вдалося.",
   "pl": "Playlista „{}” została utworzona, ale nie udało się dodać do niej utworów."
- },
- "Остановлено: {} в закрытом плейлисте «{}».": {
-  "en": "Stopped: {} in the private playlist “{}”.",
-  "uk": "Зупинено: {} у закритому плейлісті «{}».",
-  "pl": "Zatrzymano: {} w prywatnej playliście „{}”."
  },
  "Готово: {} в закрытом плейлисте «{}».": {
   "en": "Done: {} in the private playlist “{}”.",
@@ -2582,5 +2572,20 @@
   "en": "Made by different authors and not in the catalog. Download a .hyperion file and open it.",
   "uk": "Їх зробили різні автори, у каталозі їх немає. Завантажте файл .hyperion і відкрийте його.",
   "pl": "Stworzone przez różnych autorów, nie ma ich w katalogu. Pobierz plik .hyperion i otwórz go."
+ },
+ "Другая версия трека": {
+  "en": "Different version of the track",
+  "uk": "Інша версія треку",
+  "pl": "Inna wersja utworu"
+ },
+ "Не удалось установить версию {}, оставлена {}.": {
+  "en": "Couldn’t install version {}, kept {}.",
+  "uk": "Не вдалося встановити версію {}, залишено {}.",
+  "pl": "Nie udało się zainstalować wersji {}, pozostawiono {}."
+ },
+ "Порт {}, который нужен Hyperion, занят другой программой. Перезагрузите компьютер и откройте Hyperion снова.": {
+  "en": "Port {}, which Hyperion needs, is in use by another program. Restart your computer and open Hyperion again.",
+  "uk": "Порт {}, потрібний Hyperion, зайнятий іншою програмою. Перезавантажте комп’ютер і відкрийте Hyperion знову.",
+  "pl": "Port {}, którego potrzebuje Hyperion, jest zajęty przez inny program. Uruchom ponownie komputer i otwórz Hyperion jeszcze raz."
  }
 }

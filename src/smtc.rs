@@ -58,6 +58,7 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
             let session = mgr.as_ref().and_then(find_spotify);
             match rx.recv_timeout(Duration::from_millis(500)) {
                 Ok(cmd) => {
+                    stall_resets = 0;
                     if let Some(s) = &session {
                         let _ = run_cmd(s, cmd);
                     }
@@ -82,8 +83,10 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
                 stall_resets = 0;
                 stall_upd = now.at;
             } else if now.playing && now.pos < 1.0 && (now.at - stall_upd) > 2.0 {
+                let ran = now.at - stall_upd;
+                let played = ran > 30.0 || (now.dur > 0.0 && ran > now.dur * 0.8);
                 stall_upd = now.at;
-                stall_resets += 1;
+                stall_resets = if played { 0 } else { stall_resets + 1 };
                 if stall_resets >= 3 && stall_skipped != key {
                     stall_skipped = key.clone();
                     stall_resets = 0;

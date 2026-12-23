@@ -366,7 +366,7 @@ export component MiniWindow inherits Window {
         height: self.source.height * 1phx;
         x: (root.width - self.width) / 2;
         y: root.height * 0.45 - self.height / 2;
-        transform-rotation: VisStore.drift * 5deg;
+        transform-rotation: self.opacity > 0 ? VisStore.drift * 5deg : 0deg;
         opacity: dd.on && !VisStore.canvas-a-on && !VisStore.canvas-b-on ? 0.6 : 0;
         animate opacity { duration: Ui.t-cross; easing: ease-in-out; }
     }

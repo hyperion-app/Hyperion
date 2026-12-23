@@ -206,17 +206,36 @@ fn write_uninstall_entry(dir: &Path, version: &str) -> bool {
 
 fn put_files(dir: &Path, program: &[u8], version: &str) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    win::replace_file(&dir.join(hs::EXE), program, true)?;
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
-    let un = dir.join(hs::UNINSTALL_EXE);
-    if me != un {
-        let data = std::fs::read(&me).map_err(|e| format!("{}: {e}", me.display()))?;
-        win::replace_file(&un, hs::pack::stub(&data), false)?;
+    let (exe, un) = (dir.join(hs::EXE), dir.join(hs::UNINSTALL_EXE));
+    let prepare = || {
+        win::stage(&exe, program)?;
+        win::keep_prev(&exe)?;
+        if me != un {
+            let data = std::fs::read(&me).map_err(|e| format!("{}: {e}", me.display()))?;
+            win::stage(&un, hs::pack::stub(&data))?;
+        }
+        Ok(())
+    };
+    if let Err(e) = prepare().and_then(|_| win::put_staged(&exe)) {
+        win::unstage(&exe);
+        win::unstage(&un);
+        return Err(e);
     }
-    let marker = serde_json::to_vec(&hs::Marker { version: version.into() }).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join(hs::MARKER), marker).map_err(|e| format!("{}: {e}", hs::MARKER))?;
+    if me != un {
+        if let Err(e) = win::put_staged(&un) {
+            log(&format!("копия для удаления не заменена: {e}"));
+        }
+    }
+    if let Err(e) = write_marker(dir, &hs::Marker { version: version.into() }) {
+        log(&format!("{}: {e}", hs::MARKER));
+    }
     win::cleanup_old(dir);
     Ok(())
+}
+
+fn write_marker(dir: &Path, m: &hs::Marker) -> std::io::Result<()> {
+    hs::save_file(&dir.join(hs::MARKER), &serde_json::to_vec(m).unwrap_or_default(), true)
 }
 
 fn ext_key() -> String {
@@ -253,6 +272,7 @@ fn dissociate() {
 pub struct Installed {
     pub exe: PathBuf,
     pub relaunched: bool,
+    pub links: bool,
 }
 
 pub fn install(program: &[u8], version: &str, step: &dyn Fn(&str)) -> Result<Installed, String> {
@@ -265,11 +285,22 @@ pub fn install(program: &[u8], version: &str, step: &dyn Fn(&str)) -> Result<Ins
     step("Копирую файлы…");
     let dir = hs::install_dir();
     let exe = dir.join(hs::EXE);
-    put_files(&dir, program, version)?;
+    if let Err(e) = put_files(&dir, program, version) {
+        if let Some(old) = installed_exes().into_iter().find(|x| closed.was && x.exists()) {
+            if let Err(e) = relaunch(&old, &closed, &[]) {
+                log(&e);
+            }
+        }
+        return Err(e);
+    }
     step("Создаю ярлыки…");
+    let mut links = true;
     for link in win::links(hs::BRAND) {
         if link_ours_or_absent(&link) {
-            win::make_link(&link, &exe, hs::BRAND)?;
+            if let Err(e) = win::make_link(&link, &exe, hs::BRAND) {
+                log(&e);
+                links = false;
+            }
         } else {
             log(&format!("{} ведёт не в папку Hyperion, не трогаю", link.display()));
         }
@@ -295,7 +326,7 @@ pub fn install(program: &[u8], version: &str, step: &dyn Fn(&str)) -> Result<Ins
         }
     }
     log("установка закончена");
-    Ok(Installed { exe, relaunched })
+    Ok(Installed { exe, relaunched, links })
 }
 
 pub fn uninstall(step: &dyn Fn(&str)) -> Result<(), String> {
@@ -378,9 +409,22 @@ fn launch_args(a: &Apply, updated: bool, adopt: bool) -> Vec<String> {
     v
 }
 
-fn write_last(l: &hs::LastApply) {
-    let _ = std::fs::create_dir_all(hs::update_dir());
-    let _ = std::fs::write(hs::update_dir().join("last.json"), serde_json::to_vec(l).unwrap_or_default());
+fn back_to_old(a: &Apply, from: &str, version: &str, error: &str, started: bool) {
+    let l = hs::LastApply { from: from.into(), to: version.into(), ok: false, error: error.into(), started };
+    let _ = hs::save_file(&hs::update_dir().join("last.json"), &serde_json::to_vec(&l).unwrap_or_default(), false);
+    let _ = win::spawn(&a.exe, &launch_args(a, false, true));
+}
+
+pub fn give_up(a: &Apply, version: &str, error: &str) {
+    if installed_exes().iter().chain([&a.exe]).any(|e| win::procs_at(e).iter().any(|p| p.pid != a.pid)) {
+        return;
+    }
+    let from = a.exe.parent().and_then(hs::read_marker).map(|m| m.version).unwrap_or_default();
+    back_to_old(a, &from, version, error, false);
+}
+
+fn exit_ok(code: u32) -> bool {
+    code == 0 || code as i32 == hs::EXIT_ALREADY_RUNNING
 }
 
 pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
@@ -408,8 +452,7 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
         if moving {
             undo_move(&dir, fresh_settings);
         }
-        let _ = win::spawn(&a.exe, &launch_args(a, false, true));
-        write_last(&hs::LastApply { from: old.version.clone(), to: version.into(), ok: false, error: e.clone() });
+        back_to_old(a, &old.version, version, &e, false);
         return Err(e);
     }
     if !moving && has_entry() {
@@ -428,8 +471,8 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
                     break Ok(());
                 }
                 if let Some(code) = ch.exit_code() {
-                    if code as i32 == hs::EXIT_ALREADY_RUNNING {
-                        log("новая версия увидела уже запущенный Hyperion и вышла: не сбой");
+                    if exit_ok(code) {
+                        log(&format!("новая версия вышла сама (код {code}): не сбой"));
                         break Ok(());
                     }
                     break Err(format!("закрылась при запуске (код {code:#x})"));
@@ -449,7 +492,6 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
             log(&format!("версия {version} запустилась"));
             associate(&exe);
             finish_move(&if moving { old_dir.clone() } else { hs::legacy::install_dir() }, &exe, version, true);
-            write_last(&hs::LastApply { from: old.version, to: version.into(), ok: true, error: String::new() });
             Ok(())
         }
         Err(e) => {
@@ -459,7 +501,7 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
                 Ok(())
             } else {
                 let rb = win::restore_prev(&a.exe);
-                let _ = std::fs::write(dir.join(hs::MARKER), serde_json::to_vec(&old).unwrap_or_default());
+                let _ = write_marker(&dir, &old);
                 if has_entry() {
                     write_uninstall_entry(&dir, &old.version);
                 }
@@ -473,8 +515,7 @@ pub fn apply(a: &Apply, program: &[u8], version: &str) -> Result<(), String> {
             if let Err(r) = &rb {
                 log(&format!("откат не удался: {r}"));
             }
-            let _ = win::spawn(&a.exe, &launch_args(a, false, true));
-            write_last(&hs::LastApply { from: old.version, to: version.into(), ok: false, error: e.clone() });
+            back_to_old(a, &old.version, version, &e, true);
             Err(e)
         }
     }
@@ -630,5 +671,49 @@ fn undo_move(dir: &Path, fresh_settings: bool) {
     }
     if fresh_settings {
         win::reg_delete_tree(&reg::settings_key());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_put_and_back() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("tmp").join("setup-test").join("папка с пробелом");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::env::set_var("HYPERION_SETUP_TEST", &root);
+        let dir = hs::install_dir();
+        assert!(dir.starts_with(&root));
+        let exe = dir.join(hs::EXE);
+        let new = dir.join("Hyperion.exe.new");
+        let read = |p: &Path| std::fs::read(p).unwrap();
+        put_files(&dir, b"one", "1.0").unwrap();
+        assert_eq!((read(&exe), dir.join("Hyperion.exe.prev").exists()), (b"one".to_vec(), false));
+        assert!(dir.join(hs::UNINSTALL_EXE).exists());
+        put_files(&dir, b"two", "2.0").unwrap();
+        assert_eq!((read(&exe), read(&dir.join("Hyperion.exe.prev"))), (b"two".to_vec(), b"one".to_vec()));
+        assert_eq!(hs::read_marker(&dir).unwrap().version, "2.0");
+        assert!(!new.exists() && !dir.join("uninstall.exe.new").exists());
+        std::fs::create_dir_all(dir.join("uninstall.exe.new")).unwrap();
+        assert!(put_files(&dir, b"three", "3.0").is_err());
+        assert_eq!((read(&exe), new.exists(), hs::read_marker(&dir).unwrap().version), (b"two".to_vec(), false, "2.0".into()));
+        std::fs::remove_dir_all(dir.join("uninstall.exe.new")).unwrap();
+        put_files(&dir, b"three", "3.0").unwrap();
+        win::restore_prev(&exe).unwrap();
+        assert_eq!(read(&exe), b"two");
+        put_files(&dir, b"four", "4.0").unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        win::restore_prev(&exe).unwrap();
+        assert_eq!(read(&exe), b"two");
+        std::env::remove_var("HYPERION_SETUP_TEST");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn who_left() {
+        assert!(exit_ok(0) && exit_ok(hs::EXIT_ALREADY_RUNNING as u32));
+        assert!(!exit_ok(0xC000_0409) && !exit_ok(1));
     }
 }

@@ -159,6 +159,10 @@ impl Agc {
         self.guard && 10.0 * (self.ms + 1e-12).log10() > self.level + AGC_SETTLE
     }
 
+    pub fn still(&self) -> bool {
+        self.ms.max(self.ms_now) < 1e-10
+    }
+
     pub fn hint(&mut self) {
         self.fast = AGC_FAST;
     }
@@ -872,6 +876,47 @@ impl Scene {
             && !self.blob.on()
             && self.blob.echoes.is_empty()
             && self.blob.drops.is_empty()
+    }
+
+    pub fn still(&self) -> bool {
+        self.quiet() && self.bass_avg < 1e-4 && self.wob_x.iter().all(|x| x.abs() < 1e-3) && self.wob_v.iter().all(|v| v.abs() < 1e-2)
+    }
+
+    pub fn skip(&mut self, secs: f32, step: f32, packets: u32) {
+        let old = secs * (step.max(0.01) / step.max(1e-4));
+        let k = |per_frame: f32| per_frame.powf(old * 30.0);
+        self.energy *= k(0.88);
+        self.bass_avg *= k(0.95);
+        self.bass *= k(0.78);
+        self.bass_out = self.bass;
+        self.breath = 0.0;
+        self.since_kick += secs;
+        for b in 0..BANDS {
+            self.avg[b] *= k(0.985);
+            self.hi[b] *= k(0.996);
+        }
+        self.shaped = [0.0; BANDS];
+        self.peak = [0.0; SIDE];
+        for (p, t) in self.pulse.iter_mut().zip(PULSE_T) {
+            *p *= (-secs / t).exp();
+        }
+        let b = &mut *self.blob;
+        b.last_kick += secs;
+        b.cool -= secs;
+        b.loud *= 0.985f32.powf(secs * 30.0);
+        b.loud_peak = b.loud.max(b.loud_peak - BLOB_PEAK_FALL * secs);
+        for _ in 0..packets.min((secs / step.max(1e-4)).round() as u32).min(6000) {
+            for o in self.onset.iter_mut() {
+                o.feed(0.0);
+            }
+            if let Some(p) = self.tempo.feed(0.0) {
+                self.blob.ibi = p;
+            }
+        }
+        if packets > 1 {
+            self.raw1 = [0.0; BANDS];
+            self.raw2 = [0.0; BANDS];
+        }
     }
 
     pub fn step(&mut self, raw: &[f32], lin: &[f32], real_dt: f32) -> VisFrame {
@@ -1628,6 +1673,71 @@ mod tests {
         r.us_plain = r.us_plain / n_plain.max(1) as f64 * 1e6;
         r.us_blob = r.us_blob / n_blob.max(1) as f64 * 1e6;
         r
+    }
+
+    #[test]
+    fn skip_equals_steps() {
+        let track = song();
+        let at = |s: f32| (s * RATE) as usize;
+        for (step, pause) in [(1.0 / 60.0, 20.0f32), (1.0 / 240.0, 20.0), (1.0 / 60.0, 90.0)] {
+            let mut snd = vec![0f32; N];
+            snd.extend_from_slice(&track[at(14.0)..at(24.0)]);
+            snd.resize(snd.len() + at(pause), 0.0);
+            let music = snd.len();
+            snd.extend_from_slice(&track[at(31.0)..at(41.0)]);
+            let dt = frame_dt(std::time::Duration::from_secs_f32(step));
+            let hop = (RATE * 0.01) as usize;
+            let run = |fast: bool| {
+                let (mut an, mut sc, mut ag) = (Analyzer::new(), Scene::new(), Agc::new(f32::NAN));
+                let (mut bands, mut lin) = (vec![0f32; BANDS], vec![0f32; N]);
+                let mut out: Vec<([f32; SIDE], f32, f32, Mode)> = vec![];
+                let (mut last, mut idle, mut skipped) = (0usize, None::<(f32, u32)>, 0.0f32);
+                for k in 0u64.. {
+                    let t = k as f32 * step;
+                    let pos = N + (t * 100.0 + 1e-3) as usize * hop;
+                    if pos > snd.len() {
+                        break;
+                    }
+                    let packets = ((pos - last) / hop) as u32;
+                    last = pos;
+                    if let Some((t0, n)) = idle {
+                        if pos <= music {
+                            idle = Some((t0, n + packets));
+                            continue;
+                        }
+                        sc.skip(t - step - t0, step, n);
+                        skipped = t - t0;
+                        idle = None;
+                    }
+                    lin.copy_from_slice(&snd[pos - N..pos]);
+                    ag.apply(&mut lin, dt);
+                    an.bands(&lin, &mut bands);
+                    sc.set_settling(ag.settling());
+                    sc.new_audio(packets > 0);
+                    sc.step(&bands, &lin, dt);
+                    if pos > music {
+                        out.push((sc.ring_bars, sc.energy, sc.bass, sc.blob.mode));
+                    }
+                    if fast && t > 10.0 && pos <= music && sc.quiet() && ag.still() && sc.still() {
+                        idle = Some((t, 0));
+                    }
+                }
+                (out, skipped)
+            };
+            let ((a, _), (b, skipped)) = (run(false), run(true));
+            assert!(skipped > pause * 0.4, "пауза {pause} с: сцена стояла только {skipped} с");
+            assert_eq!(a.len(), b.len());
+            let mut worst = 0f32;
+            for (x, y) in a.iter().zip(&b) {
+                for (p, q) in x.0.iter().zip(&y.0) {
+                    worst = worst.max((p - q).abs());
+                }
+                worst = worst.max((x.1 - y.1).abs()).max((x.2 - y.2).abs());
+                assert_eq!(x.3, y.3, "клякса: шаг {step}, пауза {pause}");
+            }
+            eprintln!("пауза {pause} с, шаг {:.1} мс: стояла {skipped:.1} с, наибольшая разница {worst:.6}", step * 1000.0);
+            assert!(worst < 2e-3, "шаг {step}, пауза {pause}: {worst}");
+        }
     }
 
     fn print(name: &str, r: &Run) {

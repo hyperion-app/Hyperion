@@ -55,7 +55,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::net::{TcpListener, TcpStream};
 use std::rc::Rc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -88,7 +88,7 @@ pub fn log(msg: &str) {
     let dir = std::path::PathBuf::from(la).join("Hyperion");
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("hyperion.log");
-    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) && std::fs::rename(&path, dir.join("hyperion.old.log")).is_err() {
         let _ = std::fs::remove_file(&path);
     }
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
@@ -136,6 +136,7 @@ struct St {
     last_search: Option<(String, std::time::Instant)>,
     library_data: Vec<CardD>,
     my_playlists: Rc<VecModel<Card>>,
+    my_lists: Vec<CardD>,
     save_items: Rc<VecModel<SaveItem>>,
     save_in: HashMap<String, HashSet<String>>,
     save_track: String,
@@ -204,10 +205,17 @@ struct St {
     d_ctx: String,
     d_uris: Vec<String>,
     p_key: String,
+    p_redo: bool,
     now: Option<smtc::Now>,
     lib_filter: String,
     ready_once: bool,
     home_loaded: bool,
+    home_at: Option<Instant>,
+    home_retry: slint::Timer,
+    home_fails: u32,
+    lib_fails: Option<(u32, Instant)>,
+    img_failed: HashMap<String, u32>,
+    img_retry: slint::Timer,
     imp: import_ui::ImpSt,
     ed: edit::EdSt,
     recs: Vec<RowD>,
@@ -530,18 +538,71 @@ fn patch_cards(m: &VecModel<Card>, key: &str, img: &Image) {
 
 fn patch_rows(m: &VecModel<Row>, key: &str, img: &Image) {
     for i in 0..m.row_count() {
-        if let Some(mut r) = m.row_data(i) {
-            if r.key == key && !r.has_image {
-                r.image = img.clone();
-                r.has_image = true;
-                m.set_row_data(i, r);
-            } else if r.by_key == key && !r.by_has {
-                r.by_image = img.clone();
-                r.by_has = true;
-                m.set_row_data(i, r);
-            }
+        patch_row(m, i, key, img);
+    }
+}
+
+fn patch_row(m: &VecModel<Row>, i: usize, key: &str, img: &Image) {
+    let Some(mut r) = m.row_data(i) else { return };
+    if r.key == key {
+        r.image = img.clone();
+        r.has_image = true;
+    } else if r.by_key == key {
+        r.by_image = img.clone();
+        r.by_has = true;
+    } else {
+        return;
+    }
+    m.set_row_data(i, r);
+}
+
+fn keep_images(old: Row, new: &mut Row) {
+    if !new.has_image && old.has_image && old.key == new.key {
+        new.image = old.image;
+        new.has_image = true;
+    }
+    if !new.by_has && old.by_has && old.by_key == new.by_key {
+        new.by_image = old.by_image;
+        new.by_has = true;
+    }
+}
+
+fn put_row(m: &VecModel<Row>, i: usize, mut r: Row) {
+    if (!r.has_image && !r.key.is_empty()) || (!r.by_has && !r.by_key.is_empty()) {
+        if let Some(old) = m.row_data(i) {
+            keep_images(old, &mut r);
         }
     }
+    m.set_row_data(i, r);
+}
+
+#[cfg(test)]
+mod row_tests {
+    use super::*;
+
+    #[test]
+    fn rows_of_page() {
+        let d: Vec<RowD> = ["a", "b", "a", "c"].iter().map(|u| RowD { uri: u.to_string(), ..Default::default() }).collect();
+        assert_eq!(view_rows(&d, &[3, 2, 0], |r| r.uri == "a"), [1, 2]);
+        assert!(view_rows(&d, &[9], |_| true).is_empty());
+    }
+
+    #[test]
+    fn image_stays() {
+        let img = || Image::from_rgb8(SharedPixelBuffer::<slint::Rgb8Pixel>::new(4, 4));
+        let old = || Row { key: "40|x".into(), has_image: true, image: img(), ..Default::default() };
+        let m = VecModel::from(vec![old(), old()]);
+        put_row(&m, 0, Row { key: "40|x".into(), title: "новое".into(), ..Default::default() });
+        put_row(&m, 1, Row { key: "40|y".into(), ..Default::default() });
+        let (a, b) = (m.row_data(0).unwrap(), m.row_data(1).unwrap());
+        assert!(a.has_image && a.title == "новое" && !b.has_image);
+        patch_row(&m, 1, "40|y", &img());
+        assert!(m.row_data(1).unwrap().has_image);
+    }
+}
+
+fn view_rows(data: &[RowD], view: &[usize], ok: impl Fn(&RowD) -> bool) -> Vec<usize> {
+    view.iter().enumerate().filter(|(_, &k)| data.get(k).is_some_and(&ok)).map(|(i, _)| i).collect()
 }
 
 const IMGS_BUDGET: usize = 36 << 20;
@@ -552,9 +613,34 @@ fn img_bytes(i: &Image) -> usize {
     s.width as usize * s.height as usize * bpp
 }
 
+fn img_later(st: &mut St, key: &str) {
+    const TRIES: u32 = 4;
+    if st.img_failed.len() > 1000 {
+        st.img_failed.clear();
+    }
+    let n = st.img_failed.entry(key.to_string()).or_insert(0);
+    *n += 1;
+    let n = *n;
+    if n > TRIES || st.img_retry.running() {
+        return;
+    }
+    st.img_retry.start(slint::TimerMode::SingleShot, Duration::from_secs(15 << n), || {
+        with(|st| {
+            let keys: Vec<String> = st.img_failed.iter().filter(|(_, n)| **n <= TRIES).map(|(k, _)| k.clone()).collect();
+            for k in keys {
+                want(st, &k);
+            }
+        })
+    });
+}
+
 fn image_arrived(d: images::Done) {
     with(|st| {
         st.pending.remove(&d.key);
+        if d.gen != images::GEN.load(Ordering::Relaxed) {
+            want(st, &d.key);
+            return;
+        }
         let (wait, load) = (d.t[0] / 1000, (d.t[1] + d.t[2] + d.t[3]) / 1000);
         if d.img.is_none() {
             log(&format!("картинка не получена ({}): {}", if d.net { "сеть" } else { "диск" }, d.key));
@@ -565,10 +651,14 @@ fn image_arrived(d: images::Done) {
                 st.disc_key.clear();
             }
             pip::failed(&d.key);
+            if d.net {
+                img_later(st, &d.key);
+            }
         } else if wait + load > 2000 {
             log(&format!("картинка {} мс в очереди, {} мс загрузка ({}): {}", wait, load, if d.net { "сеть" } else { "диск" }, d.key));
         }
         let Some(r) = d.img else { return };
+        st.img_failed.remove(&d.key);
         let image = to_image(r);
         let add = img_bytes(&image);
         while st.imgs.len() >= 600 || (st.imgs_bytes + add > IMGS_BUDGET && !st.imgs.is_empty()) {
@@ -611,8 +701,13 @@ fn image_arrived(d: images::Done) {
         for m in st.home_items.iter().chain(st.s_items.iter()).chain(st.d_items.iter()).chain(std::iter::once(&st.recent_m)) {
             patch_cards(m, key, &image);
         }
-        for m in [&st.s_tracks, &st.d_tracks, &st.queue, &st.recs_m] {
+        for m in [&st.s_tracks, &st.queue, &st.recs_m] {
             patch_rows(m, key, &image);
+        }
+        if let Some((_, src)) = key.split_once('|').filter(|(n, _)| [PX_ROW, PX_BY].iter().any(|p| n.parse() == Ok(*p))) {
+            for i in view_rows(&st.d_data, &st.d_view, |r| r.img == src || r.by_img == src) {
+                patch_row(&st.d_tracks, i, key, &image);
+            }
         }
         if let Some(u) = st.ui.upgrade() {
             let s = u.global::<Store>();
@@ -623,11 +718,11 @@ fn image_arrived(d: images::Done) {
                     s.set_d_color(header_color(d.avg));
                 }
             }
-            if st.p_key == key && !s.get_p_has_cover() {
+            if st.p_key == key && (st.p_redo || !s.get_p_has_cover()) {
                 s.set_p_cover(image.clone());
                 s.set_p_has_cover(true);
             }
-            if st.p_big_key == key && !s.get_p_has_big() {
+            if st.p_big_key == key && (st.p_redo || !s.get_p_has_big()) {
                 s.set_p_big(image.clone());
                 s.set_p_has_big(true);
                 cover_color(&u, Some((d.avg, d.accent)));
@@ -829,6 +924,7 @@ fn relang(st: &mut St) {
         let _ = st.data.send(Req::Home);
     }
     let _ = st.data.send(Req::Profile);
+    st.d_uri.clear();
     if let Page::Detail(uri) = st.page.clone() {
         show_page(st, Page::Detail(uri));
     }
@@ -865,7 +961,37 @@ fn rebuild_library(st: &St) {
         })
     });
     let cards: Vec<Card> = items.into_iter().map(|c| card(st, c, PX_LIB)).collect();
-    st.library.set_vec(cards);
+    let old: Vec<Card> = (0..st.library.row_count()).filter_map(|i| st.library.row_data(i)).collect();
+    if old.len() != cards.len() || old.iter().zip(&cards).any(|(a, b)| a.uri != b.uri) {
+        st.library.set_vec(cards);
+        return;
+    }
+    for (i, (a, mut c)) in old.into_iter().zip(cards).enumerate() {
+        if !c.has_image && a.has_image && a.key == c.key {
+            c.image = a.image;
+            c.has_image = true;
+        }
+        st.library.set_row_data(i, c);
+    }
+}
+
+fn same_cards(a: &[CardD], b: &[CardD]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| *x == CardD { played: x.played, ..y.clone() })
+}
+
+#[cfg(test)]
+mod same_cards_tests {
+    use super::*;
+
+    #[test]
+    fn played_does_not_count() {
+        let c = |uri: &str, title: &str, played: i64| CardD { uri: uri.into(), title: title.into(), played, ..Default::default() };
+        let a = [c("1", "a", 5), c("2", "b", 6)];
+        assert!(same_cards(&a, &[c("1", "a", 7), c("2", "b", 6)]));
+        assert!(!same_cards(&a, &[c("2", "b", 6), c("1", "a", 5)]));
+        assert!(!same_cards(&a, &[c("1", "a", 5), c("2", "новое", 6)]));
+        assert!(!same_cards(&a, &a[..1]));
+    }
 }
 
 fn rebuild_detail(st: &mut St) {
@@ -904,7 +1030,7 @@ fn rebuild_detail_in(st: &mut St, keep: bool) {
     if st.d_tracks.row_count() == rows.len() || (keep && rows.len() < st.d_tracks.row_count()) {
         let n = rows.len();
         for (i, r) in rows.into_iter().enumerate() {
-            st.d_tracks.set_row_data(i, r);
+            put_row(&st.d_tracks, i, r);
         }
         while st.d_tracks.row_count() > n {
             st.d_tracks.remove(st.d_tracks.row_count() - 1);
@@ -959,7 +1085,7 @@ fn recs_show(st: &St) {
     let rows: Vec<Row> = st.recs.iter().take(RECS_SHOWN).enumerate().map(|(i, r)| row(st, r, i + 1, PX_ROW)).collect();
     if st.recs_m.row_count() == rows.len() {
         for (i, r) in rows.into_iter().enumerate() {
-            st.recs_m.set_row_data(i, r);
+            put_row(&st.recs_m, i, r);
         }
     } else {
         st.recs_m.set_vec(rows);
@@ -1494,7 +1620,6 @@ fn show_page(st: &mut St, p: Page) {
     let Some(u) = st.ui.upgrade() else { return };
     let s = u.global::<Store>();
     st.page = p.clone();
-    images::GEN.fetch_add(1, Ordering::Relaxed);
     s.set_can_back(!st.history.is_empty());
     match p {
         Page::Import => s.set_page("import".into()),
@@ -1522,10 +1647,7 @@ fn show_page(st: &mut St, p: Page) {
         }
         Page::Home => {
             s.set_page("home".into());
-            if !st.home_loaded && st.ready_once {
-                st.home_loaded = true;
-                let _ = st.data.send(Req::Home);
-            }
+            home_fresh(st);
         }
         Page::Search => s.set_page("search".into()),
         Page::Section(i) => {
@@ -1803,6 +1925,10 @@ fn canvas_sync(st: &mut St) {
     let v = u.global::<VisStore>();
     let (w, h) = st.bg_size;
     let uri = s.get_p_uri().to_string();
+    if canvas_waits(&uri) {
+        canvas_stop(st);
+        return;
+    }
     let pip = pip::canvas_size();
     let mode = v.get_mode();
     let stage = pip.is_none() && (mode == "window" || mode == "full");
@@ -1905,8 +2031,8 @@ fn canvas_release_soon(st: &St) {
 fn canvas_frame(f: canvas::Frame) {
     with(|st| {
         if f.gen == st.canvas.gen {
-            let img = Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&f.px, f.w, f.h));
-            let bg = f.bg.map(|(w, h, px)| Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&px, w, h)));
+            let img = Image::from_rgba8(f.px);
+            let bg = f.bg.map(Image::from_rgba8);
             let sc = st.scale.max(0.5);
             let place = f.place.map(|(x, y, w, h)| CanvasBox { x: x as f32 / sc, y: y as f32 / sc, w: w as f32 / sc, h: h as f32 / sc }).unwrap_or_default();
             let fresh = st.canvas.shown != f.gen;
@@ -1942,13 +2068,39 @@ fn canvas_frame(f: canvas::Frame) {
     });
 }
 
-fn canvas_failed(gen: u64) {
+thread_local! {
+    static CANVAS_LATER: RefCell<(String, Option<Instant>, u64)> = const { RefCell::new((String::new(), None, 0)) };
+    static CANVAS_AGAIN: slint::Timer = slint::Timer::default();
+}
+
+fn canvas_later(uri: &str) {
+    let pause = CANVAS_LATER.with(|l| {
+        let mut l = l.borrow_mut();
+        let pause = if l.0 == uri { (l.2 * 2).min(600) } else { 10 };
+        *l = (uri.to_string(), Some(Instant::now() + Duration::from_secs(pause)), pause);
+        pause
+    });
+    CANVAS_AGAIN.with(|t| t.start(slint::TimerMode::SingleShot, Duration::from_millis(pause * 1000 + 100), || with(canvas_sync)));
+}
+
+fn canvas_waits(uri: &str) -> bool {
+    CANVAS_LATER.with(|l| {
+        let l = l.borrow();
+        l.0 == uri && l.1.is_some_and(|t| t > Instant::now())
+    })
+}
+
+fn canvas_failed(gen: u64, why: canvas::Fail) {
     with(|st| {
         if gen != st.canvas.gen {
             return;
         }
         let uri = st.ui.upgrade().map(|u| u.global::<Store>().get_p_uri().to_string()).unwrap_or_default();
-        st.canvas.urls.insert(uri, (String::new(), false));
+        if why == canvas::Fail::Net {
+            canvas_later(&uri);
+        } else {
+            st.canvas.urls.insert(uri, (String::new(), false));
+        }
         canvas_stop(st);
     });
 }
@@ -2145,15 +2297,48 @@ fn on_out(o: Out) {
                     }
                 }
                 if f == "playlist" {
-                    let mine: Vec<Card> = items.iter().filter(|c| c.own).map(|c| card(st, c, PX_LIB)).collect();
-                    st.my_playlists.set_vec(mine);
+                    let mine: Vec<CardD> = items.iter().filter(|c| c.own).cloned().collect();
+                    if !same_cards(&mine, &st.my_lists) {
+                        st.my_playlists.set_vec(mine.iter().map(|c| card(st, c, PX_LIB)).collect::<Vec<_>>());
+                        st.my_lists = mine;
+                    }
                 }
-                if f == st.lib_filter {
+                if f == st.lib_filter && !same_cards(&items, &st.library_data) {
                     st.library_data = items;
                     rebuild_library(st);
                 }
             }
+            Out::LibraryAgain(f) => {
+                let n = st.lib_fails.filter(|(_, at)| at.elapsed() < Duration::from_secs(600)).map_or(0, |(n, _)| n);
+                let pause = (10u64 << n.min(5)).min(300);
+                st.lib_fails = Some((n + 1, Instant::now()));
+                slint::Timer::single_shot(Duration::from_secs(pause), move || {
+                    with(|st| {
+                        if f == st.lib_filter || f == "playlist" {
+                            let _ = st.data.send(Req::Library(f));
+                        }
+                    })
+                });
+            }
+            Out::HomeFailed => {
+                st.home_loaded = false;
+                if st.home.row_count() == 0 {
+                    s.set_home_loading(false);
+                }
+                let pause = (15u64 << st.home_fails.min(5)).min(300);
+                st.home_fails += 1;
+                st.home_retry.start(slint::TimerMode::SingleShot, Duration::from_secs(pause), || {
+                    with(|st| {
+                        if st.page == Page::Home {
+                            home_fresh(st);
+                        }
+                    })
+                });
+            }
             Out::Home(tiles, v) => {
+                st.home_at = Some(Instant::now());
+                st.home_fails = 0;
+                st.home_retry.stop();
                 let t: Vec<Card> = tiles.iter().map(|c| card(st, c, PX_TILE)).collect();
                 st.tiles.set_vec(t);
                 let (sh, models) = shelves(st, &v, 8);
@@ -2171,6 +2356,8 @@ fn on_out(o: Out) {
                     st.s_items = models;
                     st.s_shelves.set_vec(sh);
                     s.set_searching(false);
+                } else if st.last_search.as_ref().is_some_and(|(l, _)| *l == q) {
+                    st.last_search = None;
                 }
             }
             Out::Detail(mut d) => {
@@ -2187,7 +2374,9 @@ fn on_out(o: Out) {
                     }
                 }
                 if d.uri == data::LIKED {
-                    st.liked.retain(|_, v| !*v);
+                    if !d.more {
+                        st.liked.retain(|_, v| !*v);
+                    }
                     for t in &d.tracks {
                         st.liked.insert(t.uri.clone(), true);
                     }
@@ -2310,13 +2499,28 @@ fn on_out(o: Out) {
                 }
             }
             Out::Canvas { track, asked, url, kind } => {
+                if track.is_empty() {
+                    if st.canvas.asked == asked {
+                        st.canvas.asked.clear();
+                    }
+                    canvas_later(&asked);
+                    return;
+                }
+                if track != asked {
+                    let a = asked.clone();
+                    slint::Timer::single_shot(Duration::from_secs(3), move || {
+                        with(|st| {
+                            if st.ui.upgrade().is_some_and(|u| u.global::<Store>().get_p_uri().as_str() != a) {
+                                st.canvas.urls.remove(&a);
+                            }
+                        })
+                    });
+                }
                 let got = if !url.is_empty() && kind.starts_with("VIDEO") { (url, kind == "VIDEO_LOOPING_RANDOM") } else { (String::new(), false) };
                 if st.canvas.urls.len() > 500 {
                     st.canvas.urls.clear();
                 }
-                if !track.is_empty() {
-                    st.canvas.urls.insert(track, got.clone());
-                }
+                st.canvas.urls.insert(track, got.clone());
                 if !asked.is_empty() {
                     st.canvas.urls.insert(asked, got);
                 }
@@ -2452,43 +2656,54 @@ fn on_out(o: Out) {
                 let r: Vec<Row> = rows.iter().enumerate().map(|(i, x)| row(st, x, i + 1, PX_QUEUE)).collect();
                 st.queue.set_vec(r);
             }
-            Out::Meta(list) => {
-                for m in list {
-                    st.meta_asked.remove(&m.uri);
-                    for r in st.d_data.iter_mut().filter(|r| r.uri == m.uri && r.img.is_empty()) {
-                        r.img = m.img.clone();
-                        r.duration = m.duration.clone();
-                        if r.album_uri.is_empty() {
-                            r.album_uri = m.album_uri.clone();
-                        }
-                        if r.artist_uri.is_empty() {
-                            r.artist_uri = m.artist_uri.clone();
-                        }
-                        if r.links.is_empty() {
-                            r.links = m.links.clone();
+            Out::Meta { asked, list } => {
+                for u in &asked {
+                    st.meta_asked.remove(u);
+                }
+                let by: HashMap<&str, &data::MetaD> = list.iter().map(|m| (m.uri.as_str(), m)).collect();
+                let fill = |st: &St, r: &mut Row, px: u32| -> bool {
+                    let Some(m) = by.get(r.uri.as_str()).filter(|_| r.key.is_empty()) else { return false };
+                    let (key, img) = img_for(st, &m.img, px);
+                    r.has_image = img.is_some();
+                    r.image = img.unwrap_or_default();
+                    r.key = key.into();
+                    r.duration = m.duration.as_str().into();
+                    if r.album_uri.is_empty() {
+                        r.album_uri = m.album_uri.as_str().into();
+                    }
+                    if r.artist_uri.is_empty() {
+                        r.artist_uri = m.artist_uri.as_str().into();
+                    }
+                    if r.links.row_count() == 0 && !m.links.is_empty() {
+                        r.links = name_links(&m.links);
+                    }
+                    true
+                };
+                for r in st.d_data.iter_mut().filter(|r| r.img.is_empty()) {
+                    let Some(m) = by.get(r.uri.as_str()) else { continue };
+                    r.img = m.img.clone();
+                    r.duration = m.duration.clone();
+                    if r.album_uri.is_empty() {
+                        r.album_uri = m.album_uri.clone();
+                    }
+                    if r.artist_uri.is_empty() {
+                        r.artist_uri = m.artist_uri.clone();
+                    }
+                    if r.links.is_empty() {
+                        r.links = m.links.clone();
+                    }
+                }
+                for i in view_rows(&st.d_data, &st.d_view, |r| by.contains_key(r.uri.as_str())) {
+                    if let Some(mut r) = st.d_tracks.row_data(i) {
+                        if fill(st, &mut r, PX_ROW) {
+                            st.d_tracks.set_row_data(i, r);
                         }
                     }
-                    for model in [&st.d_tracks, &st.queue] {
-                        for i in 0..model.row_count() {
-                            let Some(mut r) = model.row_data(i) else { continue };
-                            if r.uri.as_str() == m.uri && r.key.is_empty() {
-                                let px = if Rc::ptr_eq(model, &st.queue) { PX_QUEUE } else { PX_ROW };
-                                let (key, img) = img_for(st, &m.img, px);
-                                r.has_image = img.is_some();
-                                r.image = img.unwrap_or_default();
-                                r.key = key.into();
-                                r.duration = m.duration.as_str().into();
-                                if r.album_uri.is_empty() {
-                                    r.album_uri = m.album_uri.as_str().into();
-                                }
-                                if r.artist_uri.is_empty() {
-                                    r.artist_uri = m.artist_uri.as_str().into();
-                                }
-                                if r.links.row_count() == 0 && !m.links.is_empty() {
-                                    r.links = name_links(&m.links);
-                                }
-                                model.set_row_data(i, r);
-                            }
+                }
+                for i in 0..st.queue.row_count() {
+                    if let Some(mut r) = st.queue.row_data(i) {
+                        if fill(st, &mut r, PX_QUEUE) {
+                            st.queue.set_row_data(i, r);
                         }
                     }
                 }
@@ -2591,7 +2806,30 @@ fn other_track(st: &mut St, s: &Store, title: &str) -> bool {
     true
 }
 
-fn on_smtc(up: smtc::Update) {
+struct Thumb {
+    cover: images::Rgba,
+    big: images::Rgba,
+    disc: images::Rgba,
+    avg: [u8; 3],
+    accent: Option<[u8; 3]>,
+}
+
+static THUMB_PX: [AtomicU32; 3] = [AtomicU32::new(PX_PLAYER), AtomicU32::new(PX_BIG), AtomicU32::new(480)];
+
+fn thumb_sizes(st: &St) {
+    for (a, v) in THUMB_PX.iter().zip([PX_PLAYER as f32, PX_BIG as f32, st.vis_px as f32 * 1.06]) {
+        a.store((v * st.scale).round().max(16.0) as u32, Ordering::Relaxed);
+    }
+}
+
+fn thumb_ready(b: &[u8]) -> Option<Thumb> {
+    let full = images::decode(b)?;
+    let [cover, big, disc] = [0, 1, 2].map(|i| images::fit_square_ref(&full, THUMB_PX[i].load(Ordering::Relaxed)));
+    let (avg, accent) = (images::average(&big), images::accent(&big));
+    Some(Thumb { cover, big, disc: images::circle(disc), avg, accent })
+}
+
+fn on_smtc(up: smtc::Update, thumb: Option<Thumb>) {
     with(|st| {
         let Some(u) = st.ui.upgrade() else { return };
         let s = u.global::<Store>();
@@ -2603,6 +2841,9 @@ fn on_smtc(up: smtc::Update) {
             thumbbar::set_playing(frame::main_hwnd(), n.playing);
             s.set_p_shuffle(n.shuffle);
             s.set_p_repeat(n.repeat);
+            if n.playing && !up.changed_track && !st.ad_muted && !s.get_p_ad() && !s.get_p_uri().is_empty() && sys::ad_left() {
+                sys::mute_spotify(false);
+            }
         }
         if up.now.is_some() || st.now.is_none() {
             st.now = up.now.clone();
@@ -2621,6 +2862,7 @@ fn on_smtc(up: smtc::Update) {
             v.set_artist_links(ModelRc::default());
             st.p_key.clear();
             st.p_big_key.clear();
+            st.p_redo = false;
             s.set_p_fresh(true);
             let w = st.ui.clone();
             st.fresh_timer.start(slint::TimerMode::SingleShot, Duration::from_millis(60), move || {
@@ -2629,30 +2871,17 @@ fn on_smtc(up: smtc::Update) {
                 }
             });
         }
-        if let Some(b) = up.thumb {
-            let title = up.now.as_ref().map(|n| n.title.clone()).unwrap_or_default();
-            log(&format!("SMTC обложка: {} байт, «{title}»", b.len()));
-            if let Some(dir) = std::env::var_os("HYPERION_DEV_DUMP") {
-                let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-                let _ = std::fs::write(std::path::Path::new(&dir).join(format!("smtc-{n}.img")), &b);
+        if let Some(t) = thumb {
+            cover_color(&u, Some((t.avg, t.accent)));
+            sync_vis(st);
+            vis_halo(st);
+            s.set_p_big(to_image(t.big));
+            s.set_p_has_big(true);
+            if vis_open(st) {
+                st.vis_thumb = Some(to_image(t.disc));
             }
-            if let Some(full) = images::decode(&b) {
-                let px = (PX_PLAYER as f32 * st.scale).round() as u32;
-                let big_px = (PX_BIG as f32 * st.scale).round() as u32;
-                let big = images::fit_square(images::Rgba { w: full.w, h: full.h, px: full.px.clone() }, big_px);
-                let avg = images::average(&big);
-                cover_color(&u, Some((avg, images::accent(&big))));
-                sync_vis(st);
-                vis_halo(st);
-                s.set_p_big(to_image(big));
-                s.set_p_has_big(true);
-                if vis_open(st) {
-                    let d = (st.vis_px as f32 * 1.06 * st.scale).round() as u32;
-                    st.vis_thumb = Some(to_image(images::circle(images::fit_square(images::Rgba { w: full.w, h: full.h, px: full.px.clone() }, d.max(16)))));
-                }
-                s.set_p_cover(to_image(images::fit_square(full, px)));
-                s.set_p_has_cover(true);
-            }
+            s.set_p_cover(to_image(t.cover));
+            s.set_p_has_cover(true);
         }
         if up.changed_track && st.ready_once {
             st.stale_uri = s.get_p_uri().to_string();
@@ -2754,6 +2983,66 @@ fn small_icons(u: &AppWindow, scale: f32) {
     s.set_icon_down(to_image(icons::render(icons::Kind::Downloaded, px, c)));
 }
 
+fn rescale(st: &mut St, u: &AppWindow, scale: f32) {
+    st.scale = scale;
+    images::GEN.fetch_add(1, Ordering::Relaxed);
+    if let Some(i) = st.imgs.get(&st.p_vis_key) {
+        st.vis_thumb = Some(i.clone());
+    }
+    st.imgs.clear();
+    st.imgs_order.clear();
+    st.imgs_bytes = 0;
+    st.colors.clear();
+    small_icons(u, scale);
+    thumb_sizes(st);
+    if !st.p_vis_src.is_empty() {
+        st.p_key = format!("{PX_PLAYER}|{}", st.p_vis_src);
+        st.p_big_key = format!("{PX_BIG}|{}", st.p_vis_src);
+        st.p_redo = true;
+    }
+    let mut keys: Vec<String> = [
+        &st.p_vis_key,
+        &st.p_np_key,
+        &st.p_key,
+        &st.p_big_key,
+        &st.d_key,
+        &st.d_banner_key,
+        &st.avatar_key,
+        &st.banner_key,
+        &st.next_key,
+        &st.bg_key,
+        &st.disc_key,
+    ]
+    .into_iter()
+    .cloned()
+    .collect();
+    for m in [&st.d_tracks, &st.s_tracks, &st.queue, &st.recs_m] {
+        for r in (0..m.row_count()).filter_map(|i| m.row_data(i)) {
+            if r.has_image {
+                keys.push(r.key.into());
+            }
+            if r.by_has {
+                keys.push(r.by_key.into());
+            }
+        }
+    }
+    let cards = [&st.library, &st.tiles, &st.section, &st.recent_m].into_iter().chain(&st.home_items).chain(&st.s_items).chain(&st.d_items);
+    for m in cards {
+        keys.extend((0..m.row_count()).filter_map(|i| m.row_data(i)).filter(|c| c.has_image).map(|c| c.key.to_string()));
+    }
+    for i in 0..st.save_items.row_count() {
+        if let Some(mut it) = st.save_items.row_data(i).filter(|it| it.has_image) {
+            keys.push(it.key.to_string());
+            it.has_image = false;
+            st.save_items.set_row_data(i, it);
+        }
+    }
+    for k in keys {
+        want(st, &k);
+    }
+    vis_halo(st);
+}
+
 fn greeting() -> String {
     let h = unsafe { windows::Win32::System::SystemInformation::GetLocalTime().wHour };
     match h {
@@ -2772,9 +3061,8 @@ thread_local! {
     static SMOOTH: slint::Timer = slint::Timer::default();
 }
 
-fn smooth_sync(u: &AppWindow) {
-    let shown = u.window().is_visible() && !u.window().is_minimized();
-    let on = !shown && pip::is_open();
+fn smooth_sync() {
+    let on = vis::unseen() && pip::is_open();
     SMOOTH.with(|t| {
         if on == t.running() {
             return;
@@ -2795,8 +3083,15 @@ fn smooth_sync(u: &AppWindow) {
 
 fn view_changed() {
     let Some(u) = try_with(|st| st.ui.upgrade()).flatten() else { return };
+    seen(u.window().is_visible() && !u.window().is_minimized());
     logo_anim::poll(&u);
-    smooth_sync(&u);
+    smooth_sync();
+}
+
+fn seen(on: bool) {
+    if vis::set_unseen(!on) && on {
+        let _ = try_with(|st| st.canvas.tx.send(canvas::Cmd::Pause(st.canvas.paused)));
+    }
 }
 
 fn show_with(w: &slint::Weak<AppWindow>, intro: bool) {
@@ -2949,6 +3244,44 @@ fn away(st: &St) -> bool {
     !pip::is_open() && st.ui.upgrade().is_some_and(|u| !u.window().is_visible() || u.window().is_minimized())
 }
 
+const HOME_OLD: Duration = Duration::from_secs(3600);
+
+fn home_fresh(st: &mut St) {
+    let old = st.home_at.is_some_and(|t| t.elapsed() > HOME_OLD);
+    if !st.ready_once || (st.home_loaded && !old) {
+        return;
+    }
+    st.home_loaded = true;
+    st.home_at = None;
+    if st.home.row_count() == 0 {
+        if let Some(u) = st.ui.upgrade() {
+            u.global::<Store>().set_home_loading(true);
+        }
+    }
+    let _ = st.data.send(Req::Home);
+}
+
+fn relogged(st: &mut St) {
+    log("вход выполнен заново: данные аккаунта обновляются");
+    st.liked.clear();
+    st.ed.own.clear();
+    st.lib_offline.clear();
+    st.d_uri.clear();
+    st.history.clear();
+    st.future.clear();
+    st.home_loaded = false;
+    st.home_at = None;
+    let _ = st.data.send(Req::Relogin);
+    let _ = st.data.send(Req::Library(st.lib_filter.clone()));
+    if st.lib_filter != "playlist" {
+        let _ = st.data.send(Req::Library("playlist".into()));
+    }
+    let _ = st.data.send(Req::TrackChanged);
+    let _ = st.data.send(Req::Devices);
+    let _ = st.data.send(Req::Profile);
+    show_page(st, Page::Home);
+}
+
 fn back(st: &mut St, trimmed: bool) {
     if trimmed && vis_open(st) && !st.vis_on {
         vis_enable(st, true);
@@ -2972,6 +3305,9 @@ fn back(st: &mut St, trimmed: bool) {
     }
     if st.ready_once {
         let _ = st.data.send(Req::Devices);
+    }
+    if st.page == Page::Home {
+        home_fresh(st);
     }
 }
 
@@ -3095,9 +3431,45 @@ fn addon_arg() -> Option<std::path::PathBuf> {
     (addons::is_package(&p)).then(|| std::path::absolute(&p).unwrap_or(p))
 }
 
+static LEAVING: AtomicBool = AtomicBool::new(false);
+static AGAIN: std::sync::Mutex<Option<(TcpListener, Option<std::path::PathBuf>)>> = std::sync::Mutex::new(None);
+
+fn start_again(addon: Option<std::path::PathBuf>) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+    let Ok(exe) = std::env::current_exe() else { return };
+    let run = |flags: u32| std::process::Command::new(&exe).args(&addon).creation_flags(flags).spawn();
+    match run(CREATE_BREAKAWAY_FROM_JOB).or_else(|_| run(0)) {
+        Ok(_) => log("Hyperion открыли во время выхода: запущен заново"),
+        Err(e) => log(&format!("повторный запуск: {e}")),
+    }
+}
+
+fn port_busy(e: &std::io::Error) {
+    log(&format!("порт {SHOW_PORT} занят другой программой ({e})"));
+    if std::env::args().any(|a| a == "--hidden") {
+        return;
+    }
+    i18n::set(sys::lang().as_deref().and_then(lang_index).unwrap_or_else(i18n::system));
+    let text = tr!("Порт {}, который нужен Hyperion, занят другой программой. Перезагрузите компьютер и откройте Hyperion снова.", SHOW_PORT);
+    use windows::core::HSTRING;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONWARNING, MB_OK};
+    unsafe {
+        MessageBoxW(None, &HSTRING::from(text), &HSTRING::from("Hyperion"), MB_OK | MB_ICONWARNING);
+    }
+}
+
 fn main() {
     let addon = addon_arg();
-    let Ok(listener) = TcpListener::bind(("127.0.0.1", SHOW_PORT)) else {
+    let bind = || TcpListener::bind(("127.0.0.1", SHOW_PORT));
+    let first = bind().or_else(|e| if sys::other_copy() { Err(e) } else { bind() });
+    if let Err(e) = &first {
+        if !sys::other_copy() {
+            port_busy(e);
+            std::process::exit(hyperion_shared::EXIT_ALREADY_RUNNING);
+        }
+    }
+    let Ok(listener) = first else {
         if let Ok(mut c) = TcpStream::connect_timeout(&([127, 0, 0, 1], SHOW_PORT).into(), Duration::from_secs(1)) {
             unsafe {
                 let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows::Win32::UI::WindowsAndMessaging::ASFW_ANY);
@@ -3109,6 +3481,7 @@ fn main() {
         std::process::exit(hyperion_shared::EXIT_ALREADY_RUNNING);
     };
     log(&format!("старт {}", env!("CARGO_PKG_VERSION")));
+    sys::ad_first();
     if update::at_start() {
         drop(listener);
         log("выход: ставится обновление");
@@ -3176,7 +3549,11 @@ fn main() {
                     logo_anim::intro(logo_anim::Why::Start);
                 }
                 if ready {
+                    let relogin = engine::RELOGIN.swap(false, Ordering::Relaxed);
                     with(|st| {
+                        if st.ready_once && relogin {
+                            relogged(st);
+                        }
                         if !st.ready_once {
                             st.ready_once = true;
                             let _ = st.data.send(Req::Library(st.lib_filter.clone()));
@@ -3185,8 +3562,7 @@ fn main() {
                             let _ = st.data.send(Req::Profile);
                             import_ui::core_ready(st);
                             if st.page == Page::Home {
-                                st.home_loaded = true;
-                                let _ = st.data.send(Req::Home);
+                                home_fresh(st);
                             }
                             if std::env::var_os("HYPERION_DEV_SWAP").is_some() {
                                 let eng = st.eng.clone();
@@ -3267,18 +3643,23 @@ fn main() {
                     canvas::BUSY.store(false, Ordering::Release);
                 }
             }),
-            Box::new(move |gen| drop(w2.upgrade_in_event_loop(move |_| canvas_failed(gen)))),
-            Box::new(|| {
-                use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
-                let h = frame::main_hwnd();
-                pip::OPEN.load(Ordering::Relaxed) || h.0.is_null() || unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() }
-            }),
+            Box::new(move |gen, why| drop(w2.upgrade_in_event_loop(move |_| canvas_failed(gen, why)))),
+            Box::new(|| !vis::hidden()),
         )
     };
     let smtc_tx = {
         let w = weak.clone();
-        smtc::spawn(Box::new(move |up| {
-            let _ = w.upgrade_in_event_loop(move |_| on_smtc(up));
+        smtc::spawn(Box::new(move |mut up| {
+            let thumb = up.thumb.take().and_then(|b| {
+                let title = up.now.as_ref().map(|n| n.title.clone()).unwrap_or_default();
+                log(&format!("SMTC обложка: {} байт, «{title}»", b.len()));
+                if let Some(dir) = std::env::var_os("HYPERION_DEV_DUMP") {
+                    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                    let _ = std::fs::write(std::path::Path::new(&dir).join(format!("smtc-{n}.img")), &b);
+                }
+                thumb_ready(&b)
+            });
+            let _ = w.upgrade_in_event_loop(move |_| on_smtc(up, thumb));
         }))
     };
 
@@ -3320,6 +3701,7 @@ fn main() {
         last_search: None,
         library_data: Vec::new(),
         my_playlists: Rc::new(VecModel::default()),
+        my_lists: Vec::new(),
         save_items: Rc::new(VecModel::default()),
         save_in: HashMap::new(),
         save_track: String::new(),
@@ -3342,7 +3724,7 @@ fn main() {
         p_np_key: String::new(),
         np_px: PX_NP,
         np_timer: Rc::new(slint::Timer::default()),
-        ad_muted: false,
+        ad_muted: sys::ad_left(),
         p_vis_src: String::new(),
         stale_uri: String::new(),
         stale_tries: 0,
@@ -3399,10 +3781,17 @@ fn main() {
         d_ctx: String::new(),
         d_uris: Vec::new(),
         p_key: String::new(),
+        p_redo: false,
         now: None,
         lib_filter: "playlist".into(),
         ready_once: false,
         home_loaded: false,
+        home_at: None,
+        home_retry: slint::Timer::default(),
+        home_fails: 0,
+        lib_fails: None,
+        img_failed: HashMap::new(),
+        img_retry: slint::Timer::default(),
         imp: import_ui::ImpSt::new(import_tx),
         ed: edit::EdSt::default(),
         recs: Vec::new(),
@@ -3430,6 +3819,7 @@ fn main() {
     store.set_devices(ModelRc::from(st.devices.clone()));
     store.set_version(env!("CARGO_PKG_VERSION").into());
     store.set_ver_dev(!update::enabled());
+    thumb_sizes(&st);
     ST.with(|s| *s.borrow_mut() = Some(st));
 
     wire(&ui);
@@ -3532,20 +3922,27 @@ fn main() {
         let mut hidden = 0u32;
         let mut trimmed = false;
         let mut occluded = false;
+        let mut monitor = 0isize;
         pos_timer.start(slint::TimerMode::Repeated, Duration::from_millis(500), move || {
             let Some(u) = w.upgrade() else { return };
             let scale = u.window().scale_factor().max(1.0);
             n = n.wrapping_add(1);
             let shown = u.window().is_visible() && !u.window().is_minimized();
-            smooth_sync(&u);
             let was = hidden;
             hidden = if shown { 0 } else { hidden.saturating_add(1) };
-            let occ = shown && !pip::is_open() && frame::occluded();
+            let occ = shown && frame::occluded();
+            seen(shown && !occ);
             if occ != occluded {
                 occluded = occ;
-                vis::set_hidden(occ);
-                log(if occ { "окно закрыто другими окнами: визуализатор не считает" } else { "окно снова видно: визуализатор считает" });
+                log(if occ {
+                    "окно закрыто другими окнами: кадры не считаются"
+                } else if shown {
+                    "окно снова видно: кадры считаются"
+                } else {
+                    "окно закрывали другие, теперь спрятано или свёрнуто"
+                });
             }
+            smooth_sync();
             if hidden >= showdev::trim_ticks() && !trimmed && !pip::is_open() {
                 trimmed = true;
                 with(trim_hidden);
@@ -3568,18 +3965,22 @@ fn main() {
             }
             with(|st| {
                 if (st.scale - scale).abs() > 0.01 {
-                    st.scale = scale;
-                    st.imgs.clear();
-                    st.imgs_order.clear();
-                    st.imgs_bytes = 0;
-                    st.colors.clear();
-                    small_icons(&u, scale);
-                    vis_halo(st);
+                    rescale(st, &u, scale);
                 }
                 frame::unstick();
                 logo::update_window(u.window());
                 logo_anim::poll(&u);
                 tick_position(st);
+                if st.vis_on {
+                    use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+                    let m = unsafe { MonitorFromWindow(frame::main_hwnd(), MONITOR_DEFAULTTONEAREST) }.0 as isize;
+                    if m != monitor || n % 20 == 0 {
+                        monitor = m;
+                        if let Some(hz) = frame::refresh_hz() {
+                            vis::set_refresh(hz);
+                        }
+                    }
+                }
                 if st.page == Page::Settings && n % 4 == 0 {
                     update_memory(&u.global::<Store>());
                 }
@@ -3612,6 +4013,10 @@ fn main() {
                     });
                 } else {
                     let addon = cmd.strip_prefix(hyperion_shared::ADDON_CMD).map(|p| std::path::PathBuf::from(p.trim_start()));
+                    if LEAVING.load(Ordering::Relaxed) {
+                        *AGAIN.lock().unwrap_or_else(|e| e.into_inner()) = Some((listener, addon));
+                        return;
+                    }
                     let _ = slint::invoke_from_event_loop(move || {
                         open_hyperion(&w, &eng);
                         ask_addon(&w, addon);
@@ -3681,6 +4086,7 @@ fn main() {
                     pip_open(&u);
                 }
             } else if id == quit_id {
+                LEAVING.store(true, Ordering::Relaxed);
                 quit_app(&w, &eng, false);
             }
         });
@@ -3712,9 +4118,15 @@ fn main() {
     update::mark_started();
     let _ = slint::run_event_loop_until_quit();
     log("выход");
+    let again = AGAIN.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some((listener, addon)) = again {
+        drop(listener);
+        start_again(addon);
+    }
 }
 
 fn quit_app(w: &slint::Weak<AppWindow>, eng: &std::sync::mpsc::Sender<engine::EngReq>, keep_spotify: bool) {
+    update::mark_exit();
     if sys::AD_MUTED.load(Ordering::Relaxed) {
         sys::mute_spotify(false);
         std::thread::sleep(Duration::from_millis(300));
@@ -4151,6 +4563,7 @@ fn wire(ui: &AppWindow) {
                     with(|st| {
                         st.vis_px = px;
                         st.vis_side = side;
+                        thumb_sizes(st);
                         vis_cover(st);
                         vis_halo(st);
                     })
@@ -4185,7 +4598,7 @@ fn wire(ui: &AppWindow) {
             }
         });
     }
-    sys::mute_spotify(false);
+    sys::AD_MUTED.store(sys::ad_left(), Ordering::Relaxed);
     addons_ui::wire(&ui);
     {
         let w = ui.as_weak();
@@ -4510,6 +4923,7 @@ fn wire(ui: &AppWindow) {
             with(|st| {
                 if st.lib_filter != f.as_str() {
                     st.lib_filter = f.to_string();
+                    st.library_data.clear();
                     st.library.set_vec(Vec::new());
                     let _ = st.data.send(Req::Library(f.to_string()));
                 }

@@ -507,23 +507,14 @@ impl Env {
             return;
         }
         let Some(p) = &self.store_path else { return };
-        if let Err(e) = write_file(p, &serde_json::to_vec(&self.store).unwrap_or_default()) {
+        if let Err(e) = hyperion_shared::save_file(p, &serde_json::to_vec(&self.store).unwrap_or_default(), false) {
             (self.log)(&format!("хранилище не записано: {e}"));
         }
     }
 }
 
 pub fn write_file(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".part");
-    let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, data)?;
-    std::fs::rename(&tmp, path).inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
+    hyperion_shared::save_file(path, data, true)
 }
 
 fn load_store(path: &Option<PathBuf>) -> BTreeMap<String, String> {

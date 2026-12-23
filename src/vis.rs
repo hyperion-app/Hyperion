@@ -11,10 +11,18 @@ use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
 static ON: AtomicBool = AtomicBool::new(false);
-static HIDDEN: AtomicBool = AtomicBool::new(false);
+static UNSEEN: AtomicBool = AtomicBool::new(false);
 
-pub fn set_hidden(on: bool) {
-    HIDDEN.store(on, Ordering::Relaxed);
+pub fn set_unseen(on: bool) -> bool {
+    UNSEEN.swap(on, Ordering::Relaxed)
+}
+
+pub fn unseen() -> bool {
+    UNSEEN.load(Ordering::Relaxed)
+}
+
+pub fn hidden() -> bool {
+    unseen() && !crate::pip::OPEN.load(Ordering::Relaxed)
 }
 static LITE: AtomicBool = AtomicBool::new(false);
 #[cfg(feature = "prof")]
@@ -112,19 +120,44 @@ struct Blob {
     ptr: *const u8,
 }
 
-unsafe fn open(pid: u32) -> Result<(IAudioClient, IAudioCaptureClient, windows::Win32::Foundation::HANDLE), String> {
+struct Capture {
+    client: IAudioClient,
+    cap: IAudioCaptureClient,
+    ev: Event,
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = self.client.Stop();
+        }
+    }
+}
+
+struct Event(windows::Win32::Foundation::HANDLE);
+
+impl Drop for Event {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = windows::Win32::Foundation::CloseHandle(self.0);
+        }
+    }
+}
+
+unsafe fn open(pid: u32) -> Result<Capture, String> {
     unsafe {
-        let params: &'static AUDIOCLIENT_ACTIVATION_PARAMS = Box::leak(Box::new(AUDIOCLIENT_ACTIVATION_PARAMS {
+        let params = Box::into_raw(Box::new(AUDIOCLIENT_ACTIVATION_PARAMS {
             ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
             Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
                 ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS { TargetProcessId: pid, ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE },
             },
         }));
-        let blob: &'static Blob = Box::leak(Box::new(Blob { vt: 65, r1: 0, r2: 0, r3: 0, cb: std::mem::size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32, pad: 0, ptr: params as *const _ as *const u8 }));
+        let blob = Box::into_raw(Box::new(Blob { vt: 65, r1: 0, r2: 0, r3: 0, cb: std::mem::size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32, pad: 0, ptr: params as *const u8 }));
         let (tx, rx) = mpsc::channel();
         let handler: IActivateAudioInterfaceCompletionHandler = Done(tx).into();
-        let op = ActivateAudioInterfaceAsync(windows::core::w!("VAD\\Process_Loopback"), &IAudioClient::IID, Some(blob as *const Blob as *const _), &handler).map_err(|e| format!("activate: {e}"))?;
+        let op = ActivateAudioInterfaceAsync(windows::core::w!("VAD\\Process_Loopback"), &IAudioClient::IID, Some(blob as *const _), &handler).map_err(|e| format!("activate: {e}"))?;
         rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "activate: нет ответа")?;
+        drop((Box::from_raw(blob), Box::from_raw(params)));
         let mut hr = HRESULT(0);
         let mut unk: Option<IUnknown> = None;
         op.GetActivateResult(&mut hr, &mut unk).map_err(|e| format!("result: {e}"))?;
@@ -134,66 +167,176 @@ unsafe fn open(pid: u32) -> Result<(IAudioClient, IAudioCaptureClient, windows::
         client
             .Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, 200_000, 0, &fmt, None)
             .map_err(|e| format!("init: {e}"))?;
-        let ev = CreateEventW(None, false, false, None).map_err(|e| format!("event: {e}"))?;
-        client.SetEventHandle(ev).map_err(|e| format!("event: {e}"))?;
+        let ev = Event(CreateEventW(None, false, false, None).map_err(|e| format!("event: {e}"))?);
+        client.SetEventHandle(ev.0).map_err(|e| format!("event: {e}"))?;
         let cap: IAudioCaptureClient = client.GetService().map_err(|e| format!("capture: {e}"))?;
         client.Start().map_err(|e| format!("start: {e}"))?;
-        Ok((client, cap, ev))
+        Ok(Capture { client, cap, ev })
     }
 }
+
+fn stopped(gen: u32) -> bool {
+    !(ON.load(Ordering::Relaxed) || LITE.load(Ordering::Relaxed)) || GEN.load(Ordering::Relaxed) != gen
+}
+
+enum End {
+    Off,
+    Again(Option<String>),
+}
+
+const RETRY: Duration = Duration::from_secs(1);
+const RETRY_MAX: Duration = Duration::from_secs(30);
+const RETRY_OK: Duration = Duration::from_secs(60);
 
 fn run(cb: &Frame, gen: u32) -> Result<(), String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let mut w = Work::new();
+    let mut pause = RETRY;
+    let mut said = String::new();
+    while !stopped(gen) {
         let pid = PID.load(Ordering::Relaxed);
-        if pid == 0 {
-            return Err("нет pid Spotify".into());
+        let t0 = Instant::now();
+        let end = if pid == 0 { Err(String::new()) } else { unsafe { open(pid) } };
+        let err = match end {
+            Ok(c) => match w.capture(cb, gen, &c, pid) {
+                End::Off => break,
+                End::Again(e) => {
+                    cb(rest());
+                    w.rest_sent = false;
+                    e
+                }
+            },
+            Err(e) => Some(e),
+        };
+        let Some(err) = err else {
+            crate::log("визуализатор: Spotify перезапущен, звук берётся у нового");
+            continue;
+        };
+        if t0.elapsed() > RETRY_OK {
+            pause = RETRY;
         }
-        let (client, cap, ev) = open(pid)?;
+        if !err.is_empty() && err != said {
+            crate::log(&format!("визуализатор: {err}, открою захват снова"));
+            said = err;
+        }
+        let t0 = Instant::now();
+        while t0.elapsed() < pause && !stopped(gen) {
+            let now = PID.load(Ordering::Relaxed);
+            if now != pid && now != 0 {
+                pause = RETRY;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        if pid != 0 {
+            pause = (pause * 2).min(RETRY_MAX);
+        }
+    }
+    w.finish();
+    Ok(())
+}
 
-        let mut ring = vec![0f32; N];
-        let mut pos = 0usize;
-        let mut bands = vec![0f32; BANDS];
-        let mut lin = vec![0f32; N];
-        let mut an = Analyzer::new();
+const NO_PACKETS: Duration = Duration::from_millis(100);
+const PACKET: Duration = Duration::from_millis(10);
+
+struct Work {
+    ring: Vec<f32>,
+    pos: usize,
+    zeros: usize,
+    bands: Vec<f32>,
+    lin: Vec<f32>,
+    an: Analyzer,
+    scene: Scene,
+    agc: Agc,
+    rest_sent: bool,
+    idle: Option<(Instant, u32)>,
+}
+
+impl Work {
+    fn new() -> Self {
         let mut scene = Scene::new();
         scene.set_loud_peak(f32::from_bits(PEAK.load(Ordering::Relaxed)));
-        let mut agc = Agc::new(f32::from_bits(LEVEL.load(Ordering::Relaxed)));
-        let mut rest_sent = false;
+        Work {
+            ring: vec![0f32; N],
+            pos: 0,
+            zeros: 0,
+            bands: vec![0f32; BANDS],
+            lin: vec![0f32; N],
+            an: Analyzer::new(),
+            scene,
+            agc: Agc::new(f32::from_bits(LEVEL.load(Ordering::Relaxed))),
+            rest_sent: false,
+            idle: None,
+        }
+    }
+
+    fn push(&mut self, x: f32) {
+        self.ring[self.pos] = x;
+        self.pos = (self.pos + 1) % N;
+        self.zeros = if x == 0.0 { self.zeros + 1 } else { 0 };
+    }
+
+    fn wake(&mut self, step: Duration) {
+        if let Some((t0, packets)) = self.idle.take() {
+            self.scene.skip(t0.elapsed().as_secs_f32(), step.as_secs_f32(), packets);
+        }
+    }
+
+    fn finish(&mut self) {
+        self.wake(frame_time());
+        PEAK.store(self.scene.loud_peak().to_bits(), Ordering::Relaxed);
+    }
+
+    fn capture(&mut self, cb: &Frame, gen: u32, c: &Capture, pid: u32) -> End {
         let mut last = Instant::now();
+        let mut last_packet = Instant::now();
         let mut lite = Lite::default();
         let mut was_on = ON.load(Ordering::Relaxed);
         let mut packet = false;
         #[cfg(feature = "prof")]
         let (mut zrun, mut last_abs, mut loud_before) = (0u32, 0f32, false);
-        while (ON.load(Ordering::Relaxed) || LITE.load(Ordering::Relaxed)) && GEN.load(Ordering::Relaxed) == gen {
-            let on = ON.load(Ordering::Relaxed) && !HIDDEN.load(Ordering::Relaxed);
+        while !stopped(gen) {
+            let now_pid = PID.load(Ordering::Relaxed);
+            if now_pid != pid && now_pid != 0 {
+                return End::Again(None);
+            }
+            let on = ON.load(Ordering::Relaxed) && !hidden();
             if was_on && !on {
                 cb(rest());
             }
             was_on = on;
             let step = if on { frame_time() } else { LITE_STEP };
-            let left = step.saturating_sub(last.elapsed()).as_millis() as u32;
-            WaitForSingleObject(ev, left.clamp(1, 100));
+            let left = if on && self.idle.is_some() { 100 } else { step.saturating_sub(last.elapsed()).as_millis() as u32 };
+            unsafe { WaitForSingleObject(c.ev.0, left.clamp(1, 100)) };
+            let mut came = 0u32;
             loop {
-                let n = cap.GetNextPacketSize().unwrap_or(0);
+                let n = match unsafe { c.cap.GetNextPacketSize() } {
+                    Ok(n) => n,
+                    Err(e) => return End::Again(Some(format!("захват закрыт: {e}"))),
+                };
                 if n == 0 {
                     break;
                 }
                 let mut data: *mut u8 = std::ptr::null_mut();
                 let mut frames = 0u32;
                 let mut flags = 0u32;
-                if cap.GetBuffer(&mut data, &mut frames, &mut flags, None, None).is_err() {
-                    break;
+                if let Err(e) = unsafe { c.cap.GetBuffer(&mut data, &mut frames, &mut flags, None, None) } {
+                    return End::Again(Some(format!("пакет звука: {e}")));
                 }
-                let silent = flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
-                let samples = std::slice::from_raw_parts(data as *const f32, frames as usize * 2);
+                let silent = flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 || data.is_null();
                 #[cfg(feature = "prof")]
                 if flags & (AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32) != 0 {
                     DISCONT.fetch_add(1, Ordering::Relaxed);
                 }
                 for f in 0..frames as usize {
-                    let x = if silent { 0.0 } else { (samples[f * 2] + samples[f * 2 + 1]) * 0.5 };
+                    let x = if silent {
+                        0.0
+                    } else {
+                        let p = data as *const f32;
+                        unsafe { (*p.add(f * 2) + *p.add(f * 2 + 1)) * 0.5 }
+                    };
                     #[cfg(feature = "prof")]
                     {
                         SAMPLES.fetch_add(1, Ordering::Relaxed);
@@ -211,14 +354,40 @@ fn run(cb: &Frame, gen: u32) -> Result<(), String> {
                             last_abs = x.abs();
                         }
                     }
-                    ring[pos] = x;
-                    pos = (pos + 1) % N;
+                    self.push(x);
                     if !on {
                         lite.push(x);
                     }
                 }
-                let _ = cap.ReleaseBuffer(frames);
-                packet = true;
+                let _ = unsafe { c.cap.ReleaseBuffer(frames) };
+                came += 1;
+                last_packet = Instant::now();
+            }
+            if last_packet.elapsed() > Duration::from_secs(1) {
+                for _ in 0..N {
+                    self.push(0.0);
+                }
+                came += 1;
+                last_packet = Instant::now().checked_sub(NO_PACKETS).unwrap_or(last_packet);
+            }
+            while last_packet.elapsed() > NO_PACKETS + PACKET {
+                for _ in 0..PACKET.as_millis() * 48 {
+                    self.push(0.0);
+                }
+                came += 1;
+                last_packet += PACKET;
+            }
+            packet |= came > 0;
+            if on && self.idle.is_some() {
+                if self.zeros >= N {
+                    if let Some(i) = self.idle.as_mut() {
+                        i.1 += came;
+                    }
+                    packet = false;
+                    continue;
+                }
+                self.wake(step);
+                last = Instant::now().checked_sub(step).unwrap_or(last);
             }
             let dt = last.elapsed();
             if dt < step {
@@ -226,41 +395,47 @@ fn run(cb: &Frame, gen: u32) -> Result<(), String> {
             }
             last = Instant::now();
             if !on {
-                let (e, b) = lite.frame();
-                BEAT_E.store(e.to_bits(), Ordering::Relaxed);
-                BEAT_B.store(b.to_bits(), Ordering::Relaxed);
+                if LITE.load(Ordering::Relaxed) {
+                    let (e, b) = lite.frame();
+                    BEAT_E.store(e.to_bits(), Ordering::Relaxed);
+                    BEAT_B.store(b.to_bits(), Ordering::Relaxed);
+                }
                 continue;
             }
-            for i in 0..N {
-                lin[i] = ring[(pos + i) % N];
-            }
-            let dt = frame_dt(dt);
-            if volume_changed() {
-                agc.hint();
-            }
-            agc.apply(&mut lin, dt);
-            LEVEL.store(agc.level.to_bits(), Ordering::Relaxed);
-            an.bands(&lin, &mut bands);
-            scene.set_settling(agc.settling());
-            scene.new_audio(std::mem::take(&mut packet));
-            let quiet = scene.quiet();
-            let frame = scene.step(&bands, &lin, dt);
-            PEAK.store(scene.loud_peak().to_bits(), Ordering::Relaxed);
-            BEAT_E.store(frame.energy.to_bits(), Ordering::Relaxed);
-            BEAT_B.store(frame.bass.to_bits(), Ordering::Relaxed);
-            if quiet && scene.quiet() {
-                if rest_sent {
-                    continue;
-                }
-                rest_sent = true;
-            } else {
-                rest_sent = false;
-            }
-            cb(frame);
+            self.frame(cb, frame_dt(dt), std::mem::take(&mut packet));
         }
-        let _ = client.Stop();
-        let _ = windows::Win32::Foundation::CloseHandle(ev);
-        Ok(())
+        End::Off
+    }
+
+    fn frame(&mut self, cb: &Frame, dt: f32, packet: bool) {
+        let head = N - self.pos;
+        self.lin[..head].copy_from_slice(&self.ring[self.pos..]);
+        self.lin[head..].copy_from_slice(&self.ring[..self.pos]);
+        if volume_changed() {
+            self.agc.hint();
+        }
+        self.agc.apply(&mut self.lin, dt);
+        LEVEL.store(self.agc.level.to_bits(), Ordering::Relaxed);
+        self.an.bands(&self.lin, &mut self.bands);
+        self.scene.set_settling(self.agc.settling());
+        self.scene.new_audio(packet);
+        let quiet = self.scene.quiet();
+        let frame = self.scene.step(&self.bands, &self.lin, dt);
+        PEAK.store(self.scene.loud_peak().to_bits(), Ordering::Relaxed);
+        BEAT_E.store(frame.energy.to_bits(), Ordering::Relaxed);
+        BEAT_B.store(frame.bass.to_bits(), Ordering::Relaxed);
+        if quiet && self.scene.quiet() {
+            if self.rest_sent {
+                if self.zeros >= N && self.agc.still() && self.scene.still() {
+                    self.idle = Some((Instant::now(), 0));
+                }
+                return;
+            }
+            self.rest_sent = true;
+        } else {
+            self.rest_sent = false;
+        }
+        cb(frame);
     }
 }
 
@@ -329,26 +504,24 @@ mod tests {
         let mut buf: Vec<f32> = Vec::new();
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            let (client, cap, ev) = open(pid).unwrap();
+            let c = open(pid).unwrap();
             while (buf.len() as f32) < secs * 48000.0 {
-                WaitForSingleObject(ev, 100);
+                WaitForSingleObject(c.ev.0, 100);
                 loop {
-                    let n = cap.GetNextPacketSize().unwrap_or(0);
+                    let n = c.cap.GetNextPacketSize().unwrap_or(0);
                     if n == 0 {
                         break;
                     }
                     let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0u32, 0u32);
-                    cap.GetBuffer(&mut data, &mut frames, &mut flags, None, None).unwrap();
+                    c.cap.GetBuffer(&mut data, &mut frames, &mut flags, None, None).unwrap();
                     let silent = flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
                     let s = std::slice::from_raw_parts(data as *const f32, frames as usize * 2);
                     for f in 0..frames as usize {
                         buf.push(if silent { 0.0 } else { (s[f * 2] + s[f * 2 + 1]) * 0.5 });
                     }
-                    let _ = cap.ReleaseBuffer(frames);
+                    let _ = c.cap.ReleaseBuffer(frames);
                 }
             }
-            let _ = client.Stop();
-            let _ = windows::Win32::Foundation::CloseHandle(ev);
         }
         let bytes: Vec<u8> = buf.iter().flat_map(|x| x.to_le_bytes()).collect();
         std::fs::write(out, bytes).unwrap();

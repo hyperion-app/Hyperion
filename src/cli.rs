@@ -64,6 +64,38 @@ pub fn run(args: &[&str]) -> Result<Value, String> {
     Ok(serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string())))
 }
 
+pub fn playlist_all(uri: &str) -> Result<Value, String> {
+    const PAGE: usize = 2000;
+    let page = PAGE.to_string();
+    let mut p = run(&["playlist", "get", uri, "--limit", &page])?;
+    let total = p["track_count"].as_u64().unwrap_or(u64::MAX) as usize;
+    let mut rows = p["tracks"].as_array().cloned().unwrap_or_default();
+    let mut more = false;
+    while !rows.is_empty() && rows.len() % PAGE == 0 && rows.len() < total {
+        let at = rows.len().to_string();
+        match run(&["playlist", "get", uri, "--limit", &page, "--offset", &at]) {
+            Ok(n) => {
+                let next = n["tracks"].as_array().cloned().unwrap_or_default();
+                if next.is_empty() || next[..] == rows[rows.len() - next.len().min(rows.len())..] {
+                    more = !next.is_empty();
+                    break;
+                }
+                rows.extend(next);
+            }
+            Err(e) => {
+                crate::log(&format!("плейлист {uri}: строки с {at} не получены: {e}"));
+                more = true;
+                break;
+            }
+        }
+    }
+    if p.is_object() {
+        p["tracks"] = Value::Array(rows);
+        p["more"] = Value::Bool(more);
+    }
+    Ok(p)
+}
+
 pub fn logged_in() -> bool {
     run(&["status"]).map(|v| v["logged_in"] == true).unwrap_or(false)
 }

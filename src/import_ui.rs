@@ -13,6 +13,7 @@ use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 pub struct ImpSt {
     tx: Sender<Req>,
@@ -25,10 +26,11 @@ pub struct ImpSt {
     add: Vec<String>,
     added: usize,
     failed: usize,
-    paused: String,
     auto: bool,
-    stopped: bool,
+    saved: Option<Instant>,
 }
+
+const SAVE_EVERY: Duration = Duration::from_secs(25);
 
 const QR_SIDE: f32 = 192.0;
 
@@ -45,9 +47,8 @@ impl ImpSt {
             add: Vec::new(),
             added: 0,
             failed: 0,
-            paused: String::new(),
             auto: false,
-            stopped: false,
+            saved: None,
         }
     }
 }
@@ -91,7 +92,18 @@ impl Saved {
     }
 
     pub fn add_uris(&self) -> Vec<String> {
-        self.rows.iter().filter(|r| r.checked && (r.state == 1 || r.state == 2)).filter_map(|r| r.found.as_ref().map(|f| f.uri.clone())).collect()
+        let all: Vec<String> = self.rows.iter().filter(|r| r.checked && (r.state == 1 || r.state == 2)).filter_map(|r| r.found.as_ref().map(|f| f.uri.clone())).collect();
+        import::unique(&all)
+    }
+
+    fn phase_shown(&self) -> &'static str {
+        if self.phase == "add" {
+            "paused-add"
+        } else if self.search_todo().is_empty() {
+            "matched"
+        } else {
+            "paused"
+        }
     }
 
     pub fn paused_text(&self) -> String {
@@ -121,15 +133,11 @@ pub fn load_from(p: &Path) -> Option<Saved> {
     }
 }
 
-pub fn write_to(p: &Path, data: Option<&str>) {
+pub fn write_to(p: &Path, data: Option<&str>, sync: bool) {
     match data {
         Some(d) => {
-            if let Some(dir) = p.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let tmp = p.with_extension("json.part");
-            if std::fs::write(&tmp, d).is_ok() {
-                let _ = std::fs::rename(&tmp, p);
+            if let Err(e) = hyperion_shared::save_file(p, d.as_bytes(), sync) {
+                crate::log(&format!("перенос: не записан: {e}"));
             }
         }
         None => {
@@ -139,14 +147,18 @@ pub fn write_to(p: &Path, data: Option<&str>) {
 }
 
 static PENDING: Mutex<Option<Option<String>>> = Mutex::new(None);
-static WRITING: Mutex<()> = Mutex::new(());
+static WRITING: Mutex<Option<Instant>> = Mutex::new(None);
 static WAKE: OnceLock<Mutex<Sender<()>>> = OnceLock::new();
 
-fn write_pending() {
-    let _g = WRITING.lock();
+fn write_pending(now: bool) {
+    let mut synced = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let next = PENDING.lock().ok().and_then(|mut p| p.take());
     if let (Some(d), Some(p)) = (next, state_path()) {
-        write_to(&p, d.as_deref());
+        let sync = d.is_some() && (now || synced.is_none_or(|t| t.elapsed() >= SAVE_EVERY));
+        write_to(&p, d.as_deref(), sync);
+        if sync {
+            *synced = Some(Instant::now());
+        }
     }
 }
 
@@ -158,7 +170,7 @@ fn queue(data: Option<String>) {
         let (tx, rx) = std::sync::mpsc::channel::<()>();
         std::thread::spawn(move || {
             while rx.recv().is_ok() {
-                write_pending();
+                write_pending(false);
             }
         });
         Mutex::new(tx)
@@ -173,10 +185,9 @@ fn snapshot(st: &St, im: &Imp) -> Option<Saved> {
         return None;
     }
     let phase = match im.get_phase().as_str() {
-        "match" => "match".to_string(),
+        "match" | "paused" => "match".to_string(),
         "matched" => "matched".to_string(),
-        "add" => "add".to_string(),
-        "paused" => st.imp.paused.clone(),
+        "add" | "paused-add" => "add".to_string(),
         _ => return None,
     };
     let rows = st
@@ -199,11 +210,21 @@ fn snapshot(st: &St, im: &Imp) -> Option<Saved> {
     })
 }
 
-fn save(st: &St, im: &Imp) {
+fn save(st: &mut St, im: &Imp) {
+    st.imp.saved = Some(Instant::now());
     match snapshot(st, im) {
         Some(s) => queue(serde_json::to_string(&s).ok()),
         None => queue(None),
     }
+}
+
+fn after_search(st: &mut St, im: &Imp) {
+    im.set_busy(false);
+    im.set_phase("matched".into());
+    if let Some(s) = snapshot(st, im) {
+        im.set_phase(s.phase_shown().into());
+    }
+    im.set_checked(checked(st));
 }
 
 fn forget() {
@@ -216,7 +237,7 @@ pub fn flush(for_update: bool) {
         let im = u.global::<Imp>();
         let mut s = snapshot(st, &im)?;
         let running = matches!(im.get_phase().as_str(), "match" | "add");
-        s.auto = (for_update && running) || (s.auto && im.get_phase() == "paused");
+        s.auto = (for_update && running) || (s.auto && !running);
         Some(s)
     })
     .flatten();
@@ -225,7 +246,7 @@ pub fn flush(for_update: bool) {
             *p = Some(serde_json::to_string(&s).ok());
         }
     }
-    write_pending();
+    write_pending(true);
 }
 
 pub fn running(im: &Imp) -> bool {
@@ -327,9 +348,7 @@ pub fn wire(ui: &crate::AppWindow) {
             st.imp.add.clear();
             st.imp.added = 0;
             st.imp.failed = 0;
-            st.imp.paused.clear();
             st.imp.auto = false;
-            st.imp.stopped = false;
             let _ = st.imp.tx.send(Req::VkForget);
             st.imp.qr = false;
         });
@@ -355,8 +374,7 @@ pub fn wire(ui: &crate::AppWindow) {
 }
 
 pub fn core_ready(st: &mut St) {
-    let Some(u) = st.ui.upgrade() else { return };
-    if st.imp.auto && u.global::<Imp>().get_phase() == "paused" {
+    if st.imp.auto {
         crate::log("перенос: продолжаю после обновления");
         resume(st);
     }
@@ -375,19 +393,14 @@ fn restore(st: &mut St, im: &Imp, s: Saved) {
     st.imp.add = s.add.clone();
     st.imp.added = s.added;
     st.imp.failed = s.failed;
-    st.imp.auto = s.auto && s.phase != "matched";
+    let phase = s.phase_shown();
+    st.imp.auto = s.auto && phase != "matched";
     im.set_service(s.service.as_str().into());
     im.set_step("list".into());
     im.set_busy(false);
     im.set_checked(checked(st));
-    if s.phase == "matched" {
-        im.set_phase("matched".into());
-        im.set_status(matched_text(st).into());
-    } else {
-        st.imp.paused = s.phase.clone();
-        im.set_phase("paused".into());
-        im.set_status(s.paused_text().into());
-    }
+    im.set_phase(phase.into());
+    im.set_done_uri(s.playlist.as_str().into());
     crate::log(&format!("перенос: восстановлен ({}, {} треков{})", s.phase, s.rows.len(), if st.imp.auto { ", продолжится сам" } else { "" }));
     refresh(st, im);
 }
@@ -406,19 +419,19 @@ fn row_of(r: &SavedRow) -> ImpRow {
 fn resume(st: &mut St) {
     let Some(u) = st.ui.upgrade() else { return };
     let im = u.global::<Imp>();
-    if im.get_phase() != "paused" {
+    let phase = im.get_phase();
+    if phase != "paused" && phase != "paused-add" {
         return;
     }
     let Some(s) = snapshot(st, &im) else { return };
     st.imp.auto = false;
-    if st.imp.paused == "add" {
+    if phase == "paused-add" {
         im.set_phase("add".into());
         im.set_busy(true);
         let _ = st.imp.tx.send(Req::Add {
             uris: s.add.clone(),
             name: s.name.clone(),
             playlist: s.playlist.clone(),
-            from: s.added + s.failed,
             added: s.added,
             failed: s.failed,
         });
@@ -427,7 +440,6 @@ fn resume(st: &mut St) {
         im.set_busy(true);
         let _ = st.imp.tx.send(Req::Search { list: st.imp.src.clone(), todo: s.search_todo(), name: s.name.clone() });
     }
-    st.imp.paused.clear();
     refresh(st, &im);
     save(st, &im);
 }
@@ -449,14 +461,17 @@ fn refresh(st: &St, im: &Imp) {
             im.set_progress(add_frac);
             im.set_menu(tr!("Перенос музыки: {} из {}", st.imp.added + st.imp.failed, n).into());
         }
-        "paused" => {
+        "paused" | "paused-add" => {
             if let Some(s) = snapshot(st, im) {
                 im.set_status(s.paused_text().into());
             }
-            im.set_progress(if st.imp.paused == "add" { add_frac } else { search_frac });
+            im.set_progress(if phase == "paused-add" { add_frac } else { search_frac });
             im.set_menu(tr!("Перенос музыки не закончен").into());
         }
-        _ => {
+        p => {
+            if p == "matched" {
+                im.set_status(matched_text(st).into());
+            }
             im.set_progress(-1.0);
             im.set_menu("".into());
         }
@@ -489,7 +504,8 @@ pub fn open_in_browser(url: &str) {
 }
 
 fn checked(st: &St) -> i32 {
-    st.imp.rows.iter().filter(|r| r.checked && (r.state == 1 || r.state == 2)).count() as i32
+    let uris: std::collections::HashSet<SharedString> = st.imp.rows.iter().filter(|r| r.checked && (r.state == 1 || r.state == 2)).map(|r| r.uri).collect();
+    uris.len() as i32
 }
 
 fn counts(st: &St) -> (usize, usize) {
@@ -522,9 +538,6 @@ fn toggle(st: &mut St, i: usize) {
     }
     st.imp.rows.set_row_data(i, r);
     im.set_checked(checked(st));
-    if phase == "matched" {
-        im.set_status(matched_text(st).into());
-    }
     refresh(st, &im);
     save(st, &im);
 }
@@ -532,13 +545,14 @@ fn toggle(st: &mut St, i: usize) {
 fn add(st: &mut St) {
     let Some(u) = st.ui.upgrade() else { return };
     let im = u.global::<Imp>();
-    if im.get_phase() != "matched" {
+    if im.get_phase() != "matched" && im.get_phase() != "paused" {
         return;
     }
     let uris = snapshot(st, &im).map(|s| s.add_uris()).unwrap_or_default();
     if uris.is_empty() {
         return;
     }
+    st.imp.auto = false;
     st.imp.add = uris.clone();
     st.imp.playlist.clear();
     st.imp.added = 0;
@@ -549,7 +563,7 @@ fn add(st: &mut St) {
     refresh(st, &im);
     im.set_status(tr!("Создаю плейлист…").into());
     save(st, &im);
-    let _ = st.imp.tx.send(Req::Add { uris, name: st.imp.name.clone(), playlist: String::new(), from: 0, added: 0, failed: 0 });
+    let _ = st.imp.tx.send(Req::Add { uris, name: st.imp.name.clone(), playlist: String::new(), added: 0, failed: 0 });
 }
 
 fn left(n: usize) -> String {
@@ -567,11 +581,7 @@ fn matched_text(st: &St) -> String {
     let searched = st.imp.rows.iter().filter(|r| r.state != 0).count();
     let found = st.imp.found.iter().filter(|f| f.is_some()).count();
     let doubt = st.imp.rows.iter().filter(|r| r.state == 2 && !r.checked).count();
-    let mut s = if st.imp.stopped {
-        tr!("Поиск остановлен. Нашлось {} из {}.", found, searched)
-    } else {
-        tr!("Нашлось {} из {}.", found, searched)
-    };
+    let mut s = tr!("Нашлось {} из {}.", found, searched);
     if doubt > 0 {
         let what = trn(doubt as u64, "Не отмечен {} похожий", "Не отмечены {} похожих", "Не отмечены {} похожих");
         s.push_str(&tr!(" {}: отметьте подходящие.", what));
@@ -660,9 +670,7 @@ pub fn on_import(o: Out) {
                 st.imp.add.clear();
                 st.imp.added = 0;
                 st.imp.failed = 0;
-                st.imp.paused.clear();
                 st.imp.auto = false;
-                st.imp.stopped = false;
                 st.imp.rows.set_vec(rows);
                 im.set_checked(0);
                 im.set_phase("match".into());
@@ -695,14 +703,12 @@ pub fn on_import(o: Out) {
                 }
                 im.set_checked(checked(st));
                 refresh(st, &im);
-                save(st, &im);
+                if st.imp.saved.is_none_or(|t| t.elapsed() >= SAVE_EVERY) {
+                    save(st, &im);
+                }
             }
-            Out::MatchDone { stopped } => {
-                im.set_busy(false);
-                im.set_phase("matched".into());
-                st.imp.stopped = stopped;
-                im.set_status(matched_text(st).into());
-                im.set_checked(checked(st));
+            Out::MatchDone => {
+                after_search(st, &im);
                 refresh(st, &im);
                 save(st, &im);
             }
@@ -719,14 +725,24 @@ pub fn on_import(o: Out) {
                 refresh(st, &im);
                 save(st, &im);
             }
-            Out::AddDone { added, failed, stopped, name, uri } => {
+            Out::AddDone { added, failed, paused, name, uri } => {
                 im.set_busy(false);
                 if uri.is_empty() {
                     st.imp.add.clear();
-                    im.set_phase("matched".into());
+                    after_search(st, &im);
+                    refresh(st, &im);
                     im.set_status(tr!("Не удалось создать плейлист. Попробуйте ещё раз.").into());
+                    save(st, &im);
+                    return;
+                }
+                if paused {
+                    st.imp.added = added;
+                    st.imp.failed = failed;
+                    im.set_phase("paused-add".into());
+                    im.set_done_uri(uri.as_str().into());
                     refresh(st, &im);
                     save(st, &im);
+                    let _ = st.data.send(crate::data::Req::Library(st.lib_filter.clone()));
                     return;
                 }
                 forget();
@@ -740,11 +756,7 @@ pub fn on_import(o: Out) {
                 im.set_phase("done".into());
                 im.set_done_uri(uri.as_str().into());
                 let n = trn(added as u64, "{} трек", "{} трека", "{} треков");
-                let mut s = if stopped {
-                    tr!("Остановлено: {} в закрытом плейлисте «{}».", n, name)
-                } else {
-                    tr!("Готово: {} в закрытом плейлисте «{}».", n, name)
-                };
+                let mut s = tr!("Готово: {} в закрытом плейлисте «{}».", n, name);
                 if failed > 0 {
                     s.push_str(&tr!(" Не удалось добавить: {}.", failed));
                 }
@@ -800,10 +812,26 @@ mod tests {
         assert_eq!(s.add_uris(), vec!["spotify:track:a".to_string()]);
         s.rows[1].checked = true;
         assert_eq!(s.add_uris(), vec!["spotify:track:a".to_string(), "spotify:track:b".to_string()]);
+        s.rows.push(row("a (Live)", 1, true, "spotify:track:a"));
+        assert_eq!(s.add_uris().len(), 2);
         s.phase = "add".into();
         s.add = s.add_uris();
         s.added = 1;
         assert_eq!(s.paused_text(), "Перенос не закончен: в плейлист «Моя музыка (VK Музыка)» добавлено 1 из 2.");
+    }
+
+    #[test]
+    fn stopped_search_continues() {
+        let mut s = sample();
+        assert_eq!(s.phase_shown(), "paused");
+        s.phase = "matched".into();
+        assert_eq!(s.phase_shown(), "paused");
+        for r in &mut s.rows {
+            r.checked &= r.state != 0;
+        }
+        assert_eq!(s.phase_shown(), "matched");
+        s.phase = "add".into();
+        assert_eq!(s.phase_shown(), "paused-add");
     }
 
     #[test]
@@ -814,10 +842,10 @@ mod tests {
         let mut s = sample();
         s.playlist = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M".into();
         s.auto = true;
-        write_to(&p, Some(&serde_json::to_string(&s).unwrap()));
+        write_to(&p, Some(&serde_json::to_string(&s).unwrap()), true);
         let back = load_from(&p).expect("прочитано");
         assert_eq!(back, s);
-        write_to(&p, None);
+        write_to(&p, None, false);
         assert!(!p.exists());
         assert!(load_from(&p).is_none());
         std::fs::write(&p, b"{oops").unwrap();

@@ -798,6 +798,7 @@ export component AppWindow inherits Window {
         mini-y: Frame.pad;
         mini-h: root.vis-h;
         panels: Store.queue-open || Store.devices-open || VisStore.artist-over;
+        busy: LogoStore.i-block || Store.addon-ask != "" || Store.ed-open || Imp.upd-ask;
         property <length> over-h: self.panels-h - (VisStore.artist-over ? Ui.artist-h + Frame.pad : 0);
         if Store.queue-open: Reveal {
             x: root.vis-x;

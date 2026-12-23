@@ -106,6 +106,7 @@ pub enum Cmd {
     SetAuto(bool),
     Install,
     Shown,
+    Updated,
 }
 
 pub type PushFn = Box<dyn Fn(View) + Send>;
@@ -155,12 +156,9 @@ fn run(rx: mpsc::Receiver<Cmd>, push: PushFn) {
     let last_path = hs::update_dir().join("last.json");
     if let Some(l) = std::fs::read(&last_path).ok().and_then(|b| serde_json::from_slice::<hs::LastApply>(&b).ok()) {
         let _ = std::fs::remove_file(&last_path);
-        if l.ok && l.to == CURRENT {
-            crate::log(&format!("обновление: стоит {CURRENT} (было {})", l.from));
-            view.toast = tr!("Hyperion обновлён до {}", CURRENT);
-        } else if !l.ok {
-            crate::log(&format!("обновление: {} не запустилась ({}), стоит {CURRENT}", l.to, l.error));
-            view.hint = tr!("Версия {} не запустилась, оставлена {}.", l.to, CURRENT);
+        if !l.ok {
+            crate::log(&format!("обновление: {} {} ({}), стоит {CURRENT}", l.to, if l.started { "не запустилась" } else { "не установлена" }, l.error));
+            view.hint = failed_text(&l);
             view.toast = view.hint.clone();
         }
     }
@@ -208,6 +206,11 @@ fn run(rx: mpsc::Receiver<Cmd>, push: PushFn) {
                 check(&mut st, &mut view, &push, &mut avail, true);
                 first_done = true;
             }
+            Cmd::Updated => {
+                view.toast = tr!("Hyperion обновлён до {}", CURRENT);
+                push(view.clone());
+                view.toast.clear();
+            }
             Cmd::Shown => {
                 if shown_due(first_done, now(), st.last_check) {
                     check(&mut st, &mut view, &push, &mut avail, false);
@@ -237,6 +240,14 @@ fn run(rx: mpsc::Receiver<Cmd>, push: PushFn) {
                 }
             }
         }
+    }
+}
+
+fn failed_text(l: &hs::LastApply) -> String {
+    if l.started {
+        tr!("Версия {} не запустилась, оставлена {}.", l.to, CURRENT)
+    } else {
+        tr!("Не удалось установить версию {}, оставлена {}.", l.to, CURRENT)
     }
 }
 
@@ -571,14 +582,27 @@ pub fn at_start() -> bool {
 }
 
 pub fn mark_started() {
-    if !std::env::args().any(|a| a == "--updated") {
-        return;
-    }
     slint::Timer::single_shot(Duration::from_secs(8), || {
-        let _ = std::fs::create_dir_all(hs::update_dir());
-        let _ = std::fs::write(hs::update_dir().join(format!("ok-{CURRENT}")), CURRENT);
-        crate::log(&format!("обновление: версия {CURRENT} запустилась"));
+        if mark_ok() {
+            if let Some(tx) = TX.get() {
+                let _ = tx.send(Cmd::Updated);
+            }
+        }
     });
+}
+
+pub fn mark_exit() {
+    mark_ok();
+}
+
+fn mark_ok() -> bool {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if !std::env::args().any(|a| a == "--updated") || DONE.swap(true, Ordering::Relaxed) {
+        return false;
+    }
+    let _ = hs::save_file(&hs::update_dir().join(format!("ok-{CURRENT}")), CURRENT.as_bytes(), false);
+    crate::log(&format!("обновление: версия {CURRENT} запустилась"));
+    true
 }
 
 pub fn note_playing(playing: bool) {

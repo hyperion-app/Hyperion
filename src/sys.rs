@@ -99,6 +99,35 @@ fn private_ws(pid: u32) -> f64 {
     }
 }
 
+pub fn other_copy() -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::*;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn ProcessIdToSessionId(pid: u32, session: *mut u32) -> i32;
+    }
+    let Some(exe) = std::env::current_exe().ok().and_then(|p| Some(p.file_name()?.to_string_lossy().to_string())) else { return true };
+    let me = std::process::id();
+    let session = |pid: u32| unsafe {
+        let mut s = 0u32;
+        (ProcessIdToSessionId(pid, &mut s) != 0).then_some(s)
+    };
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return true };
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut found = false;
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more && !found {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            let pid = e.th32ProcessID;
+            found = pid != me && String::from_utf16_lossy(&e.szExeFile[..len]).eq_ignore_ascii_case(&exe) && session(pid) == session(me);
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+        found
+    }
+}
+
 pub(crate) fn hkcu_get(path: &str, name: &str) -> Option<String> {
     use windows::core::HSTRING;
     use windows::Win32::System::Registry::*;
@@ -193,43 +222,94 @@ pub fn set_volume(v: f32) {
 
 pub static AD_MUTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+fn ad_file() -> Option<std::path::PathBuf> {
+    Some(std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Hyperion").join("ad-muted"))
+}
+
+pub fn ad_left() -> bool {
+    ad_file().is_some_and(|f| f.exists())
+}
+
+pub fn ad_first() {
+    let Some(f) = ad_file() else { return };
+    let known = f.with_file_name("ad-known");
+    if !known.exists() {
+        let _ = std::fs::write(&f, "1");
+        let _ = std::fs::write(&known, "1");
+    }
+}
+
 pub fn mute_spotify(on: bool) {
-    AD_MUTED.store(on, std::sync::atomic::Ordering::Relaxed);
+    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    static TURN: AtomicU64 = AtomicU64::new(0);
+    AD_MUTED.store(on, SeqCst);
+    let turn = TURN.fetch_add(1, SeqCst) + 1;
     std::thread::spawn(move || {
-        use windows::core::Interface;
-        use windows::Win32::Media::Audio::*;
-        use windows::Win32::System::Com::*;
-        let pids: Vec<u32> = crate::engine::spotify_procs().iter().map(|p| p.pid).collect();
-        let r = (|| -> windows::core::Result<u32> {
-            let mut n = 0;
-            unsafe {
-                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-                let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-                let devs = en.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
-                for d in 0..devs.GetCount()? {
-                    let dev = devs.Item(d)?;
-                    let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) else { continue };
-                    let list = mgr.GetSessionEnumerator()?;
-                    for i in 0..list.GetCount()? {
-                        let c = list.GetSession(i)?;
-                        let Ok(c2) = c.cast::<IAudioSessionControl2>() else { continue };
-                        let pid = c2.GetProcessId().unwrap_or(0);
-                        if pid != 0 && pids.contains(&pid) {
-                            if let Ok(v) = c.cast::<ISimpleAudioVolume>() {
-                                let _ = v.SetMute(on, std::ptr::null());
-                                n += 1;
-                            }
+        for i in 0..6 {
+            if TURN.load(SeqCst) != turn {
+                return;
+            }
+            if !on && !ad_left() {
+                return;
+            }
+            match ad_sessions(on) {
+                Ok((0, _)) if i < 5 => std::thread::sleep(std::time::Duration::from_secs(1)),
+                Ok((all, n)) => {
+                    if !on && all > 0 {
+                        if let Some(f) = ad_file() {
+                            let _ = std::fs::remove_file(f);
                         }
                     }
+                    crate::log(&format!("реклама: звук Spotify {} ({n} сеансов из {all})", if on { "выключен" } else { "возвращён" }));
+                    return;
+                }
+                Err(e) => {
+                    crate::log(&format!("реклама: микшер: {e}"));
+                    return;
                 }
             }
-            Ok(n)
-        })();
-        match r {
-            Ok(n) => crate::log(&format!("реклама: звук Spotify {} ({n} сеансов)", if on { "выключен" } else { "возвращён" })),
-            Err(e) => crate::log(&format!("реклама: микшер: {e}")),
         }
     });
+}
+
+fn ad_sessions(on: bool) -> windows::core::Result<(u32, u32)> {
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::*;
+    use windows::Win32::System::Com::*;
+    let pids: Vec<u32> = crate::engine::spotify_procs().iter().map(|p| p.pid).collect();
+    let (mut all, mut n) = (0, 0);
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        let devs = en.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+        for d in 0..devs.GetCount()? {
+            let dev = devs.Item(d)?;
+            let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) else { continue };
+            let list = mgr.GetSessionEnumerator()?;
+            for i in 0..list.GetCount()? {
+                let c = list.GetSession(i)?;
+                let Ok(c2) = c.cast::<IAudioSessionControl2>() else { continue };
+                let pid = c2.GetProcessId().unwrap_or(0);
+                if pid == 0 || !pids.contains(&pid) {
+                    continue;
+                }
+                let Ok(v) = c.cast::<ISimpleAudioVolume>() else { continue };
+                all += 1;
+                if v.GetMute().is_ok_and(|m| m.as_bool() == on) {
+                    continue;
+                }
+                if on {
+                    if let Some(f) = ad_file() {
+                        let _ = std::fs::write(f, "1");
+                    }
+                }
+                if v.SetMute(on, std::ptr::null()).is_ok() {
+                    n += 1;
+                }
+            }
+        }
+    }
+    Ok((all, n))
 }
 
 pub fn theme_follow() -> bool {
@@ -377,7 +457,7 @@ pub fn clear_cache() {
     for (dir, ext) in [("img", "img"), ("pages", "json"), ("canvas", "mp4")] {
         if let Ok(r) = std::fs::read_dir(base.join(dir)) {
             for e in r.flatten() {
-                if e.path().extension().is_some_and(|x| x == ext) {
+                if e.path().extension().is_some_and(|x| x == ext || (dir == "img" && x == "part")) {
                     let _ = std::fs::remove_file(e.path());
                 }
             }

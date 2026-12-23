@@ -21,6 +21,10 @@ impl Api {
         Api { eng, token: None, hashes: HashMap::new(), version: String::new() }
     }
 
+    pub fn forget(&mut self) {
+        self.token = None;
+    }
+
     pub fn eval(&self, js: String) -> Result<Value, String> {
         let (tx, rx) = mpsc::channel();
         let wait = Duration::from_secs(25);
@@ -101,24 +105,25 @@ impl Api {
     }
 
     pub fn spclient(&mut self, path: &str) -> Result<Value, String> {
-        let ver = self.version();
-        let tok = self.token(false)?;
-        let headers = format!("Authorization: Bearer {tok}\r\nAccept: application/json\r\nAccept-Language: ru\r\nApp-Platform: Win32_x86_64\r\nSpotify-App-Version: {ver}");
-        let agent = format!("Spotify/{ver} Win32_x86_64/0 (PC desktop)");
-        let r = http::request_as(&agent, "GET", "spclient.wg.spotify.com", path, &headers, None)?;
-        if r.code != 200 {
-            return Err(format!("spclient {path}: {} {}", r.code, http::head(&String::from_utf8_lossy(&r.body), 200)));
-        }
-        serde_json::from_slice(&r.body).map_err(|e| format!("spclient {path}: {e}"))
+        self.spclient_as("GET", path, None)
     }
 
     pub fn spclient_post(&mut self, path: &str, body: &Value) -> Result<Value, String> {
+        self.spclient_as("POST", path, Some(body.to_string()))
+    }
+
+    fn spclient_as(&mut self, method: &str, path: &str, body: Option<String>) -> Result<Value, String> {
         let ver = self.version();
-        let tok = self.token(false)?;
-        let headers = format!("Authorization: Bearer {tok}\r\nContent-Type: application/json\r\nAccept: application/json\r\nAccept-Language: ru\r\nApp-Platform: Win32_x86_64\r\nSpotify-App-Version: {ver}");
         let agent = format!("Spotify/{ver} Win32_x86_64/0 (PC desktop)");
-        let body = body.to_string();
-        let r = http::request_as(&agent, "POST", "spclient.wg.spotify.com", path, &headers, Some(body.as_bytes()))?;
+        let kind = if body.is_some() { "Content-Type: application/json\r\n" } else { "" };
+        let mut ask = |tok: String| {
+            let headers = format!("Authorization: Bearer {tok}\r\n{kind}Accept: application/json\r\nAccept-Language: ru\r\nApp-Platform: Win32_x86_64\r\nSpotify-App-Version: {ver}");
+            http::request_as(&agent, method, "spclient.wg.spotify.com", path, &headers, body.as_ref().map(|b| b.as_bytes()))
+        };
+        let mut r = ask(self.token(false)?)?;
+        if r.code == 401 {
+            r = ask(self.token(true)?)?;
+        }
         if r.code != 200 {
             return Err(format!("spclient {path}: {} {}", r.code, http::head(&String::from_utf8_lossy(&r.body), 200)));
         }

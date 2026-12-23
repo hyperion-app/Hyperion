@@ -36,6 +36,8 @@ pub const AVA_X: f32 = 6.0;
 pub const AVA_Y: f32 = (PAD + NOTCH_H - AVA) / 2.0;
 pub const LOGO_W: f32 = 320.0;
 pub const LOGO_H: f32 = 70.0;
+const MIN_W: i32 = 980;
+const MIN_H: i32 = 640;
 pub const SIDE_W: f32 = 340.0;
 
 static OLD_PROC: AtomicIsize = AtomicIsize::new(0);
@@ -170,11 +172,15 @@ fn install(ui: &AppWindow) -> bool {
             let _ = SetWindowPlacement(hwnd, &wp);
             flags |= SWP_NOMOVE;
         }
+        let (mut w, mut ht) = (0, 0);
         match (first && pending.is_none()).then(|| centered(hwnd)).flatten() {
-            Some((cx, cy)) => (x, y) = (cx, cy),
+            Some(r) => {
+                (x, y, w, ht) = r;
+                flags &= !SWP_NOSIZE;
+            }
             None => flags |= SWP_NOMOVE,
         }
-        let _ = SetWindowPos(hwnd, None, x, y, 0, 0, flags);
+        let _ = SetWindowPos(hwnd, None, x, y, w, ht, flags);
         let prev = PREV_FG.swap(0, Ordering::Relaxed);
         if prev != 0 {
             let _ = SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -191,18 +197,55 @@ fn install(ui: &AppWindow) -> bool {
     true
 }
 
-unsafe fn centered(h: HWND) -> Option<(i32, i32)> {
-    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+unsafe fn centered(h: HWND) -> Option<(i32, i32, i32, i32)> {
+    use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
     let mut r = Default::default();
     GetWindowRect(h, &mut r).ok()?;
-    let mon = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+    let (wa, _) = monitor_rects(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST))?;
+    let (w, ht) = ((r.right - r.left).min(wa.right - wa.left), (r.bottom - r.top).min(wa.bottom - wa.top));
+    Some((wa.left + (wa.right - wa.left - w) / 2, wa.top + (wa.bottom - wa.top - ht) / 2, w, ht))
+}
+
+unsafe fn monitor_rects(mon: windows::Win32::Graphics::Gdi::HMONITOR) -> Option<(windows::Win32::Foundation::RECT, windows::Win32::Foundation::RECT)> {
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO};
     let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
     if !GetMonitorInfoW(mon, &mut mi).as_bool() {
         return None;
     }
-    let wa = mi.rcWork;
-    let (w, ht) = (r.right - r.left, r.bottom - r.top);
-    Some((wa.left + ((wa.right - wa.left - w) / 2).max(0), wa.top + ((wa.bottom - wa.top - ht) / 2).max(0)))
+    Some((mi.rcWork, mi.rcMonitor))
+}
+
+fn fit_place(p: Place, at: (i32, i32), work: (i32, i32)) -> Place {
+    let side = |x: i32, w: i32, at: i32, max: i32| if w > max { (at, max) } else { (x, w) };
+    let ((x, w), (y, h)) = (side(p.x, p.w, at.0, work.0), side(p.y, p.h, at.1, work.1));
+    Place { x, y, w, h, max: p.max }
+}
+
+fn fitted(p: Place) -> Place {
+    use windows::Win32::Graphics::Gdi::{MonitorFromRect, MONITOR_DEFAULTTONEAREST};
+    let r = windows::Win32::Foundation::RECT { left: p.x, top: p.y, right: p.x + p.w, bottom: p.y + p.h };
+    match unsafe { monitor_rects(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST)) } {
+        Some((wa, m)) => fit_place(p, (m.left, m.top), (wa.right - wa.left, wa.bottom - wa.top)),
+        None => p,
+    }
+}
+
+#[cfg(test)]
+mod place_tests {
+    use super::{fit_place, Place};
+
+    #[test]
+    fn fits_work_area() {
+        let t = |x, y, w, h| {
+            let p = fit_place(Place { x, y, w, h, max: false }, (0, 0), (1366, 728));
+            (p.x, p.y, p.w, p.h)
+        };
+        assert_eq!(t(-300, 200, 1336, 700), (-300, 200, 1336, 700));
+        assert_eq!(t(20, 78, 1336, 879), (20, 0, 1336, 728));
+        assert_eq!(t(20, 78, 2004, 1318), (0, 0, 1366, 728));
+        let p = fit_place(Place { x: -1800, y: 40, w: 2004, h: 700, max: true }, (-1920, 0), (1920, 1040));
+        assert_eq!((p.x, p.y, p.w, p.h, p.max), (-1920, 40, 1920, 700, true));
+    }
 }
 
 pub fn refresh_hz() -> Option<u32> {
@@ -525,7 +568,26 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         crate::thumbbar::clicked((wp.0 & 0xffff) as u32);
         return LRESULT(0);
     }
+    if AUTO.load(Ordering::Relaxed) && (msg == WM_KILLFOCUS || (msg == WM_SHOWWINDOW && wp.0 == 0) || (msg == WM_SIZE && wp.0 as u32 == SIZE_MINIMIZED)) {
+        auto_stop(h);
+    }
     match msg {
+        WM_DPICHANGED if !FULL.load(Ordering::Relaxed) => {
+            let old: WNDPROC = std::mem::transmute(OLD_PROC.load(Ordering::Relaxed));
+            return crate::pip::dpi_changed(old, h, wp, lp);
+        }
+        WM_WINDOWPOSCHANGING => crate::pip::hold_pos(lp),
+        WM_GETMINMAXINFO => {
+            let old: WNDPROC = std::mem::transmute(OLD_PROC.load(Ordering::Relaxed));
+            let r = CallWindowProcW(old, h, msg, wp, lp);
+            use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+            if let Some((wa, _)) = monitor_rects(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)) {
+                let dpi = GetDpiForWindow(h) as i32;
+                let m = &mut *(lp.0 as *mut MINMAXINFO);
+                m.ptMinTrackSize = POINT { x: (MIN_W * dpi / 96).min(wa.right - wa.left), y: (MIN_H * dpi / 96).min(wa.bottom - wa.top) };
+            }
+            return r;
+        }
         WM_NCCALCSIZE => {
             if wp.0 != 0 && IsZoomed(h).as_bool() && !FULL.load(Ordering::Relaxed) {
                 let p = &mut *(lp.0 as *mut NCCALCSIZE_PARAMS);
@@ -797,7 +859,7 @@ pub fn saved_place() -> Option<Place> {
     let v: Vec<i32> = s.trim().split(',').map(|x| x.trim().parse().ok()).collect::<Option<_>>()?;
     let [x, y, w, h, max] = v[..] else { return None };
     let p = Place { x, y, w, h, max: max != 0 };
-    (p.w >= 400 && p.h >= 300 && on_screen(&p)).then_some(p)
+    (p.w >= 400 && p.h >= 300 && on_screen(&p)).then(|| fitted(p))
 }
 
 fn on_screen(p: &Place) -> bool {
@@ -836,7 +898,7 @@ pub fn unstick() {
         let _ = GetWindowPlacement(h, &mut wp);
         let was = wp.rcNormalPosition;
         wp.flags = WINDOWPLACEMENT_FLAGS(0);
-        let p = saved_place().unwrap_or(Place { x: 80, y: 80, w: 1336, h: 879, max: false });
+        let p = saved_place().unwrap_or_else(|| fitted(Place { x: 80, y: 80, w: 1336, h: 879, max: false }));
         wp.rcNormalPosition = windows::Win32::Foundation::RECT { left: p.x, top: p.y, right: p.x + p.w, bottom: p.y + p.h };
         wp.showCmd = (if p.max { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL }).0 as u32;
         let ok = SetWindowPlacement(h, &wp).is_ok();

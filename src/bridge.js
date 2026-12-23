@@ -158,16 +158,16 @@
     if (!on) await client(PL).requestLenses({ uri, lenses: [{ identifier: 'mix', active: false, removeByPrefix: false }] });
     return mixInfo(uri);
   }
-  async function playlistItems(uri) {
-    const get = (showUnavailable, length, policy) =>
-      client(PD).get({ uri, query: { boolPredicates: [7], showUnavailable, range: { start: 0, length } }, policy });
-    const [r, all] = await Promise.all([
-      get(false, 2000, {
-        track: { track: { link: true, name: true }, album: { album: { link: true, name: true } }, artist: { link: true, name: true } },
-        episode: { episode: { link: true, name: true }, show: { link: true, name: true } },
-      }),
-      get(true, 0, { playlist: { unrangedLength: true } }),
-    ]);
+  async function playlistItems(uri, start) {
+    const get = (showUnavailable, start, length, policy) =>
+      client(PD).get({ uri, query: { boolPredicates: [7], showUnavailable, range: { start, length } }, policy });
+    const PAGE = 2000;
+    const first = !start;
+    const page = get(false, start || 0, PAGE, {
+      track: { track: { link: true, name: true }, album: { album: { link: true, name: true } }, artist: { link: true, name: true } },
+      episode: { episode: { link: true, name: true }, show: { link: true, name: true } },
+    });
+    const [r, all] = await Promise.all([page, first ? get(true, 0, 0, { playlist: { unrangedLength: true } }) : null]);
     const d = r?.data;
     if (!d || !Array.isArray(d.item)) throw new Error('нет списка');
     const items = d.item.map(i => {
@@ -176,9 +176,10 @@
       if (e?.link) return { uri: e.link, name: e.name || '', artists: e.show?.name ? [{ name: e.show.name, uri: e.show.link || '' }] : [], album: e.show?.name || '' };
       return { uri: i.uri || '', name: '', artists: [], album: '' };
     });
-    return JSON.stringify({ total: Math.max(num(all?.data?.unrangedLength) ?? 0, items.length), items });
+    return JSON.stringify({ total: Math.max(num(all?.data?.unrangedLength) ?? 0, items.length), items, full: items.length === PAGE });
   }
   async function play(ctx, trackUri, feature, shuffle) {
+    if (ctx.startsWith('spotify:playlist:') && !(ctx in mixed)) await Promise.race([soft(mixInfo(ctx)), new Promise(r => setTimeout(r, 1000))]);
     if (ctx in mixed) {
       await soft(client(PL).requestLenses({ uri: ctx, lenses: [{ identifier: 'mix', active: mixed[ctx], removeByPrefix: false }] }));
     }
@@ -392,10 +393,24 @@
       }
     });
     sub('spotify.playback_esperanto.proto.PlaybackService', 'subVolume', {}, r => push({ k: 'volume', v: r?.volume }));
-    let libFirst = true;
-    sub(YOUR_LIBRARY_SVC, 'streamAll', { updateThrottling: 1000, header: { length: 2000, separatePinnedItems: true, totalCount: true, sortOrder: { sortOrder: 6 } } }, () => {
-      if (libFirst) { libFirst = false; return; }
-      push({ k: 'library' });
+    let libKey = '';
+    const libPrint = m => {
+      if (!m || !Array.isArray(m.entity)) return '';
+      let h1 = 0, h2 = 0;
+      const add = x => {
+        const t = String(x ?? '') + '\u0001';
+        for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 0x01000193); h2 = Math.imul(h2 + c, 0x5bd1e995) ^ (h2 >>> 15); }
+      };
+      for (const e of [...(m.pinnedEntity || []), ...m.entity]) {
+        const i = e?.entityInfo || {}, off = Number(i.offlineAvailability ?? 0);
+        [i.uri, i.name, i.imageUri, !!i.pinned, off >= 2 && off <= 4, i.addTime, e?.playlist?.creatorName, !!e?.playlist?.ownedBySelf, e?.album?.artistName].forEach(add);
+      }
+      return h1 + ':' + h2 + ':' + m.entity.length;
+    };
+    sub(YOUR_LIBRARY_SVC, 'streamAll', { updateThrottling: 1000, header: { length: 2000, separatePinnedItems: true, totalCount: true, sortOrder: { sortOrder: 6 } } }, m => {
+      const key = libPrint(m), same = key !== '' && key === libKey;
+      libKey = key;
+      if (!same) push({ k: 'library' });
     });
     return 'ok';
   }
