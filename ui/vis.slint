@@ -247,10 +247,13 @@ export component Orb inherits Rectangle {
     property <image> src: VisStore.cover;
     property <image> gone;
     property <bool> fading;
+    property <bool> busy;
     changed src => {
-        root.fading = true;
-        fade-t.running = false;
-        fade-t.running = true;
+        if (!root.busy) {
+            root.busy = true;
+            root.fading = true;
+            fade-t.running = true;
+        }
     }
     fade-t := Timer {
         interval: 20ms;
@@ -258,14 +261,16 @@ export component Orb inherits Rectangle {
         triggered => {
             self.running = false;
             root.fading = false;
+            fade-done.running = true;
         }
     }
     fade-done := Timer {
         interval: Ui.t-color + 60ms;
-        running: !root.fading && root.gone != root.src;
+        running: false;
         triggered => {
             self.running = false;
             root.gone = root.src;
+            root.busy = false;
         }
     }
     if !VisStore.no-halo: Image {
