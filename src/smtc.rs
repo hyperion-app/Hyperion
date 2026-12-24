@@ -2,12 +2,16 @@
 // Copyright (C) 2026 TerraMiner
 // SPDX-License-Identifier: GPL-3.0-only
 
+use crate::stall::{self, Level};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc;
 use std::time::Duration;
 use windows::core::Interface;
 use windows::Media::Control::*;
 use windows::Media::MediaPlaybackAutoRepeatMode;
 use windows::Storage::Streams::{DataReader, IInputStream};
+
+pub static TURN: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Default, PartialEq)]
 pub struct Now {
@@ -35,6 +39,7 @@ pub struct Update {
     pub thumb: Option<Vec<u8>>,
     pub changed_track: bool,
     pub stalled: Option<String>,
+    pub stuck: Option<Option<(Option<f64>, String)>>,
 }
 
 pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
@@ -51,6 +56,8 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
         let mut stall_upd = 0f64;
         let mut stall_resets = 0u32;
         let mut stall_skipped = String::new();
+        let mut stall = stall::Stall::default();
+        let mut ticks = 0u32;
         loop {
             if mgr.is_none() {
                 mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|op| op.get()).ok();
@@ -59,6 +66,7 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
             match rx.recv_timeout(Duration::from_millis(500)) {
                 Ok(cmd) => {
                     stall_resets = 0;
+                    TURN.fetch_add(1, Relaxed);
                     if let Some(s) = &session {
                         let _ = run_cmd(s, cmd);
                     }
@@ -71,7 +79,8 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
                 if last.is_some() {
                     last = None;
                     last_key.clear();
-                    on(Update { now: None, thumb: None, changed_track: false, stalled: None });
+                    stall = Default::default();
+                    on(Update { now: None, thumb: None, changed_track: false, stalled: None, stuck: Some(None) });
                 }
                 continue;
             };
@@ -87,22 +96,68 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
                 let played = ran > 30.0 || (now.dur > 0.0 && ran > now.dur * 0.8);
                 stall_upd = now.at;
                 stall_resets = if played { 0 } else { stall_resets + 1 };
+                if !played {
+                    stall.again();
+                }
                 if stall_resets >= 3 && stall_skipped != key {
                     stall_skipped = key.clone();
                     stall_resets = 0;
-                    crate::log(&format!("трек не играет ({} — {}), перехожу к следующему", now.title, now.artist));
-                    let _ = s.TrySkipNextAsync().and_then(|op| op.get());
-                    on(Update { now: Some(now.clone()), thumb: None, changed_track: false, stalled: Some(crate::tr!("«{}» не воспроизводится, включаю следующий", now.title)) });
+                    if stall.restarted() {
+                        crate::log(&format!("трек не играет ({} — {}), перехожу к следующему", now.title, now.artist));
+                        let _ = s.TrySkipNextAsync().and_then(|op| op.get());
+                        let msg = crate::tr!("«{}» не воспроизводится, включаю следующий", now.title);
+                        on(Update { now: Some(now.clone()), thumb: None, changed_track: false, stalled: Some(msg), stuck: None });
+                    } else {
+                        crate::log(&format!("трек не играет ({} — {}), второй подряд: остаюсь на нём", now.title, now.artist));
+                    }
                 }
             } else if now.pos > 5.0 {
                 stall_resets = 0;
+            }
+            ticks = ticks.wrapping_add(1);
+            if changed_track || last.as_ref().is_some_and(|l| l.playing != now.playing) {
+                TURN.fetch_add(1, Relaxed);
+            }
+            let level = if stall::volume_zero() {
+                Level::Off
+            } else if !now.playing || !stall.wants_level(ticks) {
+                Level::Skipped
+            } else {
+                match crate::sys::spotify_level() {
+                    None => Level::Off,
+                    Some(v) if v > 0.0 => Level::Loud,
+                    Some(_) => Level::Quiet,
+                }
+            };
+            let act = stall.tick(stall::Tick { t: unix_now(), key: &key, playing: now.playing, core: stall::core_now(), level });
+            if act.ask {
+                let (n, turn) = (now.clone(), TURN.load(Relaxed));
+                std::thread::spawn(move || {
+                    if crate::volume::elsewhere() {
+                        return;
+                    }
+                    let at = predict(&n) + 0.3;
+                    if TURN.load(Relaxed) == turn && n.dur - at > 6.0 {
+                        crate::log(&format!("«{}» играет без звука, проверяю с {at:.0} с", n.title));
+                        let _ = crate::cli::run(&["seek", &format!("{}", (at * 1000.0) as u64)]);
+                    }
+                });
+            }
+            let mut stuck = act.show.map(|k| k.map(|k| (k.hold, stall::text(k.songs))));
+            match &stuck {
+                Some(Some((at, msg))) => crate::log(&format!("«{}»: {msg}, полоса {at:?}", now.title)),
+                Some(None) => crate::log(&format!("«{}»: сообщение о загрузке убрано", now.title)),
+                None => {}
+            }
+            if !changed_track && stuck.is_some() {
+                on(Update { now: Some(now.clone()), thumb: None, changed_track: false, stalled: None, stuck: stuck.take() });
             }
             if !changed_track && thumb_retry.is_some_and(|t| t.elapsed() > Duration::from_millis(1500)) {
                 thumb_retry = None;
                 if let Some(b) = read_thumb(&s) {
                     if b.len() != thumb_len {
                         thumb_len = b.len();
-                        on(Update { now: Some(now.clone()), thumb: Some(b), changed_track: false, stalled: None });
+                        on(Update { now: Some(now.clone()), thumb: Some(b), changed_track: false, stalled: None, stuck: None });
                     }
                 }
             }
@@ -119,7 +174,7 @@ pub fn spawn(on: Box<dyn Fn(Update) + Send>) -> mpsc::Sender<Cmd> {
             }
             last_key = key;
             last = Some(now.clone());
-            on(Update { now: Some(now), thumb, changed_track, stalled: None });
+            on(Update { now: Some(now), thumb, changed_track, stalled: None, stuck });
         }
     });
     tx

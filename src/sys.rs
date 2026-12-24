@@ -312,6 +312,43 @@ fn ad_sessions(on: bool) -> windows::core::Result<(u32, u32)> {
     Ok((all, n))
 }
 
+pub fn spotify_level() -> Option<f32> {
+    use std::time::{Duration, Instant};
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+    use windows::Win32::Media::Audio::*;
+    use windows::Win32::System::Com::*;
+    static PIDS: std::sync::Mutex<Option<(Instant, Vec<u32>)>> = std::sync::Mutex::new(None);
+    let mut known = PIDS.lock().unwrap_or_else(|e| e.into_inner());
+    if known.as_ref().is_none_or(|(t, _)| t.elapsed() > Duration::from_secs(60)) {
+        *known = Some((Instant::now(), crate::engine::spotify_procs().iter().map(|p| p.pid).collect()));
+    }
+    let pids = known.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
+    let mut top: Option<f32> = None;
+    unsafe {
+        let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let devs = en.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
+        for d in 0..devs.GetCount().ok()? {
+            let Ok(mgr) = devs.Item(d).and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)) else { continue };
+            let Ok(list) = mgr.GetSessionEnumerator() else { continue };
+            for i in 0..list.GetCount().unwrap_or(0) {
+                let Ok(c) = list.GetSession(i) else { continue };
+                let pid = c.cast::<IAudioSessionControl2>().and_then(|c| c.GetProcessId()).unwrap_or(0);
+                if pid == 0 || !pids.contains(&pid) || c.cast::<ISimpleAudioVolume>().and_then(|v| v.GetMute()).is_ok_and(|m| m.as_bool()) {
+                    continue;
+                }
+                if let Ok(v) = c.cast::<IAudioMeterInformation>().and_then(|m| m.GetPeakValue()) {
+                    top = Some(top.unwrap_or(0.0).max(v));
+                }
+            }
+        }
+    }
+    if top.is_none() {
+        *known = None;
+    }
+    top
+}
+
 pub fn theme_follow() -> bool {
     hkcu_get(BACKUP, "ThemeFollow").as_deref() != Some("0")
 }

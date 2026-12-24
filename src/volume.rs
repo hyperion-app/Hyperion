@@ -76,7 +76,7 @@ pub fn waiting() -> bool {
     due
 }
 
-fn elsewhere() -> bool {
+pub fn elsewhere() -> bool {
     cli::run(&["devices", "list"]).is_ok_and(|d| other_active(&d))
 }
 

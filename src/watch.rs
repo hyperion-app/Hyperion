@@ -29,7 +29,9 @@ pub fn spawn(out: Box<dyn Fn(Ev) + Send>) {
 }
 
 fn run(out: &dyn Fn(Ev), fails: &mut u32) -> String {
-    match session(out, fails) {
+    let r = session(out, fails);
+    crate::stall::core(Default::default());
+    match r {
         Ok(()) => "подключение закрыто".into(),
         Err(e) => e,
     }
@@ -64,6 +66,7 @@ fn session(out: &dyn Fn(Ev), fails: &mut u32) -> Result<(), String> {
                 crate::log("изменения ядра: страница загружена заново");
             }
             started = false;
+            crate::stall::core(Default::default());
             next_try = Instant::now() + Duration::from_secs(1);
             continue;
         }
@@ -82,12 +85,17 @@ fn session(out: &dyn Fn(Ev), fails: &mut u32) -> Result<(), String> {
 fn parse(v: &Value) -> Option<Ev> {
     let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
     Some(match v["k"].as_str()? {
-        "player" => Ev::Player { ctx: s("ctx") },
+        "player" => {
+            let at = v["at"].as_f64();
+            crate::stall::core(crate::stall::Core { loading: at.is_some(), pos: at.unwrap_or(0.0).max(0.0) / 1000.0 });
+            Ev::Player { ctx: s("ctx") }
+        }
         "volume" => {
             let x = v["v"].as_f64()?;
             if !(0.0..=1.0).contains(&x) {
                 return None;
             }
+            crate::stall::volume(x as f32);
             Ev::Volume(x as f32)
         }
         "library" => Ev::Library,

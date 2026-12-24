@@ -2587,5 +2587,20 @@
   "en": "Port {}, which Hyperion needs, is in use by another program. Restart your computer and open Hyperion again.",
   "uk": "Порт {}, потрібний Hyperion, зайнятий іншою програмою. Перезавантажте комп’ютер і відкрийте Hyperion знову.",
   "pl": "Port {}, którego potrzebuje Hyperion, jest zajęty przez inny program. Uruchom ponownie komputer i otwórz Hyperion jeszcze raz."
+ },
+ "Песня не загружается": {
+  "en": "This song isn’t loading",
+  "uk": "Пісня не завантажується",
+  "pl": "Utwór się nie ładuje"
+ },
+ "Песни не загружаются, похоже, у Spotify сбой": {
+  "en": "Songs aren’t loading. Spotify seems to be down",
+  "uk": "Пісні не завантажуються, схоже, у Spotify збій",
+  "pl": "Utwory się nie ładują, wygląda na awarię Spotify"
+ },
+ "Нет подключения к интернету": {
+  "en": "No internet connection",
+  "uk": "Немає підключення до інтернету",
+  "pl": "Brak połączenia z internetem"
  }
 }

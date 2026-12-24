@@ -37,6 +37,7 @@ mod qr;
 mod recent;
 mod showdev;
 mod smtc;
+mod stall;
 mod sys;
 mod thumbbar;
 mod update;
@@ -207,6 +208,7 @@ struct St {
     p_key: String,
     p_redo: bool,
     now: Option<smtc::Now>,
+    stuck: Option<(Option<f64>, String)>,
     lib_filter: String,
     ready_once: bool,
     home_loaded: bool,
@@ -1604,7 +1606,8 @@ fn show_toast(st: &St, msg: &str) {
     let w = st.ui.clone();
     st.toast_timer.start(slint::TimerMode::SingleShot, Duration::from_millis(2800), move || {
         if let Some(u) = w.upgrade() {
-            u.global::<Store>().set_toast("".into());
+            let left = with(|st| st.stuck.as_ref().map(|k| k.1.clone()).unwrap_or_default());
+            u.global::<Store>().set_toast(left.into());
         }
     });
 }
@@ -2851,6 +2854,15 @@ fn on_smtc(up: smtc::Update, thumb: Option<Thumb>) {
         if let Some(msg) = &up.stalled {
             show_toast(st, msg);
         }
+        if let Some(k) = up.stuck {
+            let old = std::mem::replace(&mut st.stuck, k);
+            match (&st.stuck, old) {
+                (Some((_, msg)), _) if !st.toast_timer.running() => s.set_toast(msg.as_str().into()),
+                (None, Some((_, was))) if s.get_toast().as_str() == was => s.set_toast("".into()),
+                _ => {}
+            }
+            tick_position(st);
+        }
         if up.changed_track {
             s.set_p_has_cover(false);
             s.set_p_has_big(false);
@@ -2962,7 +2974,7 @@ fn tick_position(st: &St) {
     let s = u.global::<Store>();
     match &st.now {
         Some(n) if n.dur > 0.0 => {
-            let p = smtc::predict(n);
+            let p = st.stuck.as_ref().and_then(|k| k.0).unwrap_or_else(|| smtc::predict(n)).min(n.dur);
             s.set_p_frac((p / n.dur) as f32);
             s.set_p_pos(data::mmss((p * 1000.0) as u64).into());
             s.set_p_dur(data::mmss((n.dur * 1000.0) as u64).into());
@@ -3783,6 +3795,7 @@ fn main() {
         p_key: String::new(),
         p_redo: false,
         now: None,
+        stuck: None,
         lib_filter: "playlist".into(),
         ready_once: false,
         home_loaded: false,
@@ -4748,6 +4761,10 @@ fn wire(ui: &AppWindow) {
                     let pos = n.dur * frac.clamp(0.0, 1.0) as f64;
                     n.pos = pos;
                     n.at = smtc::unix_now();
+                    if let Some(k) = st.stuck.as_mut().filter(|k| k.0.is_some()) {
+                        k.0 = Some(pos);
+                    }
+                    smtc::TURN.fetch_add(1, Ordering::Relaxed);
                     let _ = st.data.send(Req::Seek(pos * 1000.0));
                 }
             }

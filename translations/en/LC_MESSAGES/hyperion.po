@@ -1686,6 +1686,15 @@ msgstr "Song"
 msgid "«{}» не воспроизводится, включаю следующий"
 msgstr "“{}” can’t be played, skipping to the next"
 
+msgid "Нет подключения к интернету"
+msgstr "No internet connection"
+
+msgid "Песни не загружаются, похоже, у Spotify сбой"
+msgstr "Songs aren’t loading. Spotify seems to be down"
+
+msgid "Песня не загружается"
+msgstr "This song isn’t loading"
+
 msgid "Предыдущий трек"
 msgstr "Skip to previous"
 

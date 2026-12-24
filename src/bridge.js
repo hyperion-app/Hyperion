@@ -378,7 +378,8 @@
     let last = '', likedUri = '';
     sub('spotify.player.esperanto.proto.ContextPlayer', 'getState', { prevTracksCap: 0, nextTracksCap: 0 }, st => {
       const o = { k: 'player', ctx: st?.contextUri || '', track: st?.track?.contextTrack?.uri || '', paused: !!st?.isPaused };
-      const key = o.ctx + '|' + o.track + '|' + o.paused;
+      if (st?.isBuffering && !o.paused) o.at = Number(st.positionAsOfTimestamp?.value ?? st.positionAsOfTimestamp ?? 0);
+      const key = o.ctx + '|' + o.track + '|' + o.paused + '|' + o.at;
       if (key !== last) { last = key; push(o); }
       if (o.track !== likedUri) {
         likedUri = o.track;

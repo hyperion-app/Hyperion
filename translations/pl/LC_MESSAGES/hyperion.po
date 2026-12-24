@@ -1698,6 +1698,15 @@ msgstr "Utwór"
 msgid "«{}» не воспроизводится, включаю следующий"
 msgstr "„{}” nie może zostać odtworzony, włączam następny"
 
+msgid "Нет подключения к интернету"
+msgstr "Brak połączenia z internetem"
+
+msgid "Песни не загружаются, похоже, у Spotify сбой"
+msgstr "Utwory się nie ładują, wygląda na awarię Spotify"
+
+msgid "Песня не загружается"
+msgstr "Utwór się nie ładuje"
+
 msgid "Предыдущий трек"
 msgstr "Wróć do poprzedniego"
 
