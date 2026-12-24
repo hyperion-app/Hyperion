@@ -445,11 +445,6 @@ export component AppWindow inherits Window {
                         y: (parent.height - self.height) / 2;
                     }
                 }
-                Toast {
-                    x: (parent.width - (Frame.art-alone ? Ui.side-w + Frame.pad : 0) - self.width) / 2;
-                    y: parent.height - self.height - Ui.page-bottom - (Store.page == "addons" ? Ui.addon-bar-h : 0px) + self.lift;
-                    max-w: parent.width - 2 * Ui.page-x;
-                }
             }
             if root.slot: Rectangle {
                 width: Ui.side-w;
@@ -789,6 +784,11 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
+    if !root.stage-on: Toast {
+        x: (root.width - self.width) / 2;
+        y: Frame.pad + root.body-h - self.height - Ui.page-bottom - (Store.page == "addons" ? Ui.addon-bar-h : 0px) + self.lift;
+        max-w: root.width - 2 * (Frame.pad + Ui.page-x);
     }
     if root.stage-on || root.stage-keep: stage := VisStage {
         open: root.stage-on;

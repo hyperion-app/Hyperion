@@ -13,6 +13,7 @@ mod addons_catalog;
 mod addons_ui;
 mod addons_updates;
 mod api;
+mod awake;
 mod canvas;
 mod cdp;
 mod cli;
@@ -3945,6 +3946,7 @@ fn main() {
             hidden = if shown { 0 } else { hidden.saturating_add(1) };
             let occ = shown && frame::occluded();
             seen(shown && !occ);
+            awake::poll(shown && !occ, u.global::<Store>().get_p_playing());
             if occ != occluded {
                 occluded = occ;
                 log(if occ {
